@@ -1,0 +1,40 @@
+{
+  "name": "martech100_fe",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3030",
+    "journal:bridge": "node tools/journal-bridge/server.mjs",
+    "audit:ui": "node tools/ui-audit/suite.mjs",
+    "audit:zalo-tools": "node tools/ui-audit/zalo-tools.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.1",
+    "framer-motion": "^14.0.0",
+    "lucide-react": "^1.49.0",
+    "next": "16.3.6",
+    "next-intl": "^4.14.9",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "^5.7.0",
+    "recharts": "^3.10.1",
+    "server-only": "^0.0.1",
+    "three": "^0.186.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.6",
+    "playwright": "1.64.0",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

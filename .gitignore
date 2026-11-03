@@ -1,0 +1,14 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+__pycache__/
+*.pyc

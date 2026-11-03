@@ -1,0 +1,1989 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+/// Durable bulk-send ledger. No FK to users/accounts (legacy tables may use MyISAM).
+model ZaloBulkCampaign {
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  userId          String   @map("user_id") @db.VarChar(36)
+  accountId       String   @map("account_id") @db.VarChar(36)
+  requestId       String   @map("request_id") @db.VarChar(36)
+  fingerprint     String   @db.Char(64)
+  name            String   @db.VarChar(120)
+  status          String   @default("DRAFT") @db.VarChar(20)
+  messageOrder    Json     @map("message_order")
+  intervalMs      Int      @map("interval_ms")
+  total           Int
+  pauseReason     String?  @map("pause_reason") @db.VarChar(80)
+  revision        Int      @default(0)
+  createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  completedAt     DateTime? @map("completed_at") @db.DateTime(3)
+  scheduledAt     DateTime? @map("scheduled_at") @db.DateTime(3)
+  scheduleZone    String   @default("Asia/Ho_Chi_Minh") @map("schedule_timezone") @db.VarChar(40)
+  lanes           ZaloBulkLane[]
+  recipients      ZaloBulkRecipient[]
+  events          ZaloBulkEvent[]
+
+  @@unique([userId, requestId])
+  @@index([userId, createdAt, id])
+  @@map("zalo_bulk_campaigns")
+}
+
+/// One Zalo nick's share of a campaign: its own queue, pacing, lease and health.
+model ZaloBulkLane {
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  campaignId      String   @map("campaign_id") @db.VarChar(36)
+  userId          String   @map("user_id") @db.VarChar(36)
+  accountId       String   @map("account_id") @db.VarChar(36)
+  intervalMs      Int      @map("interval_ms")
+  position        Int      @default(0)
+  status          String   @default("DRAFT") @db.VarChar(20)
+  /// Reserves exactly this nick, even while paused.
+  activeAccountId String?  @unique @map("active_account_id") @db.VarChar(36)
+  pauseReason     String?  @map("pause_reason") @db.VarChar(80)
+  lastErrorCode   String?  @map("last_error_code") @db.VarChar(80)
+  leaseToken      String?  @map("lease_token") @db.VarChar(36)
+  leaseUntil      DateTime? @map("lease_until") @db.DateTime(3)
+  nextActionAt    DateTime @default(now()) @map("next_action_at") @db.DateTime(3)
+  nextLookupAt    DateTime @default(now()) @map("next_lookup_at") @db.DateTime(3)
+  backoffLevel    Int      @default(0) @map("backoff_level")
+  failureStreak   Int      @default(0) @map("failure_streak")
+  revision        Int      @default(0)
+  total           Int
+  createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  completedAt     DateTime? @map("completed_at") @db.DateTime(3)
+  scheduledAt     DateTime? @map("scheduled_at") @db.DateTime(3)
+  campaign        ZaloBulkCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  recipients      ZaloBulkRecipient[]
+
+  @@unique([campaignId, accountId])
+  @@index([status, nextActionAt, leaseUntil])
+  @@index([status, scheduledAt, createdAt])
+  @@index([status, accountId, scheduledAt])
+  @@map("zalo_bulk_lanes")
+}
+
+model ZaloBulkRecipient {
+  id           String @id @default(uuid()) @db.VarChar(36)
+  campaignId   String @map("campaign_id") @db.VarChar(36)
+  laneId       String @map("lane_id") @db.VarChar(36)
+  rowNumber    Int    @map("row_number")
+  phone        String @db.VarChar(16)
+  targetUserId String? @map("target_user_id") @db.VarChar(40)
+  displayName  String? @map("display_name") @db.VarChar(255)
+  status       String @default("PENDING") @db.VarChar(24)
+  errorCode    String? @map("error_code") @db.VarChar(80)
+  providerCode String? @map("provider_code") @db.VarChar(32)
+  errorDetail  String? @map("error_detail") @db.VarChar(255)
+  lookupAttempts Int @default(0) @map("lookup_attempts")
+  completedAt  DateTime? @map("completed_at") @db.DateTime(3)
+  campaign     ZaloBulkCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  lane         ZaloBulkLane @relation(fields: [laneId], references: [id], onDelete: Restrict)
+  messages     ZaloBulkMessage[]
+
+  @@unique([campaignId, phone])
+  @@unique([campaignId, targetUserId])
+  @@index([campaignId, status, rowNumber])
+  @@index([laneId, status, rowNumber])
+  @@map("zalo_bulk_recipients")
+}
+
+model ZaloBulkMessage {
+  id                String @id @default(uuid()) @db.VarChar(36)
+  recipientId       String @map("recipient_id") @db.VarChar(36)
+  position          Int
+  sourceColumn      Int    @map("source_column")
+  kind              String @default("TEXT") @db.VarChar(8)
+  content           String @db.Text
+  assetId           String? @map("asset_id") @db.VarChar(36)
+  status            String @default("PENDING") @db.VarChar(20)
+  providerMessageId String? @map("provider_message_id") @db.VarChar(255)
+  errorCode         String? @map("error_code") @db.VarChar(80)
+  providerCode      String? @map("provider_code") @db.VarChar(32)
+  errorDetail       String? @map("error_detail") @db.VarChar(255)
+  attemptedAt       DateTime? @map("attempted_at") @db.DateTime(3)
+  confirmedAt       DateTime? @map("confirmed_at") @db.DateTime(3)
+  recipient         ZaloBulkRecipient @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+  asset             ZaloBulkAsset? @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([recipientId, position])
+  @@index([status, recipientId])
+  @@index([attemptedAt])
+  @@index([assetId])
+  @@map("zalo_bulk_messages")
+}
+
+/// The uploaded workbook exactly as received, kept so a campaign can be audited or re-downloaded.
+model ZaloBulkSource {
+  campaignId String   @id @map("campaign_id") @db.VarChar(36)
+  fileName   String   @map("file_name") @db.VarChar(255)
+  sha256     String   @db.Char(64)
+  size       Int
+  data       Bytes    @db.LongBlob
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@map("zalo_bulk_sources")
+}
+
+/// Content-addressed image store: one row per distinct picture per owner, shared by every campaign and customer that uses it.
+model ZaloBulkAsset {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  userId      String   @map("user_id") @db.VarChar(36)
+  sha256      String   @db.Char(64)
+  contentType String   @map("content_type") @db.VarChar(32)
+  filename    String   @db.VarChar(80)
+  size        Int
+  width       Int?
+  height      Int?
+  data        Bytes    @db.LongBlob
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  messages    ZaloBulkMessage[]
+
+  @@unique([userId, sha256])
+  @@map("zalo_bulk_assets")
+}
+
+model ZaloBulkLookupCache {
+  accountId    String   @map("account_id") @db.VarChar(36)
+  phone        String   @db.VarChar(16)
+  outcome      String   @db.VarChar(24)
+  targetUserId String?  @map("target_user_id") @db.VarChar(40)
+  displayName  String?  @map("display_name") @db.VarChar(255)
+  errorCode    String?  @map("error_code") @db.VarChar(80)
+  providerCode String?  @map("provider_code") @db.VarChar(32)
+  errorDetail  String?  @map("error_detail") @db.VarChar(255)
+  resolvedAt   DateTime @updatedAt @map("resolved_at") @db.DateTime(3)
+
+  @@id([accountId, phone])
+  @@index([resolvedAt])
+  @@map("zalo_bulk_lookup_cache")
+}
+
+/// Durable, ordered progress/audit events; SSE cursors survive reconnects and replicas.
+model ZaloBulkEvent {
+  id         BigInt @id @default(autoincrement())
+  campaignId String @map("campaign_id") @db.VarChar(36)
+  kind       String @db.VarChar(32)
+  data       Json
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  campaign   ZaloBulkCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+
+  @@index([campaignId, id])
+  @@map("zalo_bulk_events")
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum CrmChannel {
+  FACEBOOK
+  ZALO
+}
+
+/// Additive CRM projection. Source customers/conversations/messages remain untouched.
+/// scopeKey is org:<id> or user:<id>; membership/source ACLs are enforced by services.
+model CrmProfile {
+  id         String          @id @default(uuid()) @db.VarChar(36)
+  scopeKey   String          @map("scope_key") @db.VarChar(80)
+  name       String?         @db.VarChar(255)
+  avatarUrl  String?         @map("avatar_url") @db.Text
+  phone      String?         @db.VarChar(60)
+  email      String?         @db.VarChar(255)
+  source     String          @db.VarChar(32)
+  createdBy  String          @map("created_by") @db.VarChar(36)
+  assignedTo String?         @map("assigned_to") @db.VarChar(36)
+  version    Int             @default(0)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.DateTime(3)
+  identities CrmIdentity[]
+  tags       CrmProfileTag[]
+  activities CrmActivity[]
+
+  @@index([scopeKey, updatedAt, id])
+  @@index([scopeKey, assignedTo, updatedAt])
+  @@map("crm_profiles")
+}
+
+model CrmIdentity {
+  id         String     @id @default(uuid()) @db.VarChar(36)
+  scopeKey   String     @map("scope_key") @db.VarChar(80)
+  profileId  String     @map("profile_id") @db.VarChar(36)
+  channel    CrmChannel
+  accountId  String     @map("account_id") @db.VarChar(36)
+  externalId String     @map("external_id") @db.VarChar(191)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+  profile    CrmProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@unique([scopeKey, channel, accountId, externalId], map: "crm_identity_source_key")
+  @@index([profileId, channel])
+  @@index([scopeKey, channel, accountId])
+  @@map("crm_identities")
+}
+
+model CrmTag {
+  id       String          @id @default(uuid()) @db.VarChar(36)
+  scopeKey String          @map("scope_key") @db.VarChar(80)
+  name     String          @db.VarChar(60)
+  color    String          @default("#2563EB") @db.VarChar(7)
+  profiles CrmProfileTag[]
+
+  @@unique([scopeKey, name])
+  @@map("crm_tags")
+}
+
+model CrmProfileTag {
+  profileId String     @map("profile_id") @db.VarChar(36)
+  tagId     String     @map("tag_id") @db.VarChar(36)
+  profile   CrmProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  tag       CrmTag     @relation(fields: [tagId], references: [id], onDelete: Restrict)
+
+  @@id([profileId, tagId])
+  @@index([tagId])
+  @@map("crm_profile_tags")
+}
+
+/// Append-only notes and audit records, with actor and before/after changes.
+model CrmActivity {
+  id        String      @id @default(uuid()) @db.VarChar(36)
+  scopeKey  String      @map("scope_key") @db.VarChar(80)
+  profileId String?     @map("profile_id") @db.VarChar(36)
+  actorId   String      @map("actor_id") @db.VarChar(36)
+  action    String      @db.VarChar(40)
+  data      Json
+  createdAt DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  profile   CrmProfile? @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@index([profileId, createdAt, id])
+  @@index([scopeKey, createdAt])
+  @@map("crm_activities")
+}
+
+enum UserRole {
+  admin
+  member
+}
+
+/// Immutable observed actions. No inferred authorship for historical messages.
+/// No FK to source tables: retaining source/session data is independent.
+model EmployeePerformanceEvent {
+  id BigInt @id @default(autoincrement())
+  eventKey String @unique @map("event_key") @db.Char(64)
+  scopeKey String @map("scope_key") @db.VarChar(80)
+  actorId String @map("actor_id") @db.VarChar(36)
+  channel CrmChannel
+  accountId String @map("account_id") @db.VarChar(36)
+  conversationId String @map("conversation_id") @db.VarChar(36)
+  kind String @db.VarChar(24)
+  origin String @db.VarChar(16)
+  providerMessageId String? @map("provider_message_id") @db.VarChar(255)
+  occurredAt DateTime @map("occurred_at") @db.DateTime(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  @@index([scopeKey, occurredAt, actorId], map: "performance_scope_time_actor_idx")
+  @@index([scopeKey, channel, accountId, conversationId, kind, id], map: "performance_conversation_kind_idx")
+  @@map("employee_performance_events")
+}
+
+enum TikTokConnectionType {
+  OAUTH
+  PUBLIC_CRAWL
+}
+
+enum FacebookTokenType {
+  USER
+  PAGE
+}
+
+enum ThemePreference {
+  light
+  dark
+  system
+}
+
+/// Whether we actually hold a usable Page access token for a page.
+///
+/// `/me/accounts` can list a page without handing back an `access_token`
+/// (the user's role on that page does not grant one, or the user token was
+/// issued without the scope that page needs). Such a page is still recorded —
+/// so it shows up in the UI as "chưa liên kết" instead of vanishing — but it
+/// is skipped by every sync, because there is nothing to authenticate with.
+enum PageLinkStatus {
+  LINKED
+  NOT_LINKED
+}
+
+/// Which slice of insights a sync run covered. Used by InsightSyncLog so an
+/// operator can tell a failed Ads pull apart from a failed daily-metric pull.
+enum InsightSyncScope {
+  DAILY
+  POSTS
+  VIDEOS
+  CONVERSATIONS
+  ADS
+}
+
+enum InsightSyncStatus {
+  SUCCESS
+  /// Some metrics were written, some were rejected by Facebook (see
+  /// InsightSyncLog.skippedMetrics) — the usual outcome after Meta retires a
+  /// metric name that is still in the catalog.
+  PARTIAL
+  FAILED
+}
+
+/// The `period` values the Graph API `insights` edge accepts.
+enum InsightPeriod {
+  day
+  week
+  days_28
+  month
+  lifetime
+  total_over_range
+}
+
+enum ZaloPersonalConnectionStatus {
+  DISCONNECTED
+  CONNECTING
+  WAITING_FOR_QR_SCAN
+  CONNECTED
+  RECONNECTING
+  EXPIRED
+  ERROR
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  username     String   @unique @db.VarChar(50)
+  passwordHash String   @map("password_hash")
+  email        String   @unique
+  role         UserRole @default(member)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  facebookToken     FacebookToken?
+  setting           UserSetting?
+  notes             CustomerNote[]
+  oauthStates       FacebookOAuthState[]
+  adAccounts        FacebookAdAccount[]
+  pageConnections   FacebookPageConnection[]
+  tiktokAccounts    TikTokAccount[]
+  tiktokOAuthStates TikTokOAuthState[]
+  tiktokBusinessOAuthStates TikTokBusinessOAuthState[]
+  youtubeConnections YouTubeConnection[]
+  youtubeOAuthStates YouTubeOAuthState[]
+
+  @@map("users")
+}
+
+/// Shared channels, following the existing FacebookPage visibility model.
+model TikTokAccount {
+  id               String                   @id @default(uuid()) @db.VarChar(36)
+  openId           String                   @unique @map("open_id") @db.VarChar(128)
+  unionId          String?                  @map("union_id") @db.VarChar(128)
+  displayName      String                   @map("display_name") @db.VarChar(255)
+  avatarUrl        String?                  @map("avatar_url") @db.Text
+  connectionType   TikTokConnectionType     @default(OAUTH) @map("connection_type")
+  publicUsername   String?                  @map("public_username") @db.VarChar(64)
+  publicChannelUrl String?                  @map("public_channel_url") @db.Text
+  accessToken      String?                  @map("access_token") @db.Text
+  refreshToken     String?                  @map("refresh_token") @db.Text
+  accessExpiresAt  DateTime?                @map("access_expires_at")
+  refreshExpiresAt DateTime?                @map("refresh_expires_at")
+  scopes           Json
+  followerCount    BigInt?                  @map("follower_count")
+  followingCount   BigInt?                  @map("following_count")
+  likesCount       BigInt?                  @map("likes_count")
+  videoCount       BigInt?                  @map("video_count")
+  connectedById    String?                  @map("connected_by_id") @db.VarChar(36)
+  connectedAt      DateTime                 @default(now()) @map("connected_at")
+  updatedAt        DateTime                 @updatedAt @map("updated_at")
+  lastSyncedAt     DateTime?                @map("last_synced_at")
+  lastSyncStatus   String                   @default("NEVER") @map("last_sync_status") @db.VarChar(16)
+  lastSyncError    String?                  @map("last_sync_error") @db.VarChar(500)
+  syncTruncated    Boolean                  @default(false) @map("sync_truncated")
+  connectedBy      User?                    @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+  videos           TikTokVideo[]
+  importedComments TikTokComment[]
+  businessCredential TikTokBusinessCredential?
+  businessOAuthStates TikTokBusinessOAuthState[]
+  publishJobs      TikTokPublishJob[]
+  snapshots        TikTokFollowerSnapshot[]
+  metricSnapshots  TikTokVideoMetricSnapshot[]
+
+  @@index([connectionType, publicUsername])
+  @@map("tiktok_accounts")
+}
+
+/// System-wide fallback credential for public TikTok crawling. The plaintext
+/// token is never stored; `tokenEncrypted` uses TOKEN_ENCRYPTION_KEY.
+model TikTokCrawlerCredential {
+  id             String    @id @db.VarChar(32)
+  tokenEncrypted String    @map("token_encrypted") @db.Text
+  tokenSuffix    String    @map("token_suffix") @db.VarChar(8)
+  updatedById    String?   @map("updated_by_id") @db.VarChar(36)
+  lastFailedAt   DateTime? @map("last_failed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@map("tiktok_crawler_credentials")
+}
+
+model TikTokVideo {
+  id            String        @id @default(uuid()) @db.VarChar(36)
+  accountId     String        @map("account_id") @db.VarChar(36)
+  videoId       String        @map("video_id") @db.VarChar(128)
+  title         String?       @db.Text
+  description   String?       @db.Text
+  shareUrl      String?       @map("share_url") @db.Text
+  coverImageUrl String?       @map("cover_image_url") @db.Text
+  embedLink     String?       @map("embed_link") @db.Text
+  playUrl       String?       @map("play_url") @db.Text
+  musicUrl      String?       @map("music_url") @db.Text
+  musicTitle    String?       @map("music_title") @db.VarChar(500)
+  musicAuthor   String?       @map("music_author") @db.VarChar(255)
+  contentType   String        @default("VIDEO") @map("content_type") @db.VarChar(16)
+  sourceType    String        @default("POST") @map("source_type") @db.VarChar(16)
+  imageUrls     Json?         @map("image_urls")
+  publishedAt   DateTime?     @map("published_at")
+  duration      Int?
+  height        Int?
+  width         Int?
+  isAigc        Boolean?      @map("is_aigc")
+  views         BigInt?
+  likes         BigInt?
+  comments      BigInt?
+  shares        BigInt?
+  syncedAt      DateTime      @default(now()) @map("synced_at")
+  account       TikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  importedComments TikTokComment[]
+  metricSnapshots  TikTokVideoMetricSnapshot[]
+
+  @@unique([accountId, videoId])
+  @@index([accountId, publishedAt])
+  @@index([accountId, sourceType, publishedAt])
+  @@map("tiktok_videos")
+}
+
+model TikTokPublishJob {
+  id                 String        @id @default(uuid()) @db.VarChar(36)
+  accountId          String        @map("account_id") @db.VarChar(36)
+  requestedById      String?       @map("requested_by_id") @db.VarChar(36)
+  publishId          String        @unique @map("publish_id") @db.VarChar(128)
+  uploadUrl          String?       @map("upload_url") @db.Text
+  fileName           String        @map("file_name") @db.VarChar(255)
+  fileSize           BigInt        @map("file_size")
+  mimeType           String        @map("mime_type") @db.VarChar(50)
+  chunkSize          Int           @map("chunk_size")
+  totalChunks        Int           @map("total_chunks")
+  bytesUploaded      BigInt        @default(0) @map("bytes_uploaded")
+  title              String        @db.Text
+  privacyLevel       String        @map("privacy_level") @db.VarChar(40)
+  status             String        @default("UPLOADING") @db.VarChar(32)
+  failReason         String?       @map("fail_reason") @db.VarChar(255)
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  account            TikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@map("tiktok_publish_jobs")
+}
+
+/// Comment text is imported from an authorized source. Display API supplies only
+/// the aggregate comment_count on TikTokVideo, never individual comments.
+model TikTokComment {
+  id                String        @id @default(uuid()) @db.VarChar(36)
+  accountId         String        @map("account_id") @db.VarChar(36)
+  videoId           String        @map("video_id") @db.VarChar(36)
+  providerCommentId String        @map("provider_comment_id") @db.VarChar(128)
+  parentCommentId   String?       @map("parent_comment_id") @db.VarChar(128)
+  text              String        @db.Text
+  imageUrl          String?       @map("image_url") @db.Text
+  authorUsername    String?       @map("author_username") @db.VarChar(255)
+  authorDisplayName String?       @map("author_display_name") @db.VarChar(255)
+  createdAt         DateTime?     @map("created_at")
+  likeCount         BigInt?       @map("like_count")
+  replyCount        BigInt?       @map("reply_count")
+  status            String?       @db.VarChar(32)
+  importedAt        DateTime      @default(now()) @map("imported_at")
+  account           TikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  video             TikTokVideo   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, providerCommentId])
+  @@index([accountId, createdAt])
+  @@index([videoId, createdAt])
+  @@map("tiktok_comments")
+}
+
+/// Separate TikTok API for Business OAuth; Login Kit tokens cannot read comments.
+model TikTokBusinessCredential {
+  accountId        String        @id @map("account_id") @db.VarChar(36)
+  businessOpenId   String        @map("business_open_id") @db.VarChar(128)
+  accessToken      String        @map("access_token") @db.Text
+  refreshToken     String        @map("refresh_token") @db.Text
+  accessExpiresAt  DateTime      @map("access_expires_at")
+  lastSyncedAt     DateTime?     @map("last_synced_at")
+  lastSyncStatus   String        @default("NEVER") @map("last_sync_status") @db.VarChar(16)
+  lastSyncError    String?       @map("last_sync_error") @db.VarChar(500)
+  syncTruncated    Boolean       @default(false) @map("sync_truncated")
+  account          TikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("tiktok_business_credentials")
+}
+
+model TikTokBusinessOAuthState {
+  stateHash String        @id @map("state_hash") @db.VarChar(64)
+  accountId String        @map("account_id") @db.VarChar(36)
+  userId    String        @map("user_id") @db.VarChar(36)
+  expiresAt DateTime      @map("expires_at")
+  account   TikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("tiktok_business_oauth_states")
+}
+
+model TikTokFollowerSnapshot {
+  id            String        @id @default(uuid()) @db.VarChar(36)
+  accountId     String        @map("account_id") @db.VarChar(36)
+  date          DateTime      @db.Date
+  followerCount BigInt        @map("follower_count")
+  capturedAt    DateTime      @map("captured_at")
+  account       TikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, date])
+  @@map("tiktok_follower_snapshots")
+}
+
+/// One latest counter snapshot per video and Vietnam calendar day. These
+/// immutable dimensions make historical engagement analysis possible even
+/// though TikTok only exposes the current cumulative counters.
+model TikTokVideoMetricSnapshot {
+  id         String        @id @default(uuid()) @db.VarChar(36)
+  accountId  String        @map("account_id") @db.VarChar(36)
+  videoId    String        @map("video_id") @db.VarChar(36)
+  date       DateTime      @db.Date
+  views      BigInt?
+  likes      BigInt?
+  comments   BigInt?
+  shares     BigInt?
+  capturedAt DateTime      @map("captured_at")
+  account    TikTokAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  video      TikTokVideo   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, date])
+  @@index([accountId, date])
+  @@map("tiktok_video_metric_snapshots")
+}
+
+model TikTokOAuthState {
+  stateHash String   @id @map("state_hash") @db.VarChar(64)
+  userId    String   @map("user_id") @db.VarChar(36)
+  expiresAt DateTime @map("expires_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("tiktok_oauth_states")
+}
+
+/// A tracked public channel exists independently of a Google authorization.
+model YouTubeChannel {
+  id                 String    @id @db.VarChar(64)
+  title              String    @db.VarChar(255)
+  description        String?   @db.Text
+  thumbnailUrl       String?   @map("thumbnail_url") @db.Text
+  handle             String?   @db.VarChar(191)
+  uploadsPlaylistId  String?   @map("uploads_playlist_id") @db.VarChar(64)
+  subscriberCount    BigInt?   @map("subscriber_count")
+  viewCount          BigInt?   @map("view_count")
+  videoCount         BigInt?   @map("video_count")
+  backfillPageToken  String?   @map("backfill_page_token") @db.VarChar(512)
+  backfillComplete   Boolean   @default(false) @map("backfill_complete")
+  lastSyncedAt       DateTime? @map("last_synced_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  videos      YouTubeVideo[]
+  connections YouTubeConnection[]
+  analyticsDaily YouTubeChannelAnalyticsDaily[]
+
+  @@map("youtube_channels")
+}
+
+model YouTubeVideo {
+  id           String   @id @db.VarChar(32)
+  channelId    String   @map("channel_id") @db.VarChar(64)
+  title        String   @db.VarChar(500)
+  thumbnailUrl String?  @map("thumbnail_url") @db.Text
+  publishedAt  DateTime? @map("published_at")
+  duration     String?  @db.VarChar(32)
+  contentType  String   @default("UNKNOWN") @map("content_type") @db.VarChar(16)
+  viewCount    BigInt?  @map("view_count")
+  likeCount    BigInt?  @map("like_count")
+  dislikeCount BigInt?  @map("dislike_count")
+  commentCount BigInt?  @map("comment_count")
+  available    Boolean  @default(true)
+  lastVerifiedAt DateTime? @map("last_verified_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  channel YouTubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  commentWatch YouTubeCommentWatch?
+  observedComments YouTubeObservedComment[]
+
+  @@index([channelId, available, publishedAt])
+  @@index([available, contentType, publishedAt])
+  @@map("youtube_videos")
+}
+
+/// The first bounded comment scan establishes a baseline, without notifying
+/// subscribers about historical comments already present on YouTube.
+model YouTubeCommentWatch {
+  videoId       String   @id @map("video_id") @db.VarChar(32)
+  commentCount  BigInt?  @map("comment_count")
+  initializedAt DateTime @default(now()) @map("initialized_at")
+
+  video YouTubeVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@map("youtube_comment_watches")
+}
+
+/// Durable dedupe key across repeated syncs and concurrent requests.
+model YouTubeObservedComment {
+  id          String   @id @db.VarChar(256)
+  videoId     String   @map("video_id") @db.VarChar(32)
+  firstSeenAt DateTime @default(now()) @map("first_seen_at")
+
+  video YouTubeVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId])
+  @@map("youtube_observed_comments")
+}
+
+/// Daily owner-only Analytics snapshots. NULL means the API has not supplied
+/// that metric for the day; it must never be interpreted as zero.
+model YouTubeChannelAnalyticsDaily {
+  channelId               String   @map("channel_id") @db.VarChar(64)
+  day                     DateTime @db.Date
+  views                   BigInt?
+  estimatedMinutesWatched Float?   @map("estimated_minutes_watched")
+  averageViewDuration     Float?   @map("average_view_duration")
+  subscribersGained       BigInt?  @map("subscribers_gained")
+  subscribersLost         BigInt?  @map("subscribers_lost")
+  likes                   BigInt?
+  dislikes                BigInt?
+  comments                BigInt?
+  shares                  BigInt?
+  viewsSyncedAt           DateTime? @map("views_synced_at")
+  detailsSyncedAt         DateTime? @map("details_synced_at")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  channel YouTubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, day])
+  @@index([day])
+  @@map("youtube_channel_analytics_daily")
+}
+
+/// Reserved for an explicitly authorized channel. Never store Google credentials
+/// or tokens on a public-only YouTubeChannel row.
+model YouTubeConnection {
+  id                    String   @id @default(uuid()) @db.VarChar(36)
+  userId                String   @map("user_id") @db.VarChar(36)
+  channelId             String   @map("channel_id") @db.VarChar(64)
+  refreshTokenEncrypted String   @map("refresh_token_encrypted") @db.Text
+  scopes                String   @db.Text
+  expiresAt             DateTime? @map("expires_at")
+  revokedAt             DateTime? @map("revoked_at")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel YouTubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channelId])
+  @@index([channelId])
+  @@map("youtube_connections")
+}
+
+/// One-time, short-lived authorization round trip. Store only a hash of the
+/// browser state and an encrypted PKCE verifier; consume before token exchange.
+model YouTubeOAuthState {
+  id                    String   @id @default(uuid()) @db.VarChar(36)
+  stateHash             String   @unique @map("state_hash") @db.VarChar(64)
+  userId                String   @map("user_id") @db.VarChar(36)
+  codeVerifierEncrypted String   @map("code_verifier_encrypted") @db.Text
+  expiresAt             DateTime @map("expires_at")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("youtube_oauth_states")
+}
+
+model FacebookToken {
+  id              String            @id @default(uuid()) @db.VarChar(36)
+  userId          String            @unique @map("user_id") @db.VarChar(36)
+  appId           String?           @map("app_id")
+  appSecret       String?           @map("app_secret")
+  // Encrypted at rest (AES-256-GCM); see TokenEncryptionService. Format:
+  // "v1:<iv-hex>:<authTag-hex>:<ciphertext-hex>"; historical unversioned hex remains readable.
+  userAccessToken String            @map("user_access_token") @db.Text
+  tokenType       FacebookTokenType @default(USER) @map("token_type")
+  expiresAt       DateTime?         @map("expires_at")
+  isValid         Boolean           @default(true) @map("is_valid")
+  fbUserId        String?           @map("fb_user_id")
+  fbName          String?           @map("fb_name")
+  fbEmail         String?           @map("fb_email")
+  fbAvatarUrl     String?           @map("fb_avatar_url") @db.Text
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("facebook_tokens")
+}
+
+/// Per-user preferences surfaced on the Settings page. One row per user,
+/// created lazily on first read so existing users don't need a backfill.
+model UserSetting {
+  id                String          @id @default(uuid()) @db.VarChar(36)
+  userId            String          @unique @map("user_id") @db.VarChar(36)
+  theme             ThemePreference @default(system)
+  language          String          @default("vi") @db.VarChar(10)
+  timezone          String          @default("Asia/Ho_Chi_Minh") @db.VarChar(64)
+  // Notify the user when their Facebook token is close to expiring.
+  notifyTokenExpiry Boolean         @default(true) @map("notify_token_expiry")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+/// Short-lived CSRF state for the OAuth authorization-code redirect flow.
+/// The existing state column stores a SHA-256 hash, never the browser state.
+/// One row per in-flight OAuth round trip;
+/// Atomically deleted on consumption; expired rows are cleaned on the next start.
+model FacebookOAuthState {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  state     String   @unique @db.VarChar(64)
+  userId    String   @map("user_id") @db.VarChar(36)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("facebook_oauth_states")
+}
+
+model FacebookPage {
+  id              String         @id @default(uuid()) @db.VarChar(36)
+  pageId          String         @map("page_id")
+  pageName        String         @map("page_name")
+  // Encrypted at rest (AES-256-GCM), same format as FacebookToken.userAccessToken.
+  // One shared token per Page — whoever last connected/refreshed it. See
+  // FacebookPageConnection for which users have ever linked this Page.
+  pageAccessToken String?        @map("page_access_token") @db.Text
+  linkStatus      PageLinkStatus @default(LINKED) @map("link_status")
+  category        String?
+  avatarUrl       String?        @map("avatar_url") @db.Text
+  isActive        Boolean        @default(true) @map("is_active")
+  /// Set once the first full historical sync (insights + posts + videos +
+  /// inbox) has completed for this page. Null => the cron still owes it an
+  /// "initial" pass; non-null => the cron only pulls yesterday's data for it.
+  /// Keeps the nightly job from re-walking months of history on every tick.
+  initialSyncedAt DateTime?      @map("initial_synced_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  connections    FacebookPageConnection[]
+  customers      Customer[]
+  conversations  Conversation[]
+  tags           Tag[]
+  insightMetrics PageInsightMetric[]
+  insightDaily   PageInsightDaily[]
+  postInsights   PagePostInsight[]
+  videoInsights  PageVideoInsight[]
+  adsInsights    PageAdsInsight[]
+  syncLogs       InsightSyncLog[]
+
+  // A Facebook Page is one shared resource, not tied to whoever connected
+  // it: several accounts can manage the same Page, so there is no single
+  // owning user — see FacebookPageConnection for who has linked it.
+  @@unique([pageId])
+  @@map("facebook_pages")
+}
+
+/// Tracks which users have linked which Pages — not a token (that's back on
+/// FacebookPage itself, shared), just "this user's Facebook account has
+/// connected/synced this Page", for attribution/auditing. One row per
+/// (page, user) pair; `updatedAt` is this user's most recent sync of it.
+model FacebookPageConnection {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  pageId    String   @map("page_id") @db.VarChar(36)
+  userId    String   @map("user_id") @db.VarChar(36)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  page FacebookPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, userId])
+  @@map("facebook_page_connections")
+}
+
+model Customer {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  pageId     String   @map("page_id") @db.VarChar(36)
+  fbUserId   String   @map("fb_user_id")
+  name       String?
+  phone      String?
+  email      String?
+  /// Superseded by the `tags` relation below (the `Tag`/`CustomerTag` pair).
+  /// Kept so the column is not dropped from a database that may still hold
+  /// values; nothing writes it any more. Safe to remove in its own migration
+  /// once you have confirmed there is nothing in it worth keeping.
+  legacyTags Json     @default("[]") @map("tags")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  page          FacebookPage   @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+  notes         CustomerNote[]
+  tags          CustomerTag[]
+
+  @@unique([pageId, fbUserId])
+  @@map("customers")
+}
+
+model Conversation {
+  id                  String    @id @default(uuid()) @db.VarChar(36)
+  /// One Messenger thread per customer per page, so this is the natural
+  /// upsert key for both the polling sync and the realtime webhook (which
+  /// never gets Facebook's own thread id — see `fbConversationId` below).
+  customerId          String    @unique @map("customer_id") @db.VarChar(36)
+  pageId              String    @map("page_id") @db.VarChar(36)
+  /// Facebook's own thread id (the `/conversations` edge's `id`), filled in
+  /// by the polling sync — null for a conversation only ever seen via the
+  /// webhook. Nullable+unique: MySQL allows any number of NULLs here, only
+  /// non-null values must be unique.
+  fbConversationId    String?   @unique @map("fb_conversation_id")
+  link                String?   @db.VarChar(500)
+  lastMessage         String?   @map("last_message") @db.Text
+  /// Who sent `lastMessage` — true means the Page already has the last word,
+  /// false means a customer is waiting on a reply. Lets "unanswered" be a
+  /// plain filter instead of re-reading every thread's message list.
+  lastMessageFromPage Boolean   @default(false) @map("last_message_from_page")
+  unreadCount         Int       @default(0) @map("unread_count")
+  /// When an agent pinned this thread to the top of the inbox; null means
+  /// unpinned. A timestamp rather than a boolean so several pinned threads
+  /// keep a stable, meaningful order (most recently pinned first).
+  pinnedAt            DateTime? @map("pinned_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  page     FacebookPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(uuid()) @db.VarChar(36)
+  conversationId String   @map("conversation_id") @db.VarChar(36)
+  /// Facebook's own message id — the upsert key, so re-syncing a thread
+  /// never writes the same message twice.
+  fbMessageId    String   @unique @map("fb_message_id")
+  senderFbId     String?  @map("sender_fb_id")
+  senderName     String?  @map("sender_name")
+  isFromPage     Boolean  @default(false) @map("is_from_page")
+  body           String?  @db.Text
+  /// Non-text payloads (image, video, file, sticker, audio) exactly as
+  /// normalized by mapFacebookAttachments — a JSON array of
+  /// MessageAttachmentRecord, or null for a plain text message. Same idea as
+  /// ZaloMessage.attachment, kept separate because Facebook can attach more
+  /// than one file to a single message.
+  attachments    Json?
+  sentAt         DateTime @map("sent_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, sentAt])
+  @@map("messages")
+}
+
+/// A reusable label for classifying customers, scoped to one Page so two
+/// Pages can each have their own "Khách VIP" without colliding.
+model Tag {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  pageId    String   @map("page_id") @db.VarChar(36)
+  name      String   @db.VarChar(60)
+  /// Hex colour (#RRGGBB) used for the chip in the inbox.
+  color     String   @default("#2563EB") @db.VarChar(7)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  page      FacebookPage  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  customers CustomerTag[]
+
+  @@unique([pageId, name])
+  @@map("tags")
+}
+
+/// Join row: which customers carry which tag.
+model CustomerTag {
+  customerId String   @map("customer_id") @db.VarChar(36)
+  tagId      String   @map("tag_id") @db.VarChar(36)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([customerId, tagId])
+  @@index([tagId])
+  @@map("customer_tags")
+}
+
+model CustomerNote {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  customerId String   @map("customer_id") @db.VarChar(36)
+  userId     String   @map("user_id") @db.VarChar(36)
+  content    String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("customer_notes")
+}
+
+// ---------------------------------------------------------------------------
+// Facebook Page Insights
+//
+// Two layers on purpose:
+//
+//   1. `page_insight_metrics` is the raw, schema-free layer: one row per
+//      (page, Graph metric name, period, end_time). Adding a brand-new metric
+//      to the catalog never needs a migration, which matters because Meta
+//      retires and renames Page Insights metrics on its own schedule.
+//   2. `page_insight_daily` / `page_post_insights` / … are the derived
+//      reporting layer with the KPI columns the dashboard filters and sorts
+//      on. Anything that has no column lands in `extras` instead of being
+//      dropped.
+// ---------------------------------------------------------------------------
+
+/// Raw Graph API insight datapoints, exactly as Facebook returned them.
+model PageInsightMetric {
+  id        String        @id @default(uuid()) @db.VarChar(36)
+  pageId    String        @map("page_id") @db.VarChar(36)
+  /// Graph metric name, e.g. `page_impressions_unique`.
+  metric    String        @db.VarChar(120)
+  period    InsightPeriod @default(day)
+  /// Graph `end_time` of the datapoint, normalised to UTC midnight for `day`.
+  endTime   DateTime      @map("end_time")
+  value     Float         @default(0)
+  /// Set when the datapoint's value is an object rather than a number
+  /// (e.g. `page_negative_feedback_by_type`).
+  breakdown Json?
+  syncedAt  DateTime      @default(now()) @updatedAt @map("synced_at")
+
+  page FacebookPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, metric, period, endTime])
+  @@index([pageId, endTime])
+  @@map("page_insight_metrics")
+}
+
+/// One row per page per day: the KPI roll-up the dashboard reads.
+model PageInsightDaily {
+  id     String   @id @default(uuid()) @db.VarChar(36)
+  pageId String   @map("page_id") @db.VarChar(36)
+  date   DateTime @db.Date
+
+  // Reach (unique people) & impressions (times content was shown).
+  reach              Int @default(0)
+  reachOrganic       Int @default(0) @map("reach_organic")
+  reachPaid          Int @default(0) @map("reach_paid")
+  reachViral         Int @default(0) @map("reach_viral")
+  impressions        Int @default(0)
+  impressionsOrganic Int @default(0) @map("impressions_organic")
+  impressionsPaid    Int @default(0) @map("impressions_paid")
+  impressionsViral   Int @default(0) @map("impressions_viral")
+
+  // Follower movement. `netFollowerGrowth` is the "real" growth asked for:
+  // new follows minus unfollows on that day.
+  followsGross      Int  @default(0) @map("follows_gross")
+  followsUnique     Int  @default(0) @map("follows_unique")
+  unfollows         Int  @default(0)
+  netFollowerGrowth Int  @default(0) @map("net_follower_growth")
+  /// Lifetime follower total at the end of the day (null until Facebook
+  /// returns it — the lifetime metric is not always available).
+  totalFollowers    Int? @map("total_followers")
+
+  // Engagement. `engagementRate` is a ratio in [0, 1]; `engagementRateBasis`
+  // records which denominator produced it so a stored value is never
+  // ambiguous after the configured basis changes.
+  engagements         Int    @default(0)
+  reactions           Int    @default(0)
+  comments            Int    @default(0)
+  shares              Int    @default(0)
+  postClicks          Int    @default(0) @map("post_clicks")
+  engagementRate      Float  @default(0) @map("engagement_rate")
+  engagementRateBasis String @default("reach") @map("engagement_rate_basis") @db.VarChar(20)
+
+  // Negative sentiment: hide, hide-all, report as spam, unlike page.
+  negativeFeedback       Int   @default(0) @map("negative_feedback")
+  negativeFeedbackUnique Int   @default(0) @map("negative_feedback_unique")
+  negativeFeedbackByType Json? @map("negative_feedback_by_type")
+
+  // Video views & retention.
+  videoViews         Int   @default(0) @map("video_views")
+  videoViews3s       Int   @default(0) @map("video_views_3s")
+  videoViews10s      Int   @default(0) @map("video_views_10s")
+  videoViewsComplete Int   @default(0) @map("video_views_complete")
+  videoViewTimeSec   Int   @default(0) @map("video_view_time_sec")
+  avgVideoWatchSec   Float @default(0) @map("avg_video_watch_sec")
+
+  // Inbox.
+  newConversations Int @default(0) @map("new_conversations")
+  newMessages      Int @default(0) @map("new_messages")
+
+  // Link clicks & CTR (clicks / impressions), rolled up from the day's posts
+  // because the Graph API exposes link clicks per post, not per page.
+  linkClicks Int   @default(0) @map("link_clicks")
+  ctr        Float @default(0)
+  ctaClicks  Int   @default(0) @map("cta_clicks")
+
+  /// Every other metric the catalog pulled for this day, keyed by metric name.
+  extras   Json?
+  syncedAt DateTime @default(now()) @updatedAt @map("synced_at")
+
+  page FacebookPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, date])
+  @@map("page_insight_daily")
+}
+
+/// Per-post insights — the source for the "top posts" leaderboard.
+model PagePostInsight {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  pageId      String   @map("page_id") @db.VarChar(36)
+  /// Facebook post id (`{page-id}_{post-id}`).
+  postId      String   @map("post_id") @db.VarChar(100)
+  message     String?  @db.Text
+  permalink   String?  @db.VarChar(500)
+  mediaType   String?  @map("media_type") @db.VarChar(40)
+  /// Photo URLs straight from the Graph API (`attachments.media.image.src`),
+  /// one entry per photo for an album post. We never re-host the file.
+  imageUrls   Json?    @map("image_urls")
+  /// Link to the video — the attachment's permalink, not the raw video file
+  /// (that needs a separate download permission we don't ask for).
+  videoUrl    String?  @map("video_url") @db.VarChar(500)
+  publishedAt DateTime @map("published_at")
+
+  reach              Int @default(0)
+  impressions        Int @default(0)
+  impressionsOrganic Int @default(0) @map("impressions_organic")
+  impressionsPaid    Int @default(0) @map("impressions_paid")
+  impressionsViral   Int @default(0) @map("impressions_viral")
+
+  reactions       Int   @default(0)
+  comments        Int   @default(0)
+  shares          Int   @default(0)
+  clicks          Int   @default(0)
+  linkClicks      Int   @default(0) @map("link_clicks")
+  photoViews      Int   @default(0) @map("photo_views")
+  otherClicks     Int   @default(0) @map("other_clicks")
+  reactionsByType Json? @map("reactions_by_type")
+  clicksByType    Json? @map("clicks_by_type")
+
+  /// reactions + comments + shares + clicks — the leaderboard's default sort.
+  engagements    Int   @default(0)
+  engagementRate Float @default(0) @map("engagement_rate")
+  ctr            Float @default(0)
+
+  negativeFeedback       Int   @default(0) @map("negative_feedback")
+  negativeFeedbackUnique Int   @default(0) @map("negative_feedback_unique")
+  negativeFeedbackByType Json? @map("negative_feedback_by_type")
+
+  isVideo            Boolean @default(false) @map("is_video")
+  videoViews         Int     @default(0) @map("video_views")
+  videoViews3s       Int     @default(0) @map("video_views_3s")
+  videoViews10s      Int     @default(0) @map("video_views_10s")
+  videoViewsComplete Int     @default(0) @map("video_views_complete")
+  videoViewTimeSec   Int     @default(0) @map("video_view_time_sec")
+  avgVideoWatchSec   Float   @default(0) @map("avg_video_watch_sec")
+  videoLengthSec     Float?  @map("video_length_sec")
+  /// avgVideoWatchSec / videoLengthSec, in [0, 1].
+  videoRetentionRate Float?  @map("video_retention_rate")
+
+  extras   Json?
+  syncedAt DateTime @default(now()) @updatedAt @map("synced_at")
+
+  page FacebookPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, postId])
+  @@index([pageId, publishedAt])
+  @@index([pageId, engagements])
+  @@map("page_post_insights")
+}
+
+/// Per-video insights, including the retention curve Facebook exposes via
+/// `total_video_retention_graph`.
+model PageVideoInsight {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  pageId      String   @map("page_id") @db.VarChar(36)
+  videoId     String   @map("video_id") @db.VarChar(100)
+  postId      String?  @map("post_id") @db.VarChar(100)
+  title       String?  @db.VarChar(500)
+  permalink   String?  @db.VarChar(500)
+  publishedAt DateTime @map("published_at")
+  lengthSec   Float?   @map("length_sec")
+
+  views         Int @default(0)
+  views3s       Int @default(0) @map("views_3s")
+  views10s      Int @default(0) @map("views_10s")
+  views30s      Int @default(0) @map("views_30s")
+  viewsComplete Int @default(0) @map("views_complete")
+  viewsOrganic  Int @default(0) @map("views_organic")
+  viewsPaid     Int @default(0) @map("views_paid")
+  viewsUnique   Int @default(0) @map("views_unique")
+
+  viewTimeSec    Int    @default(0) @map("view_time_sec")
+  avgWatchSec    Float  @default(0) @map("avg_watch_sec")
+  /// avgWatchSec / lengthSec — "how much of the video people actually watch".
+  retentionRate  Float? @map("retention_rate")
+  /// viewsComplete / views.
+  completionRate Float? @map("completion_rate")
+  /// Raw `total_video_retention_graph` buckets, for a drop-off chart.
+  retentionCurve Json?  @map("retention_curve")
+
+  extras   Json?
+  syncedAt DateTime @default(now()) @updatedAt @map("synced_at")
+
+  page FacebookPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, videoId])
+  @@index([pageId, publishedAt])
+  @@map("page_video_insights")
+}
+
+/// Ad accounts discovered via `/me/adaccounts`. Only populated when the user
+/// granted `ads_read`; everything Ads-related is optional.
+model FacebookAdAccount {
+  id            String   @id @default(uuid()) @db.VarChar(36)
+  userId        String   @map("user_id") @db.VarChar(36)
+  /// Numeric account id without the `act_` prefix.
+  adAccountId   String   @map("ad_account_id") @db.VarChar(50)
+  name          String?  @db.VarChar(255)
+  currency      String?  @db.VarChar(10)
+  accountStatus Int?     @map("account_status")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, adAccountId])
+  @@map("facebook_ad_accounts")
+}
+
+/// Daily Ads spend attributed to a page, aggregated from ad-level insights
+/// whose creative/promoted object points at that page.
+model PageAdsInsight {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  pageId      String   @map("page_id") @db.VarChar(36)
+  adAccountId String   @map("ad_account_id") @db.VarChar(50)
+  date        DateTime @db.Date
+  currency    String   @default("") @db.VarChar(10)
+
+  spend       Float @default(0)
+  impressions Int   @default(0)
+  reach       Int   @default(0)
+  clicks      Int   @default(0)
+  linkClicks  Int   @default(0) @map("link_clicks")
+
+  /// spend / linkClicks, falling back to spend / clicks when Facebook reports
+  /// no link clicks (e.g. message-objective campaigns).
+  cpc Float @default(0)
+  cpm Float @default(0)
+  ctr Float @default(0)
+
+  messagingConversationsStarted Int   @default(0) @map("messaging_conversations_started")
+  /// spend / messagingConversationsStarted.
+  costPerMessage                Float @default(0) @map("cost_per_message")
+
+  /// Raw `actions` / `cost_per_action_type` arrays, so a new objective's
+  /// result type is still available without a migration.
+  actions  Json?
+  extras   Json?
+  syncedAt DateTime @default(now()) @updatedAt @map("synced_at")
+
+  page FacebookPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, adAccountId, date])
+  @@index([pageId, date])
+  @@map("page_ads_insights")
+}
+
+/// Audit trail for every sync run (cron or manual), so a stale dashboard can
+/// be explained without reading the application log.
+model InsightSyncLog {
+  id             String            @id @default(uuid()) @db.VarChar(36)
+  pageId         String?           @map("page_id") @db.VarChar(36)
+  scope          InsightSyncScope
+  status         InsightSyncStatus
+  since          DateTime?
+  until          DateTime?
+  recordsWritten Int               @default(0) @map("records_written")
+  /// Metric names Facebook rejected during this run (usually newly retired).
+  skippedMetrics Json?             @map("skipped_metrics")
+  message        String?           @db.Text
+  startedAt      DateTime          @map("started_at")
+  finishedAt     DateTime          @default(now()) @map("finished_at")
+  durationMs     Int               @default(0) @map("duration_ms")
+
+  page FacebookPage? @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, scope, startedAt])
+  @@map("insight_sync_logs")
+}
+
+enum FacebookConnectionStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  DISCONNECTED
+}
+
+enum FacebookPageConnectionStatus {
+  ACTIVE
+  UNAVAILABLE
+  REVOKED
+}
+
+enum PageAccessRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model FacebookConnection {
+  id                   String                   @id @default(uuid()) @db.VarChar(36)
+  /// Application-enforced reference to users.id because users is legacy MyISAM.
+  userId               String                   @map("user_id") @db.VarChar(36)
+  facebookUserId       String                   @map("facebook_user_id")
+  facebookName         String                   @map("facebook_name")
+  accessTokenEncrypted String                   @map("access_token_encrypted") @db.Text
+  expiresAt            DateTime?                @map("expires_at")
+  status               FacebookConnectionStatus @default(ACTIVE)
+  createdAt            DateTime                 @default(now()) @map("created_at")
+  updatedAt            DateTime                 @updatedAt @map("updated_at")
+
+  pageConnections FacebookPageAccessConnection[]
+
+  @@unique([userId, facebookUserId])
+  @@index([userId])
+  @@index([facebookUserId])
+  @@index([status])
+  @@map("facebook_connections")
+}
+
+model FacebookPageResource {
+  id             String   @id @default(uuid()) @db.VarChar(36)
+  facebookPageId String   @unique @map("facebook_page_id")
+  name           String
+  category       String?
+  pictureUrl     String?  @map("picture_url") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  connections    FacebookPageAccessConnection[]
+  accessRequests PageAccessRequest[]
+  permissions    UserPagePermission[]
+
+  @@index([facebookPageId])
+  @@map("facebook_page_resources")
+}
+
+model FacebookPageAccessConnection {
+  id                 String                       @id @default(uuid()) @db.VarChar(36)
+  pageId             String                       @map("page_id") @db.VarChar(36)
+  connectionId       String                       @map("connection_id") @db.VarChar(36)
+  pageTokenEncrypted String?                      @map("page_token_encrypted") @db.Text
+  tokenExpiresAt     DateTime?                    @map("token_expires_at")
+  status             FacebookPageConnectionStatus @default(ACTIVE)
+  createdAt          DateTime                     @default(now()) @map("created_at")
+  updatedAt          DateTime                     @updatedAt @map("updated_at")
+
+  page       FacebookPageResource @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  connection FacebookConnection   @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, connectionId])
+  @@index([pageId])
+  @@index([connectionId])
+  @@index([status])
+  @@map("facebook_page_access_connections")
+}
+
+model PageAccessRequest {
+  id          String                  @id @default(uuid()) @db.VarChar(36)
+  /// Application-enforced reference to users.id because users is legacy MyISAM.
+  userId      String                  @map("user_id") @db.VarChar(36)
+  pageId      String                  @map("page_id") @db.VarChar(36)
+  status      PageAccessRequestStatus @default(PENDING)
+  requestedAt DateTime                @default(now()) @map("requested_at")
+  reviewedAt  DateTime?               @map("reviewed_at")
+  /// Application-enforced optional reference to users.id.
+  reviewedBy  String?                 @map("reviewed_by") @db.VarChar(36)
+  createdAt   DateTime                @default(now()) @map("created_at")
+  updatedAt   DateTime                @updatedAt @map("updated_at")
+
+  page         FacebookPageResource @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  // Maintained by MariaDB, never assigned by application code.
+  pendingGuard Int?                 @default(dbgenerated()) @map("pending_guard")
+
+  @@unique([userId, pageId, pendingGuard], map: "page_access_requests_one_pending")
+  @@index([userId])
+  @@index([pageId])
+  @@index([reviewedBy])
+  @@index([status])
+  @@index([requestedAt])
+  @@map("page_access_requests")
+}
+
+model UserPagePermission {
+  id               String   @id @default(uuid()) @db.VarChar(36)
+  /// Application-enforced reference to users.id because users is legacy MyISAM.
+  userId           String   @map("user_id") @db.VarChar(36)
+  pageId           String   @map("page_id") @db.VarChar(36)
+  canView          Boolean  @default(false) @map("can_view")
+  canCreatePost    Boolean  @default(false) @map("can_create_post")
+  canReplyComment  Boolean  @default(false) @map("can_reply_comment")
+  canReplyMessage  Boolean  @default(false) @map("can_reply_message")
+  canViewAnalytics Boolean  @default(false) @map("can_view_analytics")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  page FacebookPageResource @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pageId])
+  @@index([userId])
+  @@index([pageId])
+  @@map("user_page_permissions")
+}
+
+/// One linked Zalo personal account ("nick"). A user may link several, so
+/// `userId` is deliberately NOT unique — `externalUserId` is, which is what
+/// keeps the same nick from being driven by two sessions at once (zca-js
+/// would fight over the single device slot Zalo gives a logged-in client).
+model ZaloPersonalConnection {
+  id                  String                       @id @default(uuid()) @db.VarChar(36)
+  /// Application-enforced reference to users.id because users may use a legacy storage engine.
+  userId              String                       @map("user_id") @db.VarChar(36)
+  externalUserId      String?                      @unique @map("external_user_id")
+  displayName         String?                      @map("display_name")
+  avatarUrl           String?                      @map("avatar_url") @db.Text
+  status              ZaloPersonalConnectionStatus @default(DISCONNECTED)
+  /// Id of the live zca-js runtime session, re-generated on every QR attempt
+  /// and reconnect. Distinct from `id`, which is the stable account identity
+  /// the inbox hangs off.
+  connectionId        String?                      @unique @map("connection_id") @db.VarChar(36)
+  challengeExpiresAt  DateTime?                    @map("challenge_expires_at")
+  connectionMethod    String?                      @map("connection_method")
+  /// Never contains plaintext. ZaloPersonalService encrypts connector credentials
+  /// with TokenEncryptionService (AES-256-GCM) before persistence.
+  encryptedCredential String?                      @map("encrypted_credential") @db.Text
+  connectedAt         DateTime?                    @map("connected_at")
+  lastSeenAt          DateTime?                    @map("last_seen_at")
+  /// When a sync last completed for this nick, so the inbox can report it
+  /// after a page reload instead of only right after the button is pressed.
+  lastSyncedAt        DateTime?                    @map("last_synced_at")
+  /// Resume point for the account-wide websocket timeline walk (the oldest
+  /// message id reached so far), one per thread kind. Without this every
+  /// sync restarted from the newest message and re-walked the same handful
+  /// of recent pages, never reaching further back into history.
+  timelineCursorUser     String?  @map("timeline_cursor_user")
+  timelineCursorGroup    String?  @map("timeline_cursor_group")
+  /// True once a timeline walk has reached the true start of history (Zalo
+  /// returned nothing older) — later syncs skip it instead of re-walking.
+  timelineExhaustedUser  Boolean  @default(false) @map("timeline_exhausted_user")
+  timelineExhaustedGroup Boolean  @default(false) @map("timeline_exhausted_group")
+  createdAt           DateTime                     @default(now()) @map("created_at")
+  updatedAt           DateTime                     @updatedAt @map("updated_at")
+
+  conversations ZaloConversation[]
+  friends       ZaloFriend[]
+  friendSync    ZaloFriendSync?
+
+  @@index([userId])
+  @@index([status])
+  @@map("zalo_personal_connections")
+}
+
+enum ZaloThreadType {
+  USER
+  GROUP
+}
+
+/// A Zalo chat thread as seen by one linked nick. Unlike the Facebook inbox,
+/// there is no backfill: zca-js exposes no "list my recent chats" endpoint,
+/// so a thread appears here the first time a message flows through the live
+/// listener (`ZaloInboxSyncService`).
+model ZaloConversation {
+  id                  String         @id @default(uuid()) @db.VarChar(36)
+  accountId           String         @map("zalo_account_id") @db.VarChar(36)
+  /// Zalo's own thread id: the peer's uid for a 1-1 chat, the group id for a group.
+  threadId            String         @map("thread_id")
+  threadType          ZaloThreadType @default(USER) @map("thread_type")
+  displayName         String?        @map("display_name")
+  avatarUrl           String?        @map("avatar_url") @db.Text
+  /// Cached metadata for GROUP threads only.
+  groupMemberCount    Int?           @map("group_member_count")
+  groupMetadataSyncedAt DateTime?    @map("group_metadata_synced_at")
+  lastMessage         String?        @map("last_message") @db.Text
+  /// Who sent `lastMessage` — true means our nick already replied, false
+  /// means the thread is waiting on us. Lets "unanswered" be a plain filter.
+  lastMessageFromSelf Boolean        @default(false) @map("last_message_from_self")
+  lastMessageAt       DateTime?      @map("last_message_at")
+  unreadCount         Int            @default(0) @map("unread_count")
+  pinnedAt            DateTime?      @map("pinned_at")
+  /// When this thread's history was last pulled from Zalo; null means never.
+  /// `getGroupChatHistory` takes only a message count — no cursor — so this
+  /// cannot be a resume token. What it buys is knowing a first sync from a
+  /// later one, which is what lets the first pull ask for deep history and
+  /// every later pull ask only for a small delta.
+  historySyncedAt     DateTime?      @map("history_synced_at")
+  /// The newest message of OURS that the peer has seen ("đã xem"), by Zalo's
+  /// own message id — matches `ZaloMessage.zaloMessageId`, not our row id.
+  /// Null until the peer's first seen receipt arrives for this thread.
+  peerSeenMessageId   String?        @map("peer_seen_message_id")
+  peerSeenAt          DateTime?      @map("peer_seen_at")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+
+  account  ZaloPersonalConnection    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  messages ZaloMessage[]
+  tags     ZaloConversationTag[]
+  seenBy   ZaloConversationSeenBy[]
+  preferences ZaloConversationPreference[]
+
+  @@unique([accountId, threadId])
+  @@index([accountId, lastMessageAt])
+  @@map("zalo_conversations")
+}
+
+/// Per-member "đã xem" state for a GROUP conversation — `peerSeenMessageId`
+/// above only has room for one person, which is enough for a 1-1 chat but
+/// not a group, where several members each see up through their own message.
+/// One row per member, replaced in place as their receipt advances.
+model ZaloConversationSeenBy {
+  id             String   @id @default(uuid()) @db.VarChar(36)
+  conversationId String   @map("conversation_id") @db.VarChar(36)
+  /// Zalo's uid for the member — not necessarily anyone we have a message
+  /// row from, since a silent reader never sends anything.
+  memberId       String   @map("member_id")
+  memberName     String?  @map("member_name")
+  avatarUrl      String?  @map("avatar_url") @db.Text
+  /// The newest message this member has seen, by `ZaloMessage.zaloMessageId`.
+  seenMessageId  String   @map("seen_message_id")
+  seenAt         DateTime @map("seen_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  conversation ZaloConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, memberId])
+  @@map("zalo_conversation_seen_by")
+}
+
+/// Reusable contact labels, scoped to one Zalo nick — mirrors `Tag`
+/// (Facebook's equivalent, scoped to a Page) but per-account instead of
+/// per-Page, since a Zalo nick belongs to one user rather than being shared.
+/// Application-enforced reference to users.id because users is legacy MyISAM.
+/// Scoped to the caller, not to one nick — a user with several Zalo nicks
+/// sees and reuses the same tag catalogue across all of them.
+model ZaloTag {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  userId    String   @map("user_id") @db.VarChar(36)
+  name      String   @db.VarChar(60)
+  /// Hex colour (#RRGGBB) used for the chip in the inbox.
+  color     String   @default("#0068FF") @db.VarChar(7)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  conversations ZaloConversationTag[]
+  friends       ZaloFriendTag[]
+
+  @@unique([userId, name])
+  @@map("zalo_tags")
+}
+
+enum ZaloFriendSyncStatus {
+  NEVER_SYNCED
+  QUEUED
+  RUNNING
+  SUCCESS
+  PARTIAL
+  ERROR
+}
+
+/// An account-scoped CRM contact; identical names/phones never imply identity.
+model ZaloFriend {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  accountId  String   @map("account_id") @db.VarChar(36)
+  zaloUserId String   @map("zalo_user_id") @db.VarChar(191)
+  name       String?  @db.VarChar(255)
+  avatar     String?  @db.Text
+  /// Allowlisted fields returned by getAllFriends, never raw credentials/payload.
+  profile    Json
+  /// Last observed in a successful provider page; not the user's online time.
+  lastSeenAt DateTime @map("last_seen_at")
+  syncedAt   DateTime @map("synced_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  account ZaloPersonalConnection @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  tags    ZaloFriendTag[]
+
+  @@unique([accountId, zaloUserId])
+  @@index([accountId, name])
+  @@index([zaloUserId])
+  @@map("zalo_friends")
+}
+
+model ZaloFriendTag {
+  friendId  String   @map("friend_id") @db.VarChar(36)
+  tagId     String   @map("tag_id") @db.VarChar(36)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  friend ZaloFriend @relation(fields: [friendId], references: [id], onDelete: Cascade)
+  tag    ZaloTag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([friendId, tagId])
+  @@index([tagId])
+  @@map("zalo_friend_tags")
+}
+
+/// Latest manual sync and a fenced lease shared across backend processes.
+model ZaloFriendSync {
+  accountId     String               @id @map("account_id") @db.VarChar(36)
+  runId         String?              @map("run_id") @db.VarChar(36)
+  status        ZaloFriendSyncStatus @default(NEVER_SYNCED)
+  processed     Int                  @default(0)
+  page          Int                  @default(0)
+  startedAt     DateTime?            @map("started_at")
+  finishedAt    DateTime?            @map("finished_at")
+  lastSuccessAt DateTime?            @map("last_success_at")
+  leaseUntil    DateTime?            @map("lease_until")
+  errorCode     String?              @map("error_code") @db.VarChar(60)
+  account       ZaloPersonalConnection @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("zalo_friend_syncs")
+}
+
+/// Join table: which tags are on which Zalo conversation — mirrors
+/// `CustomerTag`. Tags the conversation itself rather than a separate
+/// "contact" row, since Zalo has no model equivalent to Facebook's Customer.
+model ZaloConversationTag {
+  conversationId String   @map("conversation_id") @db.VarChar(36)
+  tagId          String   @map("tag_id") @db.VarChar(36)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation ZaloConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  tag          ZaloTag          @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, tagId])
+  @@index([tagId])
+  @@map("zalo_conversation_tags")
+}
+
+model ZaloMessage {
+  /// Only newly persisted live incoming messages count as C1 unread; history is not new.
+  inboxReceivedAt DateTime? @map("inbox_received_at") @db.DateTime(3)
+  /// Exact provider fields required to quote this message after restart.
+  quoteData       Json?     @map("quote_data")
+  /// Quote metadata supplied by Zalo for an incoming reply.
+  quotedMessage   Json?     @map("quoted_message")
+  id              String    @id @default(uuid()) @db.VarChar(36)
+  conversationId  String    @map("conversation_id") @db.VarChar(36)
+  /// Zalo's own msgId — the idempotency key, so a listener redelivery after
+  /// a socket reconnect cannot write the same message twice.
+  zaloMessageId   String    @map("zalo_message_id")
+  /// Zalo's client-side id for the same message. Recalling a message needs
+  /// both this and `zaloMessageId`, so it has to be stored at write time.
+  clientMessageId String?   @map("client_message_id")
+  /// Set when the message was recalled ("thu hồi"), by us or by the peer.
+  /// The row is kept so the thread still shows that something was there.
+  undoneAt        DateTime? @map("undone_at")
+  /// Set when the message was deleted ("xóa"), by us or by the peer. Unlike
+  /// `undoneAt` the row is still kept — just excluded from every read query —
+  /// never physically removed, since Zalo's own "xóa" leaves no trace at all
+  /// (not even a placeholder) rather than showing "đã thu hồi".
+  deletedAt       DateTime? @map("deleted_at")
+  /// Hidden only in this account's MARTECH100 inbox after Zalo confirms deleteMessage(onlyMe).
+  hiddenForSelfAt DateTime? @map("hidden_for_self_at")
+  senderId        String?   @map("sender_id")
+  senderName      String?   @map("sender_name")
+  isFromSelf      Boolean   @default(false) @map("is_from_self")
+  messageType     String?   @map("message_type")
+  body            String?   @db.Text
+  /// Non-text payloads (photo, file, sticker, card) exactly as Zalo sent them.
+  attachment      Json?
+  /// @mentions inside `body` — [{pos, uid, len}], group threads only.
+  mentions        Json?
+  sentAt          DateTime  @map("sent_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  conversation ZaloConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reactions    ZaloMessageReaction[]
+  pins         ZaloMessagePin[]
+
+  @@unique([conversationId, zaloMessageId])
+  @@index([conversationId, inboxReceivedAt], map: "zalo_messages_unread_idx")
+  @@index([conversationId, sentAt])
+  @@map("zalo_messages")
+}
+
+/// Per employee preferences. Account isolation is inherited from conversation.
+/// No FK to legacy MyISAM users; services enforce owner authorization.
+model ZaloConversationPreference {
+  id String @id @default(uuid()) @db.VarChar(36)
+  userId String @map("user_id") @db.VarChar(36)
+  conversationId String @map("conversation_id") @db.VarChar(36)
+  muted Boolean @default(false)
+  muteUntil DateTime? @map("mute_until") @db.DateTime(3)
+  pinnedAt DateTime? @map("pinned_at") @db.DateTime(3)
+  markedUnread Boolean @default(false) @map("marked_unread")
+  readAt DateTime? @map("read_at") @db.DateTime(3)
+  legacyUnreadCount Int @default(0) @map("legacy_unread_count")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  conversation ZaloConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  @@unique([userId, conversationId])
+  @@map("zalo_conversation_preferences")
+}
+
+/// Durable provider observations, including receipts arriving before the message.
+model ZaloMessageReceipt {
+  id String @id @default(uuid()) @db.VarChar(36)
+  accountId String @map("account_id") @db.VarChar(36)
+  eventKey String @map("event_key") @db.Char(64)
+  threadId String @map("thread_id") @db.VarChar(255)
+  threadType ZaloThreadType @map("thread_type")
+  providerMessageId String @map("provider_message_id") @db.VarChar(255)
+  recipientId String @map("recipient_id") @db.VarChar(255)
+  kind String @db.VarChar(16)
+  observedAt DateTime @default(now()) @map("observed_at") @db.DateTime(3)
+  @@unique([accountId, eventKey])
+  @@index([accountId, threadId, providerMessageId], map: "zalo_receipts_message_lookup_idx")
+  @@map("zalo_message_receipts")
+}
+
+model ZaloMessageSendAttempt {
+  id String @id @default(uuid()) @db.VarChar(36)
+  userId String @map("user_id") @db.VarChar(36)
+  accountId String @map("account_id") @db.VarChar(36)
+  requestId String @map("request_id") @db.VarChar(36)
+  threadId String @map("thread_id") @db.VarChar(255)
+  payloadHash String @map("payload_hash") @db.Char(64)
+  status String @db.VarChar(16)
+  providerMessageId String? @map("provider_message_id") @db.VarChar(255)
+  errorCode String? @map("error_code") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  @@unique([userId, requestId])
+  @@index([accountId, threadId])
+  @@map("zalo_message_send_attempts")
+}
+
+/// Message pins are local CRM state; zca-js only exposes conversation pinning.
+model ZaloMessagePin {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  ownerId   String   @map("owner_id") @db.VarChar(36)
+  messageId String   @map("message_id") @db.VarChar(36)
+  pinnedAt  DateTime @default(now()) @map("pinned_at")
+
+  message ZaloMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, messageId])
+  @@index([ownerId, pinnedAt])
+  @@map("zalo_message_pins")
+}
+
+/// Persistent idempotency ledger. A pending/uncertain action is never resent automatically.
+model ZaloInboxAction {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  ownerId     String   @map("owner_id") @db.VarChar(36)
+  requestId   String   @map("request_id") @db.VarChar(36)
+  payloadHash String   @map("payload_hash") @db.VarChar(64)
+  status      String   @db.VarChar(20)
+  response    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([ownerId, requestId])
+  @@map("zalo_inbox_actions")
+}
+
+/// One person's reaction ("cảm xúc") to a message — Zalo allows exactly one
+/// reaction per person per message, so re-reacting replaces this row and an
+/// empty icon (`Reactions.NONE`) removes it rather than ever stacking.
+model ZaloMessageReaction {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  messageId  String   @map("message_id") @db.VarChar(36)
+  senderId   String   @map("sender_id")
+  senderName String?  @map("sender_name")
+  /// zca-js `Reactions` icon code (e.g. `/-heart`, `/-strong`), stored as-is
+  /// so the FE can render it without a backend-side icon catalog.
+  icon       String
+  isFromSelf Boolean  @default(false) @map("is_from_self")
+  reactedAt  DateTime @map("reacted_at")
+
+  message ZaloMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, senderId])
+  @@index([messageId])
+  @@map("zalo_message_reactions")
+}
+
+// Official Zalo Social API OAuth (v4, PKCE) — distinct from ZaloPersonalConnection
+// above, which is the unofficial QR-login connector. See
+// https://developers.zalo.me/docs/social-api.
+// Application-enforced reference to users.id (no DB-level FK): the users
+// table uses a legacy MyISAM storage engine, which InnoDB cannot reference.
+model ZaloOAuthState {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  state        String   @unique @db.VarChar(64)
+  userId       String   @map("user_id") @db.VarChar(36)
+  // PKCE code_verifier generated when the authorization URL was built;
+  // required again at the token-exchange step.
+  codeVerifier String   @map("code_verifier") @db.VarChar(128)
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("zalo_oauth_states")
+}
+
+// ---------------------------------------------------------------------------
+// Activity log & notifications
+//
+// Both use a free-form `type: String` instead of a Prisma enum, matching
+// `ZaloMessage.messageType` elsewhere in this schema — adding a new event or
+// notification kind later is just a new string constant in code, never a
+// migration.
+// ---------------------------------------------------------------------------
+
+/// Append-only audit trail: login attempts and page views today, any other
+/// `type` of tracked event later without a schema change.
+model ActivityLog {
+  id     String  @id @default(uuid()) @db.VarChar(36)
+  /// Application-enforced reference to users.id (no DB-level FK): the users
+  /// table uses a legacy MyISAM storage engine, which InnoDB cannot
+  /// reference. Null for a failed login — there is no user to attribute it
+  /// to yet.
+  userId String? @map("user_id") @db.VarChar(36)
+  /// "LOGIN_SUCCESS" | "LOGIN_FAILED" | "PAGE_VIEW" | ... — free-form, see
+  /// above.
+  type      String
+  /// Page path, for a PAGE_VIEW event.
+  path      String?
+  /// Event-specific detail, e.g. {usernameAttempted} for a failed login.
+  metadata  Json?
+  ip        String?
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([type, createdAt])
+  @@index([userId, createdAt])
+  @@map("activity_logs")
+}
+
+/// Generic user-facing notification. A new notification kind is just a new
+/// `type` string with its own `title`/`body`/`link`/`data` shape — no new
+/// table, column, or endpoint needed.
+model Notification {
+  id     String @id @default(uuid()) @db.VarChar(36)
+  /// Application-enforced reference to users.id — see ActivityLog above.
+  userId String @map("user_id") @db.VarChar(36)
+  /// "INBOX_MESSAGE" | ... — free-form, see the section comment above.
+  type  String
+  title String
+  body  String? @db.Text
+  /// Deep link into the app, e.g. /workspace/zalo?conversation=... or /inbox?source=facebook&conversationId=...
+  link String?
+  /// Payload specific to `type`, e.g. {source, conversationId} for INBOX_MESSAGE.
+  data Json?
+  /// Groups an unread notification with later ones of the same `type` (e.g.
+  /// the same conversation) so a burst of messages updates one row instead
+  /// of creating a new one per message. Null for types that never dedupe.
+  dedupeKey String?   @map("dedupe_key")
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+enum OrganizationMemberRole {
+  ADMIN
+  MEMBER
+}
+
+enum OrganizationJoinRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OrganizationInviteStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model Organization {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  name      String   @db.VarChar(120)
+  /// Application-enforced reference to users.id (legacy MyISAM table).
+  createdBy String   @map("created_by") @db.VarChar(36)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  members      OrganizationMember[]
+  joinRequests OrganizationJoinRequest[]
+  invites      OrganizationInvite[]
+  webhookApps  WebhookApp[]
+
+  @@map("organizations")
+}
+
+/// One row per (org, user) a user belongs to — a user may belong to several
+/// organizations at once, each with its own role there.
+model OrganizationMember {
+  id       String                 @id @default(uuid()) @db.VarChar(36)
+  orgId    String                 @map("org_id") @db.VarChar(36)
+  /// Application-enforced reference to users.id (legacy MyISAM table).
+  userId   String                 @map("user_id") @db.VarChar(36)
+  role     OrganizationMemberRole @default(MEMBER)
+  joinedAt DateTime               @default(now()) @map("joined_at")
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("organization_members")
+}
+
+/// A user's request to join an org by its id. pending_guard mirrors
+/// PageAccessRequest: a DB-generated column makes "one PENDING request per
+/// (user, org)" a plain unique index instead of an app-level race.
+model OrganizationJoinRequest {
+  id          String                        @id @default(uuid()) @db.VarChar(36)
+  orgId       String                        @map("org_id") @db.VarChar(36)
+  /// Application-enforced reference to users.id (legacy MyISAM table).
+  userId      String                        @map("user_id") @db.VarChar(36)
+  status      OrganizationJoinRequestStatus @default(PENDING)
+  requestedAt DateTime                      @default(now()) @map("requested_at")
+  reviewedAt  DateTime?                     @map("reviewed_at")
+  reviewedBy  String?                       @map("reviewed_by") @db.VarChar(36)
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  pendingGuard Int?         @default(dbgenerated()) @map("pending_guard")
+
+  @@unique([userId, orgId, pendingGuard], map: "organization_join_requests_one_pending")
+  @@index([orgId, status])
+  @@index([userId])
+  @@map("organization_join_requests")
+}
+
+/// An admin's invite for a user to join their org — the reverse direction of
+/// OrganizationJoinRequest. The invited user gets a notification and must
+/// accept before an OrganizationMember row is created; pending_guard mirrors
+/// the same "one PENDING row per (user, org)" trick.
+model OrganizationInvite {
+  id          String                   @id @default(uuid()) @db.VarChar(36)
+  orgId       String                   @map("org_id") @db.VarChar(36)
+  /// Application-enforced reference to users.id (legacy MyISAM table).
+  userId      String                   @map("user_id") @db.VarChar(36)
+  /// Application-enforced reference to users.id (legacy MyISAM table) — the admin who sent it.
+  invitedBy   String                   @map("invited_by") @db.VarChar(36)
+  status      OrganizationInviteStatus @default(PENDING)
+  createdAt   DateTime                 @default(now()) @map("created_at")
+  respondedAt DateTime?                @map("responded_at")
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  pendingGuard Int?         @default(dbgenerated()) @map("pending_guard")
+
+  @@unique([userId, orgId, pendingGuard], map: "organization_invites_one_pending")
+  @@index([orgId, status])
+  @@index([userId, status])
+  @@map("organization_invites")
+}
+
+/// Application-enforced reference to users.id — see ZaloOAuthState above.
+model ZaloConnection {
+  id                    String    @id @default(uuid()) @db.VarChar(36)
+  userId                String    @unique @map("user_id") @db.VarChar(36)
+  zaloUserId            String    @unique @map("zalo_user_id")
+  zaloName              String?   @map("zalo_name")
+  avatarUrl             String?   @map("avatar_url") @db.Text
+  // Encrypted at rest (AES-256-GCM) via TokenEncryptionService, same format
+  // as FacebookToken.userAccessToken.
+  accessTokenEncrypted  String    @map("access_token_encrypted") @db.Text
+  refreshTokenEncrypted String    @map("refresh_token_encrypted") @db.Text
+  expiresAt             DateTime? @map("expires_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("zalo_connections")
+}
+
+/// A developer "app" a user registers to receive webhook deliveries. Each
+/// app gets its own app_id/app_secret pair, used by consumers to identify
+/// themselves and (via HMAC over app_secret) verify delivered payloads.
+model WebhookApp {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  /// Application-enforced reference to users.id (legacy MyISAM table).
+  userId    String   @map("user_id") @db.VarChar(36)
+  /// Null for a personal app. Set when the app belongs to an organization:
+  /// every ADMIN of that org manages it, and it receives the events of every
+  /// member, so one endpoint can cover all of a team's channels.
+  orgId     String?  @map("org_id") @db.VarChar(36)
+  name      String   @db.VarChar(120)
+  appId     String   @unique @map("app_id") @db.VarChar(40)
+  appSecret String   @map("app_secret") @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  webhooks     Webhook[]
+  organization Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([orgId])
+  @@map("webhook_apps")
+}
+
+/// One outbound delivery endpoint belonging to a WebhookApp. An app may
+/// register several, each independently subscribed to a subset of events.
+model Webhook {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  appId     String   @map("app_id") @db.VarChar(36)
+  url       String   @db.VarChar(500)
+  events    Json
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  app WebhookApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId])
+  @@map("webhooks")
+}
