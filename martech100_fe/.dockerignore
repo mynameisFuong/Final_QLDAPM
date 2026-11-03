@@ -1,0 +1,13 @@
+node_modules
+.next
+coverage
+.git
+.env
+.env.*
+!*.env.example
+*.md
+npm-debug.log
+electron
+tests
+tools
+tsconfig.tsbuildinfo
