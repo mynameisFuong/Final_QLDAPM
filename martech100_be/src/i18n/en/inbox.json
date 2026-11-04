@@ -1,0 +1,9 @@
+{
+  "conversationNotFound": "Không tìm thấy hội thoại.",
+  "emptyMessageNoAttachment": "Tin nhắn trống và không có tệp đính kèm.",
+  "invalidWebhookPayload": "Invalid webhook payload",
+  "invalidWebhookSignature": "Invalid webhook signature",
+  "invalidWebhookVerification": "Invalid webhook verification request",
+  "pageNotFoundOrNotLinked": "Không tìm thấy Page hoặc Page chưa liên kết.",
+  "pageNotLinked": "Page chưa liên kết."
+}

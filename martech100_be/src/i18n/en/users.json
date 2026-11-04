@@ -1,0 +1,9 @@
+{
+  "adminNotFound": "Admin not found",
+  "cannotDeleteHasRelatedRecords": "User cannot be deleted while related records exist",
+  "cannotDeleteLastAdmin": "Không thể xoá admin cuối cùng của tổ chức.",
+  "createError": "Unable to create this user",
+  "notOrgAdmin": "Bạn không phải admin của tổ chức nào.",
+  "userNotFound": "User not found",
+  "usernameOrEmailInUse": "Username or email already in use"
+}

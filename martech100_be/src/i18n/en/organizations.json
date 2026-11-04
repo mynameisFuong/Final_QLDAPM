@@ -1,0 +1,18 @@
+{
+  "alreadyBelongToOrg": "Bạn đã thuộc tổ chức này.",
+  "alreadyMember": "Bạn đã là thành viên của tổ chức này.",
+  "cannotRemoveLastAdmin": "Không thể xoá admin cuối cùng của tổ chức.",
+  "cannotRevokeLastAdmin": "Không thể gỡ quyền admin cuối cùng của tổ chức.",
+  "invitationAlreadyProcessed": "Lời mời này đã được xử lý.",
+  "invitationNotFound": "Không tìm thấy lời mời.",
+  "joinRequestNotFound": "Không tìm thấy yêu cầu tham gia.",
+  "memberNotInOrg": "Thành viên không tồn tại trong tổ chức.",
+  "notOrgAdmin": "Bạn không phải admin của tổ chức này.",
+  "notOrgMember": "Bạn không thuộc tổ chức này.",
+  "orgNotFound": "Không tìm thấy tổ chức.",
+  "pendingJoinRequest": "Bạn đã có một yêu cầu tham gia đang chờ duyệt cho tổ chức này.",
+  "requestAlreadyProcessed": "Yêu cầu này đã được xử lý.",
+  "userAlreadyMember": "Người dùng này đã thuộc tổ chức này.",
+  "userHasPendingInvite": "Người dùng này đã có một lời mời đang chờ phản hồi cho tổ chức này.",
+  "userNotFound": "Không tìm thấy người dùng."
+}

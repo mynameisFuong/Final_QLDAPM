@@ -1,0 +1,326 @@
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --app-canvas: #f5f4f1;
+  --app-surface: #faf9f6;
+  --app-surface-raised: #fffdfa;
+  --app-surface-muted: #ebeae7;
+  --app-field: #f2f1ed;
+  --app-border: #d9dce1;
+  --app-ink: #17243d;
+  --app-ink-muted: #465e79;
+  --app-active-from: #2b5fa7;
+  --app-active-to: #4578ba;
+  --app-active-border: #4072b4;
+  --app-active-shadow: 0 8px 18px rgba(42, 82, 139, 0.22);
+  --background: var(--app-canvas);
+  --foreground: var(--app-ink);
+  --yt-canvas: #f8fafc;
+  --yt-surface: #ffffff;
+  --yt-border: #e2e8f0;
+  --yt-ink: #0f172a;
+  --yt-muted: #52647f;
+  --yt-brand: #2563eb;
+  --yt-chart-grid: #dbe4f0;
+  --yt-radius-card: 16px;
+  --yt-radius-control: 12px;
+  --yt-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  --yt-shadow-hover: 0 12px 32px rgba(15, 23, 42, 0.09);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --app-canvas: #07101f;
+  --app-surface: #111827;
+  --app-surface-raised: #16243a;
+  --app-surface-muted: #1e293b;
+  --app-field: #0b1628;
+  --app-border: #334155;
+  --app-ink: #f1f5f9;
+  --app-ink-muted: #94a3b8;
+  --app-active-from: rgba(37, 99, 235, 0.4);
+  --app-active-to: rgba(59, 130, 246, 0.15);
+  --app-active-border: rgba(96, 165, 250, 0.55);
+  --app-active-shadow: 0 0 22px rgba(37, 99, 235, 0.28), inset 0 0 18px rgba(59, 130, 246, 0.2);
+  --yt-canvas: #07101f;
+  --yt-surface: #111827;
+  --yt-border: #27364c;
+  --yt-ink: #f8fafc;
+  --yt-muted: #a7b4c8;
+  --yt-brand: #60a5fa;
+  --yt-chart-grid: #26364d;
+  --yt-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.16), 0 10px 28px rgba(0, 0, 0, 0.18);
+  --yt-shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.28);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-app-canvas: var(--app-canvas);
+  --color-app-surface: var(--app-surface);
+  --color-app-raised: var(--app-surface-raised);
+  --color-app-muted: var(--app-surface-muted);
+  --color-app-field: var(--app-field);
+  --color-app-border: var(--app-border);
+  --color-app-ink: var(--app-ink);
+  --color-app-ink-muted: var(--app-ink-muted);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  margin: 0;
+}
+
+/* Keep focus visible for keyboard navigation; do not disable browser zoom. */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  /* Safari zooms small form text when the software keyboard opens. */
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+/* Keep interactive controls visually discoverable across every workspace. */
+button:not(:disabled),
+a[href],
+[role="button"]:not([aria-disabled="true"]),
+summary,
+label[for],
+select:not(:disabled),
+input[type="button"]:not(:disabled),
+input[type="submit"]:not(:disabled),
+input[type="reset"]:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: rgba(37, 99, 235, 0.2);
+}
+
+.app-nav-active {
+  background-color: var(--app-canvas);
+  background-image: linear-gradient(110deg, var(--app-active-from), var(--app-active-to));
+  border-color: var(--app-active-border);
+  box-shadow: var(--app-active-shadow);
+  color: #ffffff;
+}
+
+/* Shared light-theme sidebar, including Platforms, App, and account pages. */
+:root:not(.dark) .hub-sidebar {
+  background: linear-gradient(160deg, rgba(255,255,255,.78), rgba(244,248,255,.60));
+  border-color: rgba(171,194,230,.38);
+  box-shadow: inset 0 1px 0 #fff, 6px 0 28px rgba(54,78,130,.04);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+:root:not(.dark) .hub-sidebar .app-nav-active {
+  background: linear-gradient(125deg, #3b6fe0, #5b8def);
+  border-color: rgba(255,255,255,.75);
+  box-shadow: 0 9px 22px rgba(59,111,224,.27), inset 0 1px 0 rgba(255,255,255,.65);
+}
+:root:not(.dark) .hub-profile {
+  background: linear-gradient(145deg, rgba(255,255,255,.85), rgba(255,255,255,.45));
+  border-color: rgba(255,255,255,.95);
+  box-shadow: 0 8px 24px rgba(54,78,130,.08), inset 0 1px 0 #fff;
+}
+
+/* ---------------------------------------------------------------------------
+   Data-visualisation tokens.
+
+   Categorical slots are assigned in FIXED order and never cycled; the dark
+   column is the same hues re-stepped for the dark surface, not an auto-flip.
+   Surface, grid and labels follow the application palette. Categorical hues
+   retain their ordering when switching themes.
+   Status colours are reserved for good/bad state and never used as a series.
+--------------------------------------------------------------------------- */
+:root {
+  --chart-surface: var(--app-surface);
+  --chart-grid: #e4e3e0;
+  --chart-axis: #cdd0d5;
+  --chart-ink: #17243d;
+  --chart-ink-muted: var(--app-ink-muted);
+
+  --series-1: #2a78d6; /* blue   */
+  --series-2: #eb6834; /* orange */
+  --series-3: #1baf7a; /* aqua   */
+  --series-4: #eda100; /* yellow */
+
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
+}
+
+:root.dark {
+  --chart-surface: #111827;
+  --chart-grid: #1e293b;
+  --chart-axis: #334155;
+  --chart-ink: #f1f5f9;
+  --chart-ink-muted: #94a3b8;
+
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
+}
+
+/* Recharts draws focus rings on its SVG wrappers; we supply our own. */
+.recharts-wrapper:focus,
+.recharts-surface:focus {
+  outline: none;
+}
+
+@keyframes dashboard-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashboard-chart-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes post-panel-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes post-chart-draw {
+  from {
+    stroke-dashoffset: 700;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.dashboard-reveal {
+  animation: dashboard-rise 320ms ease-out both;
+}
+
+.dashboard-stagger > * {
+  animation: dashboard-rise 320ms ease-out both;
+}
+
+.dashboard-stagger > :nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.dashboard-stagger > :nth-child(3) {
+  animation-delay: 90ms;
+}
+
+.dashboard-stagger > :nth-child(4) {
+  animation-delay: 135ms;
+}
+
+.dashboard-chart-in {
+  animation: dashboard-chart-in 350ms ease-out both;
+}
+
+.dashboard-hover-lift {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.dashboard-hover-lift:hover {
+  transform: translateY(-2px);
+  border-color: #cbd9ee;
+  box-shadow: 0 10px 28px rgba(28, 56, 104, 0.09);
+}
+
+.post-detail-panel {
+  animation: post-panel-slide-in 260ms ease-out both;
+}
+
+.post-chart-line {
+  stroke-dasharray: 700;
+  animation: post-chart-draw 650ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-reveal,
+  .dashboard-stagger > *,
+  .dashboard-chart-in {
+    animation: none;
+  }
+
+  .post-detail-panel,
+  .post-chart-line {
+    animation: none;
+  }
+
+  .dashboard-hover-lift {
+    transition: none;
+  }
+
+  .platform-hub *,
+  .platform-hub *::before,
+  .platform-hub *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+@keyframes zalo-sticker-sprite {
+  from {
+    background-position: 0% 0;
+  }
+
+  to {
+    background-position: 100% 0;
+  }
+}
+@keyframes zalo-message-tools-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
