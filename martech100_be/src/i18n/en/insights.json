@@ -1,0 +1,5 @@
+{
+  "cannotSortByColumn": "Cannot sort by \"{column}\". Allowed: {allowed}",
+  "fromAfterTo": "`from` must not be after `to`",
+  "pageNotFound": "Page not found"
+}

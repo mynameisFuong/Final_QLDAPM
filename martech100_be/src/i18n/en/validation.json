@@ -1,0 +1,22 @@
+{
+  "arrayMaxSize": "{property} must contain no more than {0} elements",
+  "arrayMinSize": "{property} must contain at least {0} elements",
+  "isArray": "{property} must be an array",
+  "isBoolean": "{property} must be a boolean value",
+  "isDateString": "{property} must be a valid ISO 8601 date string",
+  "isEmail": "{property} must be a valid email",
+  "isEnum": "{property} must be a valid enum value",
+  "isHexColor": "{property} must be a hexadecimal color",
+  "isIn": "{property} must be one of the following values: {0}",
+  "isInt": "{property} must be an integer number",
+  "isNotEmpty": "{property} should not be empty",
+  "isNumber": "{property} must be a number",
+  "isString": "{property} must be a string",
+  "isUrl": "{property} must be a URL address",
+  "isUuid": "{property} must be a UUID",
+  "matches": "{property} is not in a valid format",
+  "max": "{property} must not be greater than {0}",
+  "maxLength": "{property} must be shorter than or equal to {0} characters",
+  "min": "{property} must not be less than {0}",
+  "minLength": "{property} must be longer than or equal to {0} characters"
+}
