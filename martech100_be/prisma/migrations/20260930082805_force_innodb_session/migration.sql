@@ -1,0 +1,12 @@
+-- Some hosts (shared hosting / cPanel MySQL) have default_storage_engine=MyISAM
+-- and the app DB user has no SUPER privilege to `SET GLOBAL` it. MyISAM
+-- silently drops FOREIGN KEY clauses, which previously caused migrations
+-- relying on FKs to drift (see 20261012150000_repair_zalo_c1_state_myisam
+-- and 20261006120000_repair_zalo_tags_engine for past fallout).
+--
+-- `SET SESSION` only affects this migration run's own connection, not other
+-- databases or sessions. Prisma Migrate keeps one connection open for the
+-- whole `migrate deploy` run, so setting it here — as the very first
+-- migration — makes every `CREATE TABLE` after this one default to InnoDB
+-- for that run. On a server already defaulting to InnoDB this is a no-op.
+SET SESSION default_storage_engine=InnoDB;
