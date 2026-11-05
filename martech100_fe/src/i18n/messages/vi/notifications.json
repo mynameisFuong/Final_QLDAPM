@@ -1,0 +1,19 @@
+{
+  "justNow": "Vừa xong",
+  "minutesAgo": "{count} phút trước",
+  "hoursAgo": "{count} giờ trước",
+  "daysAgo": "{count} ngày trước",
+  "title": "Thông báo",
+  "subtitle": "Theo dõi cập nhật mới nhất từ các kênh và tổ chức của bạn.",
+  "markAllRead": "Đánh dấu đã đọc hết",
+  "allNotifications": "Tất cả thông báo",
+  "unreadCount": "{count} chưa đọc",
+  "loading": "Đang tải thông báo...",
+  "emptyTitle": "Chưa có thông báo nào",
+  "emptySubtitle": "Thông báo mới sẽ xuất hiện tại đây.",
+  "channelZalo": "Zalo",
+  "channelFacebook": "Facebook",
+  "messageGroupTitle": "Có {count} cuộc trò chuyện {channel}",
+  "messageGroupLatest": "Mới nhất từ {title}",
+  "messageGroupLatestWithBody": "Mới nhất từ {title}: {body}"
+}

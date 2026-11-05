@@ -1,0 +1,108 @@
+{
+  "shell": {
+    "backLink": "← Martech100 Social Hub",
+    "updatedLabel": "Cập nhật lần cuối: {date}",
+    "footerAbout": "Giới thiệu",
+    "footerTerms": "Điều khoản sử dụng",
+    "footerPrivacy": "Chính sách quyền riêng tư",
+    "footerContact": "Liên hệ"
+  },
+  "privacy": {
+    "pageTitle": "Chính sách quyền riêng tư | Martech100 Social Hub",
+    "title": "Chính sách quyền riêng tư",
+    "updated": "07/10/2026",
+    "intro": "Chính sách này mô tả cách Công ty Cổ phần Giải Pháp Công nghệ MCI thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu khi người dùng sử dụng Martech100 Social Hub.",
+    "sections": {
+      "s1": {
+        "title": "1. Dữ liệu được xử lý",
+        "p1": "Khi người dùng chủ động kết nối TikTok, Dịch vụ có thể nhận TikTok Open ID, tên hiển thị, username, ảnh đại diện, thông tin hồ sơ công khai, số follower/following/likes/video, danh sách video công khai và số liệu tương tác. Nếu được TikTok phê duyệt và người dùng cấp quyền, Dịch vụ còn có thể xử lý nội dung bình luận hoặc dữ liệu cần thiết để đăng nội dung.",
+        "p2": "Dịch vụ cũng xử lý thông tin tài khoản nội bộ, nhật ký kỹ thuật, trạng thái đồng bộ, access token và refresh token cần thiết để duy trì kết nối. Dịch vụ không yêu cầu người dùng cung cấp mật khẩu TikTok hoặc mã OTP."
+      },
+      "s2": {
+        "title": "2. Mục đích sử dụng",
+        "p1": "Dữ liệu được dùng để xác định tài khoản đã kết nối, hiển thị hồ sơ và video, đồng bộ số liệu, lập báo cáo, cung cấp chức năng quản trị được người dùng yêu cầu, duy trì phiên cấp quyền, bảo đảm an toàn hệ thống và xử lý hỗ trợ."
+      },
+      "s3": {
+        "title": "3. Cơ sở và sự kiểm soát của người dùng",
+        "p1": "Dữ liệu TikTok được xử lý sau khi người dùng thực hiện OAuth và chấp thuận các quyền hiển thị trên màn hình TikTok. Người dùng có thể từ chối quyền, ngắt kết nối trong Dịch vụ hoặc thu hồi quyền trong phần cài đặt TikTok."
+      },
+      "s4": {
+        "title": "4. Lưu trữ và bảo mật",
+        "p1": "Token được xử lý phía máy chủ và mã hóa trước khi lưu trong cơ sở dữ liệu. Quyền truy cập được giới hạn cho người dùng nội bộ được phân quyền. Dịch vụ áp dụng các biện pháp kỹ thuật và tổ chức hợp lý nhằm ngăn truy cập, sử dụng hoặc tiết lộ trái phép."
+      },
+      "s5": {
+        "title": "5. Chia sẻ dữ liệu",
+        "p1": "Dữ liệu không được bán. Dữ liệu chỉ được chia sẻ với nhà cung cấp hạ tầng và nền tảng cần thiết để vận hành Dịch vụ, theo yêu cầu hợp pháp, hoặc theo chỉ dẫn và sự đồng ý của tổ chức/người dùng có thẩm quyền."
+      },
+      "s6": {
+        "title": "6. Thời gian lưu và xóa dữ liệu",
+        "p1": "Dữ liệu được lưu trong thời gian tài khoản còn kết nối hoặc khi cần cho mục đích vận hành hợp pháp. Khi nhận được yêu cầu hợp lệ, đơn vị vận hành sẽ ngắt kết nối, vô hiệu hóa credential liên quan và xóa hoặc ẩn danh dữ liệu không còn cần thiết, trừ phần phải lưu theo nghĩa vụ pháp lý."
+      },
+      "s7": {
+        "title": "7. Quyền của người dùng",
+        "p1": "Người dùng có thể yêu cầu truy cập, điều chỉnh, ngắt kết nối hoặc xóa dữ liệu thuộc phạm vi kiểm soát của Dịch vụ. Yêu cầu cần cung cấp đủ thông tin để xác minh danh tính và thẩm quyền đối với tài khoản liên quan."
+      },
+      "s8": {
+        "title": "8. Liên hệ",
+        "emailLine": "Email: <email>cskh@mcisolutions.com.vn</email>.",
+        "addressLine": "Địa chỉ: Tầng 5, tòa StarCity, số 23 Lê Văn Lương, phường Nhân Chính, quận Thanh Xuân, Hà Nội, Việt Nam."
+      },
+      "s9": {
+        "title": "9. Cập nhật chính sách",
+        "p1": "Chính sách có thể được cập nhật khi Dịch vụ, yêu cầu của nền tảng hoặc quy định pháp luật thay đổi. Ngày cập nhật gần nhất được hiển thị ở đầu trang."
+      }
+    }
+  },
+  "terms": {
+    "pageTitle": "Điều khoản sử dụng | Martech100 Social Hub",
+    "title": "Điều khoản sử dụng",
+    "updated": "07/10/2026",
+    "intro": "Điều khoản này điều chỉnh việc truy cập và sử dụng Martech100 Social Hub (“Dịch vụ”) do Công ty Cổ phần Giải Pháp Công nghệ MCI vận hành. Bằng việc sử dụng Dịch vụ, người dùng xác nhận đã đọc và đồng ý với các điều khoản dưới đây.",
+    "sections": {
+      "s1": {
+        "title": "1. Phạm vi dịch vụ",
+        "p1": "Dịch vụ hỗ trợ kết nối và quản lý tập trung các kênh mạng xã hội, đồng bộ nội dung, số liệu và thực hiện các chức năng quản trị đã được nhà cung cấp nền tảng cùng người dùng cấp quyền."
+      },
+      "s2": {
+        "title": "2. Tài khoản và quyền truy cập",
+        "p1": "Người dùng phải cung cấp thông tin chính xác, bảo vệ thông tin đăng nhập nội bộ và chỉ kết nối tài khoản mạng xã hội mà mình sở hữu hoặc được ủy quyền quản lý. Người dùng không được chia sẻ mật khẩu, mã OTP hoặc cố gắng truy cập dữ liệu ngoài phạm vi được cấp."
+      },
+      "s3": {
+        "title": "3. Kết nối với TikTok",
+        "p1": "Việc đăng nhập và chấp thuận quyền TikTok diễn ra trực tiếp trên TikTok. Người dùng có thể từ chối hoặc thu hồi quyền. Một số chức năng sẽ ngừng hoạt động khi quyền bị thu hồi hoặc token hết hiệu lực."
+      },
+      "s4": {
+        "title": "4. Sử dụng chấp nhận được",
+        "p1": "Không được sử dụng Dịch vụ để spam, xâm phạm quyền sở hữu trí tuệ, né tránh giới hạn nền tảng, thu thập dữ liệu trái phép, phát tán mã độc hoặc thực hiện hành vi vi phạm pháp luật và quy định của nền tảng liên quan."
+      },
+      "s5": {
+        "title": "5. Nội dung và dữ liệu",
+        "p1": "Người dùng giữ quyền đối với nội dung hợp pháp của mình và chịu trách nhiệm về quyền sử dụng nội dung đó. Người dùng cho phép Dịch vụ xử lý dữ liệu trong phạm vi cần thiết để cung cấp các chức năng đã yêu cầu."
+      },
+      "s6": {
+        "title": "6. Tạm ngừng và chấm dứt",
+        "p1": "Quyền truy cập có thể bị tạm ngừng khi có nguy cơ bảo mật, vi phạm điều khoản, yêu cầu hợp pháp hoặc thay đổi từ nền tảng bên thứ ba. Người dùng có thể đề nghị ngắt kết nối và xóa dữ liệu theo Chính sách quyền riêng tư."
+      },
+      "s7": {
+        "title": "7. Tính sẵn sàng và giới hạn trách nhiệm",
+        "p1": "Dịch vụ phụ thuộc một phần vào API của bên thứ ba nên có thể bị gián đoạn hoặc thay đổi. Trong phạm vi pháp luật cho phép, đơn vị vận hành không chịu trách nhiệm cho thiệt hại gián tiếp phát sinh từ sự cố ngoài khả năng kiểm soát hợp lý."
+      },
+      "s8": {
+        "title": "8. Thay đổi điều khoản và liên hệ",
+        "p1": "Điều khoản có thể được cập nhật để phản ánh thay đổi của Dịch vụ hoặc pháp luật. Mọi câu hỏi có thể gửi tới <email>cskh@mcisolutions.com.vn</email>."
+      }
+    }
+  },
+  "about": {
+    "pageTitle": "Giới thiệu | Martech100 Social Hub",
+    "pageDescription": "Nền tảng quản lý tập trung các kênh mạng xã hội dành cho tổ chức.",
+    "brand": "MCI Solutions",
+    "title": "Martech100 Social Hub",
+    "intro": "Nền tảng web giúp các tổ chức kết nối những tài khoản mạng xã hội do mình quản lý, đồng bộ nội dung và số liệu, theo dõi hiệu quả kênh và phối hợp vận hành tập trung.",
+    "tiktokNote": "Với TikTok, người sở hữu tài khoản chủ động đăng nhập trên TikTok và chấp thuận từng quyền truy cập. Martech100 chỉ sử dụng dữ liệu được cấp quyền để hiển thị hồ sơ, video công khai, thống kê và các chức năng quản trị đã được người dùng lựa chọn.",
+    "loginCta": "Đăng nhập hệ thống",
+    "contactCta": "Liên hệ hỗ trợ",
+    "footerTerms": "Điều khoản sử dụng",
+    "footerPrivacy": "Chính sách quyền riêng tư"
+  }
+}

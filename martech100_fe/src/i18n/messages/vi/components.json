@@ -1,0 +1,115 @@
+{
+  "insightsFilterBar": {
+    "allPages": "Tất cả các Page",
+    "onePage": "1 Page",
+    "pagesSelected": "{count} Page",
+    "selectAllCount": "Tất cả ({count})",
+    "dateRange": "Khoảng thời gian",
+    "customDateOption": "Tùy chọn",
+    "fromDate": "Từ ngày",
+    "toDate": "Đến ngày",
+    "reachSource": "Nguồn tiếp cận",
+    "groupDataBy": "Nhóm dữ liệu theo"
+  },
+  "tiktokOverview": {
+    "loadError": "Không tải được dữ liệu TikTok.",
+    "ariaLabel": "Tổng quan TikTok",
+    "heading": "TikTok",
+    "description": "Tổng quan hiệu suất 30 ngày gần nhất",
+    "viewReportsLink": "Xem báo cáo",
+    "connectedAccounts": "Tài khoản đã kết nối",
+    "videosInPeriod": "Video trong kỳ",
+    "currentViews": "Lượt xem",
+    "currentInteractions": "Tương tác",
+    "currentFollowers": "Người theo dõi",
+    "lastSyncedAt": "Đồng bộ lần cuối: {time}",
+    "noSyncYet": "Chưa đồng bộ lần nào."
+  },
+  "authThemeToggle": {
+    "switchToLight": "Chuyển sang giao diện sáng",
+    "switchToDark": "Chuyển sang giao diện tối"
+  },
+  "paginationControls": {
+    "previousPage": "Trang trước",
+    "nextPage": "Trang sau"
+  },
+  "facebookTokenBanner": {
+    "notConnectedTitle": "Chưa kết nối Facebook",
+    "expiredTitle": "Token Facebook đã hết hạn",
+    "notConnectedDescription": "Liên kết tài khoản Facebook để tải dữ liệu Fanpage, bài viết và tin nhắn.",
+    "expiredDescription": "Kết nối lại để tiếp tục đồng bộ dữ liệu Facebook của bạn.",
+    "connectFacebook": "Kết nối Facebook",
+    "reconnect": "Kết nối lại",
+    "later": "Để sau"
+  },
+  "chartKit": {
+    "viewChart": "Xem biểu đồ",
+    "viewTable": "Xem bảng"
+  },
+  "postCharts": {
+    "reactionBreakdown": {
+      "title": "Phân bổ cảm xúc",
+      "description": "Trên tổng {count} lượt bày tỏ cảm xúc",
+      "headerReaction": "Cảm xúc",
+      "headerCount": "Số lượng",
+      "headerShare": "Tỷ lệ",
+      "tooltipCount": "Số lượng",
+      "tooltipShare": "Tỷ lệ"
+    },
+    "videoRetention": {
+      "title": "Tỷ lệ giữ chân người xem",
+      "description": "Trên tổng thời lượng {duration}s",
+      "headerSecond": "Giây",
+      "headerRemaining": "Còn lại",
+      "avgLabel": "Trung bình dừng ở giây {seconds}",
+      "tooltipSecond": "Giây {second}",
+      "tooltipRemaining": "Còn lại"
+    }
+  },
+  "negativeFeedbackWidget": {
+    "defaultTitle": "Phản hồi tiêu cực",
+    "level": {
+      "ok": "Bình thường",
+      "warning": "Cần lưu ý",
+      "critical": "Nguy cơ cao"
+    },
+    "reachNote": "Trên tổng {count} lượt tiếp cận",
+    "signal": {
+      "hidePost": "Ẩn bài viết",
+      "hideAllPosts": "Ẩn tất cả bài viết",
+      "reportSpam": "Báo cáo spam",
+      "unlikePage": "Bỏ theo dõi Page"
+    },
+    "signalAriaLabel": "{label}: {count} lượt, tỷ lệ {rate}%, mức {level}"
+  },
+  "metricCard": {
+    "unchanged": "Không đổi"
+  },
+  "topPostsTable": {
+    "title": "Bài viết hiệu quả nhất",
+    "subtitle": "Xếp hạng theo tiêu chí bạn chọn",
+    "sortAriaLabel": "Tiêu chí xếp hạng",
+    "sort": {
+      "reach": "Reach",
+      "engagement": "Tương tác",
+      "costEfficiency": "Chi phí/tương tác"
+    },
+    "columns": {
+      "post": "Bài viết",
+      "engagement": "Tương tác",
+      "shares": "Chia sẻ",
+      "cost": "Chi phí",
+      "action": "Hành động",
+      "detail": "Chi tiết"
+    },
+    "costPerEngagement": "{cost}/tương tác",
+    "noAds": "Không chạy ads",
+    "mediaType": {
+      "status": "Trạng thái",
+      "photo": "Ảnh",
+      "video": "Video",
+      "reel": "Reel",
+      "link": "Liên kết"
+    }
+  }
+}

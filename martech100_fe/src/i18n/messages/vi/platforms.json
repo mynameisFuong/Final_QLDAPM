@@ -1,0 +1,63 @@
+{
+  "hub": {
+    "title": "Chọn nền tảng để bắt đầu",
+    "subtitle": "Quản lý tất cả kênh marketing trên một hệ thống",
+    "sceneAriaLabel": "Không gian nền tảng 3D",
+    "listAriaLabel": "Danh sách nền tảng",
+    "sceneLoading": "Đang khởi tạo không gian 3D...",
+    "searchAriaLabel": "Tìm kiếm nền tảng",
+    "searchPlaceholder": "Tìm kiếm...",
+    "notificationsAriaLabel": "Thông báo"
+  },
+  "allChannels": {
+    "description": "Tổng quan đa kênh",
+    "detail": "Hợp nhất tin nhắn, bài viết, báo cáo"
+  },
+  "platformCard": {
+    "openWorkspace": "Mở {name} Workspace",
+    "connected": "Đã kết nối",
+    "disconnected": "Chưa kết nối",
+    "loading": "Đang tải...",
+    "comingSoon": "Sắp ra mắt"
+  },
+  "stats": {
+    "fanpage": "fanpage",
+    "tin nhắn": "tin nhắn",
+    "bình luận": "bình luận",
+    "khách hàng": "khách hàng",
+    "video": "video",
+    "form": "form"
+  },
+  "switcher": {
+    "switchPlatform": "Chuyển nền tảng",
+    "comingSoon": "Sắp ra mắt"
+  },
+  "sidebar": {
+    "nav": {
+      "platforms": "Nền tảng",
+      "notifications": "Thông báo",
+      "app": "App",
+      "admins": "Quản trị",
+      "account": "Tài khoản",
+      "settings": "Cài đặt"
+    },
+    "navAriaLabel": "Điều hướng Platform Hub",
+    "defaultAccountName": "Tài khoản",
+    "loggingOut": "Đang đăng xuất...",
+    "signOut": "Đăng xuất"
+  },
+  "transition": {
+    "opening": "Đang mở {name} Workspace",
+    "syncing": "Đang đồng bộ không gian làm việc...",
+    "preparingWorkspace": "Đang chuẩn bị không gian làm việc..."
+  },
+  "recentActivity": {
+    "title": "Hoạt động gần đây",
+    "viewAll": "Xem tất cả",
+    "empty": "Chưa có hoạt động nào."
+  },
+  "systemOverview": {
+    "title": "Tổng quan hệ thống",
+    "currentData": "Dữ liệu hiện tại"
+  }
+}

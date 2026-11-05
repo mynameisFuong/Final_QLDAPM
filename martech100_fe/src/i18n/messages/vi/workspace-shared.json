@@ -1,0 +1,15 @@
+{
+  "states": {
+    "loadingTitle": "Đang tải dữ liệu...",
+    "errorTitle": "Không thể tải dữ liệu"
+  },
+  "filterBar": {
+    "defaultLabel": "Bộ lọc"
+  },
+  "platformPlaceholder": {
+    "comingSoon": "Coming soon",
+    "workspaceTitle": "{name} Workspace",
+    "description": "Không gian {name} đang được hoàn thiện. Bạn có thể quay lại Platform Hub để chọn kênh khác.",
+    "backToHub": "← Quay lại Platform Hub"
+  }
+}
