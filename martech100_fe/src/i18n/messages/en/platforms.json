@@ -1,0 +1,63 @@
+{
+  "hub": {
+    "title": "Choose a platform to get started",
+    "subtitle": "Manage all your marketing channels in one system",
+    "sceneAriaLabel": "3D platform space",
+    "listAriaLabel": "Platform list",
+    "sceneLoading": "Initializing 3D space...",
+    "searchAriaLabel": "Search platforms",
+    "searchPlaceholder": "Search...",
+    "notificationsAriaLabel": "Notifications"
+  },
+  "allChannels": {
+    "description": "Multi-channel overview",
+    "detail": "Unified messages, posts, reports"
+  },
+  "platformCard": {
+    "openWorkspace": "Open {name} Workspace",
+    "connected": "Connected",
+    "disconnected": "Not connected",
+    "loading": "Loading...",
+    "comingSoon": "Coming soon"
+  },
+  "stats": {
+    "fanpage": "fanpage",
+    "tin nhắn": "messages",
+    "bình luận": "comments",
+    "khách hàng": "customers",
+    "video": "video",
+    "form": "form"
+  },
+  "switcher": {
+    "switchPlatform": "Switch platform",
+    "comingSoon": "Coming soon"
+  },
+  "sidebar": {
+    "nav": {
+      "platforms": "Platforms",
+      "notifications": "Notifications",
+      "app": "App",
+      "admins": "Admins",
+      "account": "Account",
+      "settings": "Settings"
+    },
+    "navAriaLabel": "Platform Hub navigation",
+    "defaultAccountName": "Account",
+    "loggingOut": "Signing out...",
+    "signOut": "Sign out"
+  },
+  "transition": {
+    "opening": "Opening {name} Workspace",
+    "syncing": "Syncing workspace...",
+    "preparingWorkspace": "Preparing workspace..."
+  },
+  "recentActivity": {
+    "title": "Recent activity",
+    "viewAll": "View all",
+    "empty": "No activity yet."
+  },
+  "systemOverview": {
+    "title": "System overview",
+    "currentData": "Current data"
+  }
+}

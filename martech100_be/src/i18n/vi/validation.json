@@ -1,0 +1,22 @@
+{
+  "arrayMaxSize": "{property} không được chứa quá {0} phần tử",
+  "arrayMinSize": "{property} phải chứa ít nhất {0} phần tử",
+  "isArray": "{property} phải là một mảng",
+  "isBoolean": "{property} phải là giá trị boolean",
+  "isDateString": "{property} phải là chuỗi ngày hợp lệ theo ISO 8601",
+  "isEmail": "{property} phải là một email hợp lệ",
+  "isEnum": "{property} phải là một giá trị enum hợp lệ",
+  "isHexColor": "{property} phải là mã màu hex hợp lệ",
+  "isIn": "{property} phải là một trong các giá trị sau: {0}",
+  "isInt": "{property} phải là số nguyên",
+  "isNotEmpty": "{property} không được để trống",
+  "isNumber": "{property} phải là một số",
+  "isString": "{property} phải là chuỗi ký tự",
+  "isUrl": "{property} phải là một địa chỉ URL hợp lệ",
+  "isUuid": "{property} phải là UUID hợp lệ",
+  "matches": "{property} không đúng định dạng",
+  "max": "{property} không được lớn hơn {0}",
+  "maxLength": "{property} phải có độ dài tối đa {0} ký tự",
+  "min": "{property} không được nhỏ hơn {0}",
+  "minLength": "{property} phải có độ dài tối thiểu {0} ký tự"
+}

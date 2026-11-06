@@ -1,0 +1,108 @@
+{
+  "shell": {
+    "backLink": "← Martech100 Social Hub",
+    "updatedLabel": "Last updated: {date}",
+    "footerAbout": "About",
+    "footerTerms": "Terms of use",
+    "footerPrivacy": "Privacy policy",
+    "footerContact": "Contact"
+  },
+  "privacy": {
+    "pageTitle": "Privacy Policy | Martech100 Social Hub",
+    "title": "Privacy Policy",
+    "updated": "October 7, 2026",
+    "intro": "This policy describes how MCI Technology Solutions Joint Stock Company collects, uses, stores and protects data when users use Martech100 Social Hub.",
+    "sections": {
+      "s1": {
+        "title": "1. Data processed",
+        "p1": "When a user actively connects TikTok, the Service may receive the TikTok Open ID, display name, username, avatar, public profile information, follower/following/likes/video counts, a list of public videos and engagement metrics. If approved by TikTok and authorized by the user, the Service may also process comment content or data necessary to publish content.",
+        "p2": "The Service also processes internal account information, technical logs, sync status, and the access and refresh tokens needed to maintain the connection. The Service never asks users to provide their TikTok password or OTP code."
+      },
+      "s2": {
+        "title": "2. Purpose of use",
+        "p1": "Data is used to identify connected accounts, display profiles and videos, sync metrics, generate reports, provide administrative features requested by the user, maintain the authorization session, ensure system security, and handle support requests."
+      },
+      "s3": {
+        "title": "3. Basis and user control",
+        "p1": "TikTok data is processed after the user completes OAuth and approves the permissions shown on TikTok's screen. Users may decline permissions, disconnect within the Service, or revoke access from their TikTok settings."
+      },
+      "s4": {
+        "title": "4. Storage and security",
+        "p1": "Tokens are processed server-side and encrypted before being stored in the database. Access is restricted to authorized internal users. The Service applies reasonable technical and organizational measures to prevent unauthorized access, use or disclosure."
+      },
+      "s5": {
+        "title": "5. Data sharing",
+        "p1": "Data is never sold. Data is only shared with infrastructure and platform providers necessary to operate the Service, in response to lawful requests, or as directed and consented to by the authorized organization/user."
+      },
+      "s6": {
+        "title": "6. Data retention and deletion",
+        "p1": "Data is retained while the account remains connected or as needed for legitimate operational purposes. Upon a valid request, the operator will disconnect, invalidate the relevant credentials, and delete or anonymize data that is no longer needed, except where retention is required by law."
+      },
+      "s7": {
+        "title": "7. User rights",
+        "p1": "Users may request access to, correction of, disconnection of, or deletion of data within the Service's control. Requests must include sufficient information to verify identity and authority over the relevant account."
+      },
+      "s8": {
+        "title": "8. Contact",
+        "emailLine": "Email: <email>cskh@mcisolutions.com.vn</email>.",
+        "addressLine": "Address: 5th Floor, StarCity Building, 23 Le Van Luong, Nhan Chinh Ward, Thanh Xuan District, Hanoi, Vietnam."
+      },
+      "s9": {
+        "title": "9. Policy updates",
+        "p1": "This policy may be updated as the Service, platform requirements, or applicable laws change. The latest update date is shown at the top of the page."
+      }
+    }
+  },
+  "terms": {
+    "pageTitle": "Terms of Use | Martech100 Social Hub",
+    "title": "Terms of Use",
+    "updated": "October 7, 2026",
+    "intro": "These terms govern access to and use of Martech100 Social Hub (the \"Service\") operated by MCI Technology Solutions Joint Stock Company. By using the Service, users confirm they have read and agree to the terms below.",
+    "sections": {
+      "s1": {
+        "title": "1. Scope of service",
+        "p1": "The Service supports connecting and centrally managing social media channels, syncing content and metrics, and performing administrative functions authorized by both the platform provider and the user."
+      },
+      "s2": {
+        "title": "2. Accounts and access",
+        "p1": "Users must provide accurate information, protect their internal login credentials, and only connect social media accounts they own or are authorized to manage. Users must not share passwords or OTP codes, or attempt to access data outside their granted scope."
+      },
+      "s3": {
+        "title": "3. Connecting with TikTok",
+        "p1": "Logging in and approving TikTok permissions happens directly on TikTok. Users may decline or revoke permissions. Some features will stop working once permissions are revoked or a token expires."
+      },
+      "s4": {
+        "title": "4. Acceptable use",
+        "p1": "The Service must not be used to spam, infringe intellectual property rights, circumvent platform limits, collect data without authorization, distribute malware, or engage in conduct that violates the law or the policies of the relevant platform."
+      },
+      "s5": {
+        "title": "5. Content and data",
+        "p1": "Users retain rights to their own lawful content and are responsible for their right to use it. Users authorize the Service to process data to the extent necessary to provide the features they have requested."
+      },
+      "s6": {
+        "title": "6. Suspension and termination",
+        "p1": "Access may be suspended in case of security risk, violation of these terms, a lawful request, or changes from a third-party platform. Users may request disconnection and deletion of data in accordance with the Privacy Policy."
+      },
+      "s7": {
+        "title": "7. Availability and limitation of liability",
+        "p1": "The Service partly depends on third-party APIs and may therefore be interrupted or changed. To the extent permitted by law, the operator is not liable for indirect damages arising from incidents beyond its reasonable control."
+      },
+      "s8": {
+        "title": "8. Changes to the terms and contact",
+        "p1": "These terms may be updated to reflect changes to the Service or the law. Questions may be sent to <email>cskh@mcisolutions.com.vn</email>."
+      }
+    }
+  },
+  "about": {
+    "pageTitle": "About | Martech100 Social Hub",
+    "pageDescription": "A centralized social media channel management platform for organizations.",
+    "brand": "MCI Solutions",
+    "title": "Martech100 Social Hub",
+    "intro": "A web platform that helps organizations connect the social media accounts they manage, sync content and metrics, track channel performance, and coordinate operations centrally.",
+    "tiktokNote": "For TikTok, the account owner signs in on TikTok and approves each access permission directly. Martech100 only uses authorized data to display profiles, public videos, statistics, and the administrative features the user has chosen.",
+    "loginCta": "Sign in to the system",
+    "contactCta": "Contact support",
+    "footerTerms": "Terms of use",
+    "footerPrivacy": "Privacy policy"
+  }
+}

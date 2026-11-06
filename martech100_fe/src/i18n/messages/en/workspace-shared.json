@@ -1,0 +1,15 @@
+{
+  "states": {
+    "loadingTitle": "Loading data...",
+    "errorTitle": "Unable to load data"
+  },
+  "filterBar": {
+    "defaultLabel": "Filters"
+  },
+  "platformPlaceholder": {
+    "comingSoon": "Coming soon",
+    "workspaceTitle": "{name} Workspace",
+    "description": "The {name} workspace is being finished. You can go back to the Platform Hub to choose another channel.",
+    "backToHub": "← Back to Platform Hub"
+  }
+}

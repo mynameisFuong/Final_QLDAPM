@@ -1,0 +1,5 @@
+{
+  "cannotSortByColumn": "Không thể sắp xếp theo \"{column}\". Cho phép: {allowed}",
+  "fromAfterTo": "`from` không được sau `to`",
+  "pageNotFound": "Không tìm thấy Page"
+}

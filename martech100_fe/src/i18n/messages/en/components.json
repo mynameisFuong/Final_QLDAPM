@@ -1,0 +1,115 @@
+{
+  "insightsFilterBar": {
+    "allPages": "All Pages",
+    "onePage": "1 Page",
+    "pagesSelected": "{count} Pages",
+    "selectAllCount": "All ({count})",
+    "dateRange": "Date range",
+    "customDateOption": "Custom",
+    "fromDate": "From date",
+    "toDate": "To date",
+    "reachSource": "Reach source",
+    "groupDataBy": "Group data by"
+  },
+  "tiktokOverview": {
+    "loadError": "Could not load TikTok data.",
+    "ariaLabel": "TikTok overview",
+    "heading": "TikTok",
+    "description": "Performance overview for the last 30 days",
+    "viewReportsLink": "View reports",
+    "connectedAccounts": "Connected accounts",
+    "videosInPeriod": "Videos in period",
+    "currentViews": "Views",
+    "currentInteractions": "Interactions",
+    "currentFollowers": "Followers",
+    "lastSyncedAt": "Last synced: {time}",
+    "noSyncYet": "Not synced yet."
+  },
+  "authThemeToggle": {
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme"
+  },
+  "paginationControls": {
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
+  },
+  "facebookTokenBanner": {
+    "notConnectedTitle": "Facebook not connected",
+    "expiredTitle": "Facebook token expired",
+    "notConnectedDescription": "Link your Facebook account to load Page data, posts, and messages.",
+    "expiredDescription": "Reconnect to keep syncing your Facebook data.",
+    "connectFacebook": "Connect Facebook",
+    "reconnect": "Reconnect",
+    "later": "Later"
+  },
+  "chartKit": {
+    "viewChart": "View chart",
+    "viewTable": "View table"
+  },
+  "postCharts": {
+    "reactionBreakdown": {
+      "title": "Reaction breakdown",
+      "description": "Out of {count} total reactions",
+      "headerReaction": "Reaction",
+      "headerCount": "Count",
+      "headerShare": "Share",
+      "tooltipCount": "Count",
+      "tooltipShare": "Share"
+    },
+    "videoRetention": {
+      "title": "Audience retention",
+      "description": "Out of a total duration of {duration}s",
+      "headerSecond": "Second",
+      "headerRemaining": "Remaining",
+      "avgLabel": "Average drop-off at second {seconds}",
+      "tooltipSecond": "Second {second}",
+      "tooltipRemaining": "Remaining"
+    }
+  },
+  "negativeFeedbackWidget": {
+    "defaultTitle": "Negative feedback",
+    "level": {
+      "ok": "Normal",
+      "warning": "Needs attention",
+      "critical": "High risk"
+    },
+    "reachNote": "Out of {count} total reach",
+    "signal": {
+      "hidePost": "Hide Post",
+      "hideAllPosts": "Hide All Posts",
+      "reportSpam": "Report as Spam",
+      "unlikePage": "Unlike Page"
+    },
+    "signalAriaLabel": "{label}: {count}, rate {rate}%, level {level}"
+  },
+  "metricCard": {
+    "unchanged": "Unchanged"
+  },
+  "topPostsTable": {
+    "title": "Top-performing posts",
+    "subtitle": "Ranked by the criterion you choose",
+    "sortAriaLabel": "Ranking criterion",
+    "sort": {
+      "reach": "Reach",
+      "engagement": "Engagement",
+      "costEfficiency": "Cost / engagement"
+    },
+    "columns": {
+      "post": "Post",
+      "engagement": "Engagement",
+      "shares": "Shares",
+      "cost": "Cost",
+      "action": "Action",
+      "detail": "Details"
+    },
+    "costPerEngagement": "{cost}/engagement",
+    "noAds": "No ads running",
+    "mediaType": {
+      "status": "Status",
+      "photo": "Photo",
+      "video": "Video",
+      "reel": "Reel",
+      "link": "Link"
+    }
+  }
+}
