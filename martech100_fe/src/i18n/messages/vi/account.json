@@ -1,0 +1,16 @@
+{
+  "roleMember": "Thành viên",
+  "roleAdmin": "Quản trị viên",
+  "title": "Tài khoản",
+  "subtitle": "Thông tin đăng nhập và quyền truy cập của bạn trên Martech100.",
+  "loading": "Đang tải...",
+  "notUpdated": "Chưa cập nhật",
+  "displayName": "Tên hiển thị",
+  "username": "Tên đăng nhập",
+  "accountId": "Mã tài khoản",
+  "systemRole": "Vai trò hệ thống",
+  "shortcuts": "Lối tắt",
+  "organizations": "Tổ chức",
+  "theme": "Giao diện",
+  "logout": "Đăng xuất"
+}
