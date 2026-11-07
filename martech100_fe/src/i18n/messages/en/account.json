@@ -1,0 +1,16 @@
+{
+  "roleMember": "Member",
+  "roleAdmin": "Administrator",
+  "title": "Account",
+  "subtitle": "Your login information and access permissions on Martech100.",
+  "loading": "Loading...",
+  "notUpdated": "Not updated",
+  "displayName": "Display name",
+  "username": "Username",
+  "accountId": "Account ID",
+  "systemRole": "System role",
+  "shortcuts": "Shortcuts",
+  "organizations": "Organizations",
+  "theme": "Theme",
+  "logout": "Log out"
+}

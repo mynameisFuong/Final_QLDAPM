@@ -1,0 +1,19 @@
+{
+  "justNow": "Just now",
+  "minutesAgo": "{count} minutes ago",
+  "hoursAgo": "{count} hours ago",
+  "daysAgo": "{count} days ago",
+  "title": "Notifications",
+  "subtitle": "Track the latest updates from your channels and organizations.",
+  "markAllRead": "Mark all as read",
+  "allNotifications": "All notifications",
+  "unreadCount": "{count} unread",
+  "loading": "Loading notifications...",
+  "emptyTitle": "No notifications yet",
+  "emptySubtitle": "New notifications will appear here.",
+  "channelZalo": "Zalo",
+  "channelFacebook": "Facebook",
+  "messageGroupTitle": "{count} {channel} conversations",
+  "messageGroupLatest": "Latest from {title}",
+  "messageGroupLatestWithBody": "Latest from {title}: {body}"
+}

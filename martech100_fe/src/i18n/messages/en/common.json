@@ -1,0 +1,10 @@
+{
+  "save": "Save changes",
+  "saving": "Saving...",
+  "unsavedChanges": "You have unsaved changes",
+  "cancel": "Cancel",
+  "close": "Close",
+  "loading": "Loading...",
+  "genericError": "Something went wrong.",
+  "genericSuccess": "Changes saved."
+}
