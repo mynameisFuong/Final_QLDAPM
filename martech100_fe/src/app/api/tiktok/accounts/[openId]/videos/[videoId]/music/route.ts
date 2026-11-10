@@ -1,0 +1,34 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { BackendError, backendRawFetch } from "@/lib/backend-api";
+import { decodeRouteParam } from "@/lib/route-params";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ openId: string; videoId: string }> },
+) {
+  try {
+    const routeParams = await params;
+    const openId = decodeRouteParam(routeParams.openId);
+    const videoId = decodeRouteParam(routeParams.videoId);
+    const range = request.headers.get("range");
+    const accessToken = request.nextUrl.searchParams.get("access_token") ?? undefined;
+    const upstream = await backendRawFetch(
+      `tiktok/accounts/${encodeURIComponent(openId)}/videos/${encodeURIComponent(videoId)}/music`,
+      { headers: range ? { Range: range } : undefined },
+      { token: accessToken },
+    );
+    const headers = new Headers({ "Cache-Control": "private, no-store" });
+    for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) {
+      const value = upstream.headers.get(name);
+      if (value) headers.set(name, value);
+    }
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof BackendError ? error.message : "Không thể phát nhạc TikTok." },
+      { status: error instanceof BackendError ? error.status : 500 },
+    );
+  }
+}
