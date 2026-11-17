@@ -1,0 +1,32 @@
+services:
+  tiktok-session-worker:
+    build: .
+    container_name: tiktok_session_worker
+    restart: unless-stopped
+    init: true
+    ipc: host
+    environment:
+      TIKTOK_SESSION_API_KEY: ${TIKTOK_SESSION_API_KEY}
+      TIKTOK_SESSION_HEADLESS: ${TIKTOK_SESSION_HEADLESS:-true}
+      TIKTOK_SESSION_CHECK_INTERVAL_SECONDS: ${TIKTOK_SESSION_CHECK_INTERVAL_SECONDS:-300}
+      TIKTOK_SESSION_RENEW_COOLDOWN_SECONDS: ${TIKTOK_SESSION_RENEW_COOLDOWN_SECONDS:-600}
+      TIKTOK_SESSION_NAVIGATION_TIMEOUT_MS: ${TIKTOK_SESSION_NAVIGATION_TIMEOUT_MS:-45000}
+      TIKTOK_SESSION_PROXY: ${TIKTOK_SESSION_PROXY:-}
+    volumes:
+      - ./data:/data
+    ports:
+      # Keep private by default. Use a VPN or authenticated HTTPS reverse proxy
+      # when the Martech100 backend runs on a different server.
+      - "127.0.0.1:${TIKTOK_SESSION_PORT:-8787}:8787"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/health', timeout=5)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
