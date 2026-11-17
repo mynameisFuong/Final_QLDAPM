@@ -1,0 +1,4 @@
+# Project ID hien co, khong phai ten hien thi cua project.
+project_id = "your-google-cloud-project-id"
+# Doi theo cong FE thuc te. npm run dev mac dinh 3030, --port 3000 se ghi de.
+frontend_port = 3030
