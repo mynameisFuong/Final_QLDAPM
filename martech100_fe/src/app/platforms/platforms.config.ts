@@ -21,7 +21,7 @@ export type PlatformConfig = {
   icon: PlatformIconName;
   enabled: boolean;
   route: `/workspace/${PlatformId}`;
-  status: "connected" | "disconnected";
+  status: "connected" | "disconnected" | "unavailable";
   stats: PlatformStat[];
   initialOffset: number;
 };
@@ -145,7 +145,7 @@ export type RecentActivityItem = {
 
 /** Live data fetched from the backend to replace the placeholders above. */
 export type PlatformOverviewData = {
-  platforms: Record<PlatformId, { status: "connected" | "disconnected"; stats: PlatformStat[] }>;
+  platforms: Partial<Record<PlatformId, { status: "connected" | "disconnected" | "unavailable"; stats: PlatformStat[] }>>;
   systemOverview: SystemOverviewItem[];
   recentActivity: RecentActivityItem[];
 };

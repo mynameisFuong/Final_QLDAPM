@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useUrlFilterState, choiceFilterCodec, textFilterCodec } from "@/lib/use-url-filter-state";
 import {
   listBulkCampaigns,
   type BulkCampaign,
@@ -16,6 +17,7 @@ import {
 } from "./bulk-history-model";
 
 const REFRESH_INTERVAL_MS = 20_000;
+const HISTORY_FILTER_CODEC = choiceFilterCodec<HistoryFilter>(["all", "CANCELLED", "COMPLETED", "active"]);
 
 export function useBulkHistory() {
   const [items, setItems] = useState<BulkCampaignItem[]>([]);
@@ -24,8 +26,8 @@ export function useBulkHistory() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<HistoryFilter>("all");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useUrlFilterState("historyStatus", "all", HISTORY_FILTER_CODEC);
+  const [query, setQuery] = useUrlFilterState("historyQ", "", textFilterCodec);
   const request = useRef<AbortController | null>(null);
 
   const start = useCallback((nextPage: number, silent = false) => {

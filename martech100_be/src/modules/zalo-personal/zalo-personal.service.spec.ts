@@ -197,6 +197,111 @@ describe('ZaloPersonalService', () => {
     expect(JSON.stringify(result)).not.toMatch(/credential|cookie|imei/i);
   });
 
+  it('keeps healthy nicks visible when one status check fails, without disconnecting it', async () => {
+    connectionStore.findMany.mockResolvedValue([
+      row({
+        id: 'broken-status',
+        status: 'CONNECTED',
+        connectionId: 'slow',
+        encryptedCredential: 'encrypted:credential',
+      }),
+      row({
+        id: 'healthy-status',
+        status: 'CONNECTED',
+        connectionId: 'healthy',
+        encryptedCredential: 'encrypted:credential',
+      }),
+    ]);
+    connector.getConnectionStatus.mockImplementation(
+      async ({ connectionId }) => {
+        if (connectionId === 'slow')
+          throw new Error('provider temporarily unavailable');
+        return { state: 'CONNECTED', connected: true };
+      },
+    );
+    const result = await service.listAccounts('user-a');
+    expect(result.accounts).toEqual([
+      expect.objectContaining({
+        accountId: 'broken-status',
+        connected: false,
+        usable: false,
+        statusCheckError: 'UNAVAILABLE',
+      }),
+      expect.objectContaining({ accountId: 'healthy-status', connected: true }),
+    ]);
+    expect(connectionStore.updateMany).not.toHaveBeenCalled();
+    expect(connector.disconnect).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toMatch(/credential|cookie|imei/i);
+  });
+
+  it('bounds slow status checks and shares pending recovery across repeated list requests', async () => {
+    jest.useFakeTimers();
+    let complete!: (value: { state: 'CONNECTED'; connected: true }) => void;
+    const recovery = new Promise<{ state: 'CONNECTED'; connected: true }>(
+      (resolve) => {
+        complete = resolve;
+      },
+    );
+    try {
+      connectionStore.findMany.mockResolvedValue([
+        row({
+          id: 'slow-status',
+          status: 'CONNECTED',
+          connectionId: 'slow-status-session',
+          encryptedCredential: 'encrypted:credential',
+        }),
+      ]);
+      connector.getConnectionStatus.mockReturnValue(recovery);
+      const first = service.listAccounts('user-a');
+      const second = service.listAccounts('user-a');
+      await jest.advanceTimersByTimeAsync(5000);
+      for (const result of await Promise.all([first, second])) {
+        expect(result.accounts[0]).toMatchObject({
+          accountId: 'slow-status',
+          connected: false,
+          usable: false,
+          statusCheckError: 'TIMEOUT',
+        });
+      }
+      expect(connector.getConnectionStatus).toHaveBeenCalledTimes(1);
+      const third = service.listAccounts('user-a');
+      complete({ state: 'CONNECTED', connected: true });
+      expect((await third).accounts[0]).toMatchObject({ connected: true });
+      expect(connector.getConnectionStatus).toHaveBeenCalledTimes(1);
+      expect(connectionStore.updateMany).not.toHaveBeenCalled();
+    } finally {
+      complete({ state: 'CONNECTED', connected: true });
+      jest.useRealTimers();
+    }
+  });
+
+  it('bounds stalled reconcile calls when listAccounts is called with nonBlocking', async () => {
+    jest.useFakeTimers();
+    try {
+      connectionStore.findMany.mockResolvedValue([
+        row({
+          id: 'account-slow',
+          status: 'RECONNECTING',
+          connectionId: CONNECTION_ID,
+          encryptedCredential: 'encrypted-value',
+        }),
+      ]);
+      connector.getConnectionStatus.mockReturnValue(new Promise(() => {}));
+
+      const promise = service.listAccounts('user-a', { nonBlocking: true });
+      await jest.advanceTimersByTimeAsync(2_100);
+      const result = await promise;
+
+      expect(result.accounts).toHaveLength(1);
+      expect(result.accounts[0]).toMatchObject({
+        accountId: 'account-slow',
+        status: 'reconnecting',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   describe('live contact lookup', () => {
     const accountId = '11111111-1111-4111-8111-111111111111';
 

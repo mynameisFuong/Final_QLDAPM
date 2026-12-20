@@ -3,22 +3,33 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 import { Prisma, ZaloBulkLane } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { Subscription } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ZaloBulkAdapter, classifyBulkError } from './zalo-bulk.adapter';
-import { readLookupCache, writeLookupCache } from './zalo-bulk-lookup-cache';
+import {
+  invalidateLookupCache,
+  readLookupCache,
+  writeLookupCache,
+} from './zalo-bulk-lookup-cache';
 import { refreshCampaign, settleLane } from './zalo-bulk-lanes';
 import { ZaloBulkScheduler } from './zalo-bulk-schedule';
 import { ZaloBulkSignals } from './zalo-bulk-signals';
 import { ZaloBulkService, bulkUniqueViolation } from './zalo-bulk.service';
 import {
   BULK_BACKOFF_MAX_LEVEL,
+  BULK_DEFAULT_BATCH_COOLDOWN_MS,
+  BULK_DEFAULT_BATCH_SIZE,
+  BULK_DEFAULT_MAX_LOOKUPS_PER_DAY,
+  BULK_DEFAULT_MAX_LOOKUPS_PER_HOUR,
   BULK_EXPLICIT_OUTCOMES,
   BULK_FAILURE_STREAK_LIMIT,
+  BULK_JITTER_RATIO,
   BULK_LEASE_MS,
   BULK_LOOKAHEAD,
   BULK_LOOKUP_GAP_MS,
@@ -33,6 +44,7 @@ import {
   BulkProviderError,
   LookupVerdict,
   bulkBackoffDelay,
+  bulkJitter,
   bulkSameThreadGap,
 } from './zalo-bulk.types';
 
@@ -75,6 +87,29 @@ interface Run {
   kind: 'LOOKUP' | 'SEND' | null;
   startedAt: Date | null;
   gapMs: number;
+  cooldown?: boolean;
+}
+
+interface WorkerPolicy {
+  lookupGapMs: number;
+  maxLookupsPerHour: number;
+  maxLookupsPerDay: number;
+  batchSize: number;
+  batchCooldownMs: number;
+  jitterRatio: number;
+}
+
+function readPolicyNumber(
+  config: ConfigService | undefined,
+  key: string,
+  fallback: number,
+  integer = true,
+): number {
+  const raw = config?.get<string | number>(key);
+  if (raw === undefined || raw === null || raw === '') return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) return fallback;
+  return integer ? Math.floor(parsed) : parsed;
 }
 
 interface Lease {
@@ -118,6 +153,10 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     string,
     { userId: string | null; at: number }
   >();
+  private readonly lookupTimestamps = new Map<string, number[]>();
+  private readonly lookupSeeded = new Set<string>();
+  private readonly laneBatchSent = new Map<string, number>();
+  private readonly policy: WorkerPolicy;
   private subscription?: Subscription;
   private scheduled = false;
   private scanning?: Promise<void>;
@@ -135,7 +174,42 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
       prisma,
       signals,
     ),
-  ) {}
+    @Optional() config?: ConfigService,
+  ) {
+    this.policy = {
+      lookupGapMs: readPolicyNumber(
+        config,
+        'ZALO_BULK_LOOKUP_GAP_MS',
+        BULK_LOOKUP_GAP_MS,
+      ),
+      maxLookupsPerHour: readPolicyNumber(
+        config,
+        'ZALO_BULK_MAX_LOOKUPS_PER_HOUR',
+        BULK_DEFAULT_MAX_LOOKUPS_PER_HOUR,
+      ),
+      maxLookupsPerDay: readPolicyNumber(
+        config,
+        'ZALO_BULK_MAX_LOOKUPS_PER_DAY',
+        BULK_DEFAULT_MAX_LOOKUPS_PER_DAY,
+      ),
+      batchSize: readPolicyNumber(
+        config,
+        'ZALO_BULK_BATCH_SIZE',
+        BULK_DEFAULT_BATCH_SIZE,
+      ),
+      batchCooldownMs: readPolicyNumber(
+        config,
+        'ZALO_BULK_BATCH_COOLDOWN_MS',
+        BULK_DEFAULT_BATCH_COOLDOWN_MS,
+      ),
+      jitterRatio: readPolicyNumber(
+        config,
+        'ZALO_BULK_JITTER_RATIO',
+        BULK_JITTER_RATIO,
+        false,
+      ),
+    };
+  }
 
   onModuleInit() {
     this.scheduled = true;
@@ -225,7 +299,7 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
   private async now(tx: Tx): Promise<Date> {
     const rows = await tx.$queryRaw<
       { now: Date }[]
-    >`SELECT CURRENT_TIMESTAMP(3) AS now`;
+    >`SELECT UTC_TIMESTAMP(3) AS now`;
     return rows[0].now;
   }
 
@@ -570,6 +644,76 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async lookupQuotaWait(
+    accountId: string,
+    now: Date,
+  ): Promise<{ code: string; retryAt: Date } | null> {
+    if (!this.policy.maxLookupsPerHour && !this.policy.maxLookupsPerDay)
+      return null;
+    const nowMs = now.getTime();
+    const dayAgoMs = nowMs - 86_400_000;
+    if (!this.lookupSeeded.has(accountId)) {
+      this.lookupSeeded.add(accountId);
+      const cacheModel = (
+        this.prisma as unknown as {
+          zaloBulkLookupCache?: {
+            findMany?: (args: {
+              where: { accountId: string; resolvedAt: { gt: Date } };
+              orderBy: { resolvedAt: 'asc' };
+              select: { resolvedAt: true };
+            }) => Promise<{ resolvedAt: Date }[]>;
+          };
+        }
+      ).zaloBulkLookupCache;
+      if (typeof cacheModel?.findMany === 'function') {
+        const recent = await cacheModel.findMany({
+          where: { accountId, resolvedAt: { gt: new Date(dayAgoMs) } },
+          orderBy: { resolvedAt: 'asc' },
+          select: { resolvedAt: true },
+        });
+        const existing = this.lookupTimestamps.get(accountId) ?? [];
+        const merged = [
+          ...recent.map((row) => row.resolvedAt.getTime()),
+          ...existing,
+        ].sort((a, b) => a - b);
+        this.lookupTimestamps.set(accountId, merged);
+      }
+    }
+    const dayTimestamps = (this.lookupTimestamps.get(accountId) ?? []).filter(
+      (at) => at > dayAgoMs,
+    );
+    this.lookupTimestamps.set(accountId, dayTimestamps);
+    if (
+      this.policy.maxLookupsPerDay > 0 &&
+      dayTimestamps.length >= this.policy.maxLookupsPerDay
+    ) {
+      return {
+        code: 'SOFT_LOOKUP_DAILY_LIMIT',
+        retryAt: new Date(dayTimestamps[0] + 86_400_000 + 5_000),
+      };
+    }
+    if (this.policy.maxLookupsPerHour > 0) {
+      const hourAgoMs = nowMs - 3_600_000;
+      const hourTimestamps = dayTimestamps.filter((at) => at > hourAgoMs);
+      if (hourTimestamps.length >= this.policy.maxLookupsPerHour) {
+        return {
+          code: 'SOFT_LOOKUP_HOURLY_LIMIT',
+          retryAt: new Date(hourTimestamps[0] + 3_600_000 + 5_000),
+        };
+      }
+    }
+    return null;
+  }
+
+  private recordLookupTimestamp(accountId: string, now: Date) {
+    const nowMs = now.getTime();
+    const list = (this.lookupTimestamps.get(accountId) ?? []).filter(
+      (at) => at > nowMs - 86_400_000,
+    );
+    list.push(nowMs);
+    this.lookupTimestamps.set(accountId, list);
+  }
+
   private async lookup(
     lane: ZaloBulkLane,
     recipient: Recipient,
@@ -593,6 +737,25 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
       }
       return;
     }
+    const quota = await this.lookupQuotaWait(lane.accountId, now);
+    if (quota) {
+      await this.transact(
+        lane,
+        async (tx) => {
+          await tx.zaloBulkLane.update({
+            where: { id: lane.id },
+            data: { lastErrorCode: quota.code, nextLookupAt: quota.retryAt },
+          });
+          await this.event(tx, lane, 'BACKOFF', {
+            code: quota.code,
+            level: 1,
+            retryAt: quota.retryAt.toISOString(),
+          });
+        },
+        { requireRunning: true },
+      );
+      return;
+    }
     const connectionId = await this.connection(lane);
     if (!connectionId) return;
     run.startedAt = await this.transact(
@@ -612,6 +775,7 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
       { requireRunning: true },
     );
     run.kind = 'LOOKUP';
+    this.recordLookupTimestamp(lane.accountId, run.startedAt);
     try {
       const contact = await this.adapter.lookup(connectionId, recipient.phone);
       const verdict: LookupVerdict = contact
@@ -655,6 +819,16 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
         lane,
         recipient,
         'SEARCH_RESTRICTED',
+        verdict.code,
+        verdict.providerCode,
+        verdict.detail,
+      );
+    } else if (verdict.kind === 'CANNOT_MESSAGE') {
+      await this.finishRecipient(
+        tx,
+        lane,
+        recipient,
+        'CANNOT_MESSAGE',
         verdict.code,
         verdict.providerCode,
         verdict.detail,
@@ -726,6 +900,24 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
         const attempt = recipient.lookupAttempts + 1;
         if (accountWide) {
           await this.recordRecipientFailure(tx, recipient, failure);
+          if (failure.retryAfterMs && failure.retryAfterMs > 0) {
+            const retryAt = new Date(
+              (await this.now(tx)).getTime() + failure.retryAfterMs,
+            );
+            await tx.zaloBulkLane.update({
+              where: { id: lane.id },
+              data: {
+                lastErrorCode: failure.code,
+                nextLookupAt: retryAt,
+              },
+            });
+            await this.event(tx, lane, 'BACKOFF', {
+              code: failure.code,
+              level: 1,
+              retryAt: retryAt.toISOString(),
+            });
+            return;
+          }
           if (failure.backoff) await this.backoff(tx, lane, failure);
           else await this.pause(tx, lane, failure.code);
           return;
@@ -745,6 +937,13 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
         if (failure.outcome === 'SEARCH_RESTRICTED')
           await writeLookupCache(tx, lane.accountId, recipient.phone, {
             kind: 'SEARCH_RESTRICTED',
+            code: failure.code,
+            providerCode: failure.providerCode,
+            detail: failure.detail,
+          });
+        else if (failure.code === 'RECIPIENT_ACCOUNT_BLOCKED')
+          await writeLookupCache(tx, lane.accountId, recipient.phone, {
+            kind: 'CANNOT_MESSAGE',
             code: failure.code,
             providerCode: failure.providerCode,
             detail: failure.detail,
@@ -891,8 +1090,18 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
       return this.rejectSend(lane, recipient, message, failure);
     }
     await this.confirmSend(lane, recipient, message, result);
-    if (recipient._count.messages - message.position - 1 > 0)
+    if (recipient._count.messages - message.position - 1 > 0) {
       run.gapMs = bulkSameThreadGap(lane.intervalMs);
+    } else if (this.policy.batchSize > 0 && this.policy.batchCooldownMs > 0) {
+      const sent = (this.laneBatchSent.get(lane.id) ?? 0) + 1;
+      if (sent >= this.policy.batchSize) {
+        this.laneBatchSent.set(lane.id, 0);
+        run.gapMs = Math.max(run.gapMs, this.policy.batchCooldownMs);
+        run.cooldown = true;
+      } else {
+        this.laneBatchSent.set(lane.id, sent);
+      }
+    }
   }
 
   private sendImage(
@@ -955,6 +1164,11 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     message: Message,
     failure: BulkProviderError,
   ) {
+    if (failure.code === 'PROVIDER_UNKNOWN_ERROR') {
+      this.logger.warn(
+        `Bulk send failed (${lane.campaignId}/${message.id}): providerCode=${failure.providerCode ?? 'none'} detail=${failure.detail ?? 'none'}`,
+      );
+    }
     const terminal =
       BULK_PERMANENT_CUSTOMER_FAILURES[failure.code] ?? failure.outcome;
     const accountWide = failure.backoff || failure.pause;
@@ -976,6 +1190,9 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
           },
         });
         if (!changed.count) throw new LostBulkLease();
+        if (failure.providerCode === '114') {
+          await invalidateLookupCache(tx, lane.accountId, recipient.phone);
+        }
         await this.event(tx, lane, 'MESSAGE_RESULT', {
           messageId: message.id,
           recipientId: recipient.id,
@@ -1058,13 +1275,19 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
             });
             if (recipient._count.messages - message.position - 1 <= 0)
               await this.finishRecipient(tx, lane, recipient, 'SUCCESS');
-            if (result.warning) await this.pause(tx, lane, result.warning);
+            if (result.warning)
+              this.logger.warn(
+                `Bulk send ${message.id} confirmed (${result.messageId}) with warning ${result.warning}`,
+              );
           },
           { deliverable: true },
         );
         return;
       } catch (error) {
         if (error instanceof LostBulkLease || attempt >= 2) throw error;
+        await new Promise((resolve) =>
+          setTimeout(resolve, 150 * (attempt + 1)),
+        );
       }
     }
   }
@@ -1096,18 +1319,23 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
           return 0;
         }
         const startedAt = run.startedAt ?? now;
+        const sendGap = bulkJitter(run.gapMs, this.policy.jitterRatio);
+        const lookupGap = bulkJitter(
+          this.policy.lookupGapMs,
+          this.policy.jitterRatio,
+        );
         const nextActionAt =
           run.kind === 'SEND'
             ? later(
                 current.nextActionAt,
-                new Date(startedAt.getTime() + run.gapMs),
+                new Date(startedAt.getTime() + sendGap),
               )
             : current.nextActionAt;
         const nextLookupAt =
           run.kind === 'LOOKUP'
             ? later(
                 current.nextLookupAt,
-                new Date(startedAt.getTime() + BULK_LOOKUP_GAP_MS),
+                new Date(startedAt.getTime() + lookupGap),
               )
             : current.nextLookupAt;
         await tx.zaloBulkLane.update({
@@ -1120,6 +1348,12 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
             nextLookupAt,
           },
         });
+        if (run.cooldown && current.status === 'RUNNING')
+          await this.event(tx, lane, 'BACKOFF', {
+            code: 'BATCH_COOLDOWN',
+            level: 1,
+            retryAt: nextActionAt.toISOString(),
+          });
         if (current.status === 'CANCELLING') {
           if (await settleLane(tx, lane.id)) this.dirty.add(lane.campaignId);
           return null;

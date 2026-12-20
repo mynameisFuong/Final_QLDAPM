@@ -1,7 +1,10 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, X } from "lucide-react";
+import { DetailPanelShell } from "@/app/workspace/inbox-shared";
 import styles from "./zalo-context-panel.module.css";
 
 /** A sibling of the chat, never a portal or modal: the timeline stays mounted. */
@@ -16,6 +19,7 @@ export function ZaloContextPanel({
   onBack?: () => void;
   children: ReactNode;
 }) {
+  const tz = useTranslations("inbox.zalo");
   const panel = useRef<HTMLElement>(null);
   const close = useRef(onClose);
   useLayoutEffect(() => {
@@ -45,24 +49,28 @@ export function ZaloContextPanel({
     };
   }, []);
   return (
-    <aside
-      data-zalo-context-panel
-      ref={panel}
-      aria-label={title}
-      className={styles.panel}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          onClose();
-        }
+    <DetailPanelShell
+      variant="column"
+      customContent
+      ariaLabel={title}
+      className="flex w-full"
+      panelProps={{
+        ref: panel,
+        ...{ "data-zalo-context-panel": "" },
+        onKeyDown: (event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            onClose();
+          }
+        },
       }}
     >
       <header className={styles.header}>
         {onBack && (
           <button
             type="button"
-            aria-label="Quay lại quản lý hội thoại"
+            aria-label={tz("backToConversationManagement")}
             onClick={onBack}
           >
             <ArrowLeft size={18} />
@@ -71,13 +79,13 @@ export function ZaloContextPanel({
         <h2>{title}</h2>
         <button
           type="button"
-          aria-label={`Đóng ${title.toLocaleLowerCase("vi")}`}
+          aria-label={tz("close2", { value1: title })}
           onClick={onClose}
         >
           <X size={19} />
         </button>
       </header>
       {children}
-    </aside>
+    </DetailPanelShell>
   );
 }

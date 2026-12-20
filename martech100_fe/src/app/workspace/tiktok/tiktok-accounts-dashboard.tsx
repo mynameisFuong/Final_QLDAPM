@@ -2,6 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import {
+  useUrlFilterState,
+  textFilterCodec,
+  choiceFilterCodec,
+} from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import {
   type FormEvent,
@@ -10,19 +15,56 @@ import {
   useMemo,
   useState,
 } from "react";
-import { DashboardShell } from "@/app/components/dashboard-shell";
+import {
+  Building2,
+  ChevronDown,
+  ExternalLink,
+  KeyRound,
+  Link2,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Unplug,
+  Users,
+  Video,
+  X,
+} from "lucide-react";
 import {
   AlertIcon,
   CheckIcon,
-  CloseIcon,
-  ChevronRightIcon,
-  RefreshIcon,
   TikTokIcon,
-  VideoIcon,
 } from "@/app/workspace/components/icons";
 import { ConfirmDialog } from "@/app/settings/confirm-dialog";
 import { syncAllTikTok } from "@/lib/tiktok-sync-client";
 import { apiFetch, ApiError } from "@/lib/api-client";
+
+import {
+  TikTokPageHeader,
+  VideoChannelCard,
+  videoButton,
+  videoPanel,
+  videoUi,
+} from "./workspace-ui";
+import { omitDefaultCodec } from "./workspace-filters";
+import { TikTokOrganizationPanel } from "./accounts/tiktok-organization-panel";
+const TAB_CODEC = omitDefaultCodec(
+  choiceFilterCodec(["accounts", "organization"] as const),
+  "accounts",
+);
+
+const KNOWN_OAUTH_ERRORS = new Set([
+  "access_denied",
+  "invalid_state",
+  "missing_code",
+  "missing_config",
+  "callback_failed",
+  "token_exchange_failed",
+  "user_info_failed",
+  "business",
+  "business_denied",
+  "business_failed",
+]);
 
 type TikTokAccount = {
   openId: string;
@@ -67,19 +109,8 @@ type TikTokTokenStatus = {
   };
 };
 
-const OAUTH_ERROR_MESSAGES: Record<string, string> = {
-  access_denied: "Bạn đã hủy hoặc từ chối cấp quyền trên TikTok.",
-  invalid_state:
-    "Phiên kết nối không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
-  missing_code: "TikTok không trả về mã xác thực.",
-  missing_config: "Server chưa có đủ biến môi trường TikTok Sandbox.",
-  callback_failed: "Không thể hoàn tất kết nối TikTok.",
-  token_exchange_failed: "Không thể đổi mã xác thực lấy TikTok token.",
-  user_info_failed: "Đã nhận token nhưng không thể tải hồ sơ TikTok.",
-};
-
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", {
+  return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
@@ -93,6 +124,8 @@ type TikTokAccountsDashboardProps = {
   connected: boolean;
   connectedAccount?: string;
   oauthError?: string;
+  businessConnected?: boolean;
+  businessOpenId?: string;
 };
 
 export function TikTokAccountsDashboard({
@@ -103,35 +136,47 @@ export function TikTokAccountsDashboard({
   connected,
   connectedAccount,
   oauthError,
+  businessConnected,
+  businessOpenId,
 }: TikTokAccountsDashboardProps) {
   const t = useTranslations("workspaceTiktok.accountsDashboard");
+  const u = useTranslations("workspaceTiktok.unified");
+  const [tab, setTab] = useUrlFilterState("tab", "accounts", TAB_CODEC);
   const [accounts, setAccounts] = useState<TikTokAccount[]>(initialAccounts);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [syncingOpenId, setSyncingOpenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(() => {
     if (oauthError) {
-      return (
-        OAUTH_ERROR_MESSAGES[oauthError] ||
-        `Kết nối TikTok thất bại (${oauthError}).`
-      );
+      return KNOWN_OAUTH_ERRORS.has(oauthError)
+        ? t(`oauthErrors.${oauthError}`)
+        : t("oauthErrors.generic", { code: oauthError });
     }
     return loadError || null;
   });
   const [notice, setNotice] = useState<string | null>(() =>
-    connected
+    businessConnected ? t("businessOauthSuccess") : connected
       ? t("connectedNotice", {
           account: connectedAccount || t("defaultAccountName"),
         })
       : null,
   );
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useUrlFilterState(
+    "q",
+    "",
+    textFilterCodec,
+  );
   const [disconnectTarget, setDisconnectTarget] =
     useState<TikTokAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
   const [showPublicConnect, setShowPublicConnect] = useState(false);
   const [publicChannelUrl, setPublicChannelUrl] = useState("");
   const [connectingPublic, setConnectingPublic] = useState(false);
+  const [filterKind, setFilterKind] = useState<"all" | "oauth" | "public">(
+    "all",
+  );
   const [showTokenSettings, setShowTokenSettings] = useState(false);
+  const [showBusinessOauth, setShowBusinessOauth] = useState(Boolean(businessOpenId));
   const [tokenStatus, setTokenStatus] = useState<TikTokTokenStatus | null>(
     null,
   );
@@ -151,7 +196,7 @@ export function TikTokAccountsDashboard({
       setError(
         caughtError instanceof ApiError || caughtError instanceof Error
           ? caughtError.message
-          : "Không thể tải tài khoản TikTok.",
+          : t("loadError"),
       );
     } finally {
       setLoading(false);
@@ -159,20 +204,101 @@ export function TikTokAccountsDashboard({
   }, [t]);
 
   useEffect(() => {
-    if (connected || oauthError) {
-      window.history.replaceState({}, "", window.location.pathname);
+    if (!showPublicConnect) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !connectingPublic) {
+        setShowPublicConnect(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showPublicConnect, connectingPublic]);
+
+  useEffect(() => {
+    if (connected || oauthError || businessConnected) {
+      const url = new URL(window.location.href);
+      for (const key of ["connected", "account", "oauth_error", "business_connected", "openId"])
+        url.searchParams.delete(key);
+      window.history.replaceState(
+        {},
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
     }
-  }, [connected, oauthError]);
+  }, [connected, oauthError, businessConnected]);
+
+  const [startingOAuth, setStartingOAuth] = useState(false);
+  const [businessAccount, setBusinessAccount] = useState(
+    () => initialAccounts.some((account) => account.openId === businessOpenId) ? businessOpenId ?? "" : "",
+  );
+  const effectiveBusinessAccount = useMemo(() => {
+    if (businessAccount && accounts.some((account) => account.openId === businessAccount)) {
+      return businessAccount;
+    }
+    return accounts.length === 1 ? accounts[0].openId : "";
+  }, [accounts, businessAccount]);
+  const startOAuth = async (openId?: string) => {
+    if (startingOAuth) return;
+    setStartingOAuth(true);
+    setError(null);
+    try {
+      const { authorizationUrl } = await apiFetch<{ authorizationUrl: string }>(
+        openId ? "tiktok/business/oauth/start" : "tiktok/oauth/start",
+        { method: "POST", ...(openId ? { body: JSON.stringify({ openId }) } : {}) },
+      );
+      const url = new URL(authorizationUrl);
+      if (url.protocol !== "https:" ||
+          (url.hostname !== "tiktok.com" && !url.hostname.endsWith(".tiktok.com"))) {
+        throw new Error(t("oauthErrors.callback_failed"));
+      }
+      window.location.assign(url.href);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("oauthErrors.callback_failed"));
+      setStartingOAuth(false);
+    }
+  };
+
+  const oauthCount = useMemo(
+    () => accounts.filter((account) => account.connectionType === "OAUTH").length,
+    [accounts],
+  );
+  const publicCount = useMemo(
+    () =>
+      accounts.filter((account) => account.connectionType === "PUBLIC_CRAWL")
+        .length,
+    [accounts],
+  );
 
   const visibleAccounts = useMemo(() => {
     const query = searchValue.trim().toLocaleLowerCase("vi");
-    if (!query) return accounts;
-    return accounts.filter(
-      (account) =>
+    return accounts.filter((account) => {
+      if (filterKind === "oauth" && account.connectionType !== "OAUTH") {
+        return false;
+      }
+      if (
+        filterKind === "public" &&
+        account.connectionType !== "PUBLIC_CRAWL"
+      ) {
+        return false;
+      }
+      if (!query) return true;
+      return (
         account.displayName.toLocaleLowerCase("vi").includes(query) ||
-        account.openId.toLocaleLowerCase("vi").includes(query),
-    );
-  }, [accounts, searchValue]);
+        (account.publicUsername?.toLocaleLowerCase("vi").includes(query) ??
+          false) ||
+        account.openId.toLocaleLowerCase("vi").includes(query)
+      );
+    });
+  }, [accounts, filterKind, searchValue]);
+
+  const formatSyncStatus = (status?: string | null) => {
+    if (!status) return "—";
+    if (status === "SUCCESS") return t("syncStatusSuccess");
+    if (status === "FAILED") return t("syncStatusFailed");
+    if (status === "SYNCING") return t("syncStatusSyncing");
+    if (status === "PENDING") return t("syncStatusPending");
+    return status;
+  };
 
   const syncAccounts = async () => {
     setSyncing(true);
@@ -182,20 +308,24 @@ export function TikTokAccountsDashboard({
       const payload = await syncAllTikTok({
         onProgress: (job) =>
           setNotice(
-            `Đang đồng bộ ${job.completed}/${job.total}${job.currentAccount ? ` · ${job.currentAccount}` : ""}`,
+            t("syncProgressAccount", {
+              completed: job.completed,
+              total: job.total,
+              account: job.currentAccount ? ` · ${job.currentAccount}` : "",
+            }),
           ),
       });
       await loadAccounts();
       setNotice(
         payload.failed.length
-          ? `Đã đồng bộ, nhưng ${payload.failed.length} tài khoản cần kết nối lại.`
-          : "Đã lưu hồ sơ, thống kê và video TikTok mới nhất vào database.",
+          ? t("syncSuccessPartial", { count: payload.failed.length })
+          : t("syncSuccess"),
       );
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : "Không thể đồng bộ TikTok.",
+          : t("syncError"),
       );
     } finally {
       setSyncing(false);
@@ -216,14 +346,15 @@ export function TikTokAccountsDashboard({
         current.filter((account) => account.openId !== disconnectTarget.openId),
       );
       setNotice(
-        payload.warning || `Đã ngắt kết nối ${disconnectTarget.displayName}.`,
+        payload.warning ||
+          t("disconnectedNotice", { name: disconnectTarget.displayName }),
       );
       setDisconnectTarget(null);
     } catch (caughtError) {
       setError(
         caughtError instanceof ApiError || caughtError instanceof Error
           ? caughtError.message
-          : "Không thể ngắt kết nối TikTok.",
+          : t("disconnectError"),
       );
     } finally {
       setDisconnecting(false);
@@ -238,11 +369,16 @@ export function TikTokAccountsDashboard({
     try {
       const payload = await apiFetch<{ account?: { displayName?: string } }>(
         "tiktok/public-accounts",
-        { method: "POST", body: JSON.stringify({ channelUrl: publicChannelUrl.trim() }) },
+        {
+          method: "POST",
+          body: JSON.stringify({ channelUrl: publicChannelUrl.trim() }),
+        },
       );
       await loadAccounts();
       setNotice(
-        `Đã kết nối kênh ${payload.account?.displayName || "TikTok"} bằng dữ liệu công khai.`,
+        t("publicConnectedNotice", {
+          name: payload.account?.displayName || t("defaultDisconnectName"),
+        }),
       );
       setPublicChannelUrl("");
       setShowPublicConnect(false);
@@ -250,7 +386,7 @@ export function TikTokAccountsDashboard({
       setError(
         caughtError instanceof ApiError || caughtError instanceof Error
           ? caughtError.message
-          : "Không thể đọc kênh TikTok công khai.",
+          : t("publicConnectError"),
       );
     } finally {
       setConnectingPublic(false);
@@ -266,18 +402,24 @@ export function TikTokAccountsDashboard({
       setError(
         caughtError instanceof ApiError || caughtError instanceof Error
           ? caughtError.message
-          : "Không thể đọc trạng thái token TikTok.",
+          : t("tokenLoadError"),
       );
     } finally {
       setLoadingTokenStatus(false);
     }
-  }, []);
+  }, [t]);
 
   const toggleTokenSettings = () => {
+    setShowBusinessOauth(false);
     setShowTokenSettings((current) => {
       if (!current && !tokenStatus) void loadTokenStatus();
       return !current;
     });
+  };
+
+  const toggleBusinessOauth = () => {
+    setShowTokenSettings(false);
+    setShowBusinessOauth((current) => !current);
   };
 
   const saveManualToken = async (event: FormEvent<HTMLFormElement>) => {
@@ -286,19 +428,22 @@ export function TikTokAccountsDashboard({
     setError(null);
     setNotice(null);
     try {
-      const payload = await apiFetch<TikTokTokenStatus>("tiktok/session-token/manual", {
-        method: "PUT",
-        body: JSON.stringify({ msToken: manualToken.trim() }),
-      });
+      const payload = await apiFetch<TikTokTokenStatus>(
+        "tiktok/session-token/manual",
+        {
+          method: "PUT",
+          body: JSON.stringify({ msToken: manualToken.trim() }),
+        },
+      );
       setTokenStatus(payload);
       setManualToken("");
       setShowManualToken(false);
-      setNotice("Đã mã hóa và lưu msToken dự phòng trên backend.");
+      setNotice(t("tokenSavedNotice"));
     } catch (caughtError) {
       setError(
         caughtError instanceof ApiError || caughtError instanceof Error
           ? caughtError.message
-          : "Không thể lưu msToken.",
+          : t("tokenSaveError"),
       );
     } finally {
       setSavingManualToken(false);
@@ -309,521 +454,704 @@ export function TikTokAccountsDashboard({
     setSavingManualToken(true);
     setError(null);
     try {
-      const payload = await apiFetch<TikTokTokenStatus>("tiktok/session-token/manual", {
-        method: "DELETE",
-      });
+      const payload = await apiFetch<TikTokTokenStatus>(
+        "tiktok/session-token/manual",
+        {
+          method: "DELETE",
+        },
+      );
       setTokenStatus(payload);
       setRemoveManualTokenOpen(false);
-      setNotice("Đã xóa msToken dự phòng khỏi backend.");
+      setNotice(t("tokenRemovedNotice"));
     } catch (caughtError) {
       setError(
         caughtError instanceof ApiError || caughtError instanceof Error
           ? caughtError.message
-          : "Không thể xóa msToken dự phòng.",
+          : t("tokenRemoveError"),
       );
     } finally {
       setSavingManualToken(false);
     }
   };
 
+  async function syncOne(openId: string) {
+    setSyncingOpenId(openId);
+    setError(null);
+    try {
+      await apiFetch("tiktok/sync", {
+        method: "POST",
+        body: JSON.stringify({ openId }),
+      });
+      await loadAccounts();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("syncError"));
+    } finally {
+      setSyncingOpenId(null);
+    }
+  }
+
   return (
-    <DashboardShell
-      platform="tiktok"
-      activeItem="tiktok"
-      searchValue={searchValue}
-      onSearchChange={setSearchValue}
-      searchPlaceholder={t("searchPlaceholder")}
-      mobileTitle={t("mobileTitle")}
-    >
-      <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
-        <header className="dashboard-reveal mb-4">
-          <div>
-            <nav
-              aria-label="Breadcrumb"
-              className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#71819A] dark:text-slate-400"
-            >
-              <Link href="/" className="hover:text-[#2563EB]">
-                Martech100
-              </Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span className="text-[#465A78] dark:text-slate-300">
-                {t("breadcrumbCurrent")}
-              </span>
-            </nav>
-            <h1 className="text-[28px] font-bold tracking-[-0.04em] text-[#13213A] dark:text-white">
-              {t("title")}
-            </h1>
-            <p className="mt-1.5 text-sm text-[#64748B] dark:text-slate-400">
-              Kết nối bằng OAuth hoặc URL kênh công khai và quản lý tập trung
-              trong Social Hub.
-            </p>
-          </div>
-        </header>
-
-        <section
-          aria-label="Thao tác tài khoản TikTok"
-          className="dashboard-reveal mb-5 flex flex-col gap-4 rounded-2xl border border-[#E5EBF5] bg-white p-3 shadow-[0_8px_30px_rgba(29,55,99,0.04)] dark:border-slate-800 dark:bg-[#111827] sm:p-4 xl:flex-row xl:items-center xl:justify-between"
-        >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="shrink-0 text-[11px] font-bold uppercase tracking-[0.12em] text-[#8A98AE] dark:text-slate-500">
-              Quản lý dữ liệu
-            </span>
-            <div className="flex flex-wrap gap-2">
+    <>
+      <div className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+        <input type="search" aria-label={t("searchPlaceholder")} placeholder={t("searchPlaceholder")}
+          value={searchValue} onChange={(event) => setSearchValue(event.target.value)}
+          className="w-full rounded-xl border border-app-border bg-app-canvas px-3 py-2 text-sm sm:max-w-sm" />
+        <TikTokPageHeader
+          page="accounts"
+          actions={
+            <>
               <button
                 type="button"
-                onClick={syncAccounts}
-                disabled={syncing || loading || accounts.length === 0}
-                className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border border-[#DCE4F1] bg-[#F8FAFD] px-4 text-sm font-semibold text-[#415674] transition hover:border-[#B8C9E3] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
+                onClick={() => void syncAccounts()}
+                disabled={syncing || loading || !accounts.length}
               >
-                <RefreshIcon
-                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
                 />
-                Đồng bộ
+                {u(syncing ? "syncing" : "syncAll")}
               </button>
               <button
                 type="button"
-                onClick={toggleTokenSettings}
-                aria-expanded={showTokenSettings}
-                className={`inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border px-4 text-sm font-semibold transition ${
-                  showTokenSettings
-                    ? "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-500/50 dark:bg-blue-500/10 dark:text-blue-300"
-                    : "border-[#DCE4F1] bg-[#F8FAFD] text-[#415674] hover:border-[#B8C9E3] hover:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                }`}
-              >
-                <TikTokIcon className="h-4 w-4" />
-                Cấu hình token
-              </button>
-            </div>
-          </div>
-
-          <div className="hidden h-8 w-px bg-[#E5EBF5] dark:bg-slate-700 xl:block" />
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center xl:ml-auto">
-            <span className="shrink-0 text-[11px] font-bold uppercase tracking-[0.12em] text-[#8A98AE] dark:text-slate-500">
-              Thêm tài khoản
-            </span>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <a
-                href="/api/tiktok/oauth/start"
-                aria-disabled={!configured}
-                onClick={(event) => {
-                  if (!configured) event.preventDefault();
-                }}
-                className={`inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#DCE4F1] bg-white px-4 text-sm font-semibold text-[#17243D] transition hover:border-[#AFC1DE] hover:bg-[#F8FAFD] dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700 ${
-                  configured ? "" : "pointer-events-none opacity-50"
-                }`}
-              >
-                <TikTokIcon className="h-4 w-4" />
-                Kết nối OAuth
-              </a>
-              <button
-                type="button"
-                onClick={() => setShowPublicConnect((current) => !current)}
+                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
                 disabled={!publicCrawl.enabled}
-                aria-expanded={showPublicConnect}
-                className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => {
+                  setTab("accounts");
+                  setShowPublicConnect((value) => !value);
+                }}
               >
-                <TikTokIcon className="h-4 w-4" />
-                Kết nối URL
+                <Plus className="h-3.5 w-3.5" />
+                {u("public")}
               </button>
-            </div>
-          </div>
-        </section>
-
-        {showPublicConnect && (
-          <form
-            onSubmit={connectPublicChannel}
-            className="mb-4 rounded-2xl border border-blue-200 bg-blue-50/70 p-5 dark:border-blue-900/60 dark:bg-blue-950/20"
+              <button
+                className={`h-9 ${videoUi.primaryButton} ${videoUi.focusRing} ${
+                  !configured ? "pointer-events-none opacity-50" : ""
+                }`}
+                type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                {t("oauthConnectButton")}
+              </button>
+            </>
+          }
+        />
+        <div
+          role="tablist"
+          className={`flex items-center gap-1 border-b ${videoUi.divider}`}
+          aria-label={u("accountList")}
+        >
+          <button
+            id="tiktok-tab-accounts"
+            type="button"
+            role="tab"
+            aria-selected={tab === "accounts"}
+            aria-controls="tiktok-panel-accounts"
+            onClick={() => setTab("accounts")}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              tab === "accounts"
+                ? "border-[#2563EB] text-[#2563EB] dark:border-[#60A5FA] dark:text-[#60A5FA]"
+                : `border-transparent ${videoUi.textSecondary} hover:text-[#13213A] dark:hover:text-white`
+            }`}
           >
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
-              <label className="min-w-0 flex-1 text-sm font-semibold text-[#31435F] dark:text-slate-200">
-                {t("publicUrlLabel")}
-                <input
-                  type="url"
-                  required
-                  value={publicChannelUrl}
-                  onChange={(event) => setPublicChannelUrl(event.target.value)}
-                  placeholder={t("publicUrlPlaceholder")}
-                  className="mt-2 h-11 w-full rounded-xl border border-[#C7D5EA] bg-white px-4 font-normal text-[#17243D] outline-none transition focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-              </label>
-              <div className="flex gap-2">
+            <Users className="h-3.5 w-3.5" />
+            {u("accountList")} ({accounts.length})
+          </button>
+          <button
+            id="tiktok-tab-organization"
+            type="button"
+            role="tab"
+            aria-selected={tab === "organization"}
+            aria-controls="tiktok-panel-organization"
+            onClick={() => setTab("organization")}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              tab === "organization"
+                ? "border-[#2563EB] text-[#2563EB] dark:border-[#60A5FA] dark:text-[#60A5FA]"
+                : `border-transparent ${videoUi.textSecondary} hover:text-[#13213A] dark:hover:text-white`
+            }`}
+          >
+            <Building2 className="h-3.5 w-3.5" />
+            {u("organization")}
+          </button>
+        </div>
+        {tab === "organization" ? (
+          <div
+            role="tabpanel"
+            id="tiktok-panel-organization"
+            aria-labelledby="tiktok-tab-organization"
+          >
+            <TikTokOrganizationPanel />
+          </div>
+        ) : (
+          <div
+            role="tabpanel"
+            id="tiktok-panel-accounts"
+            aria-labelledby="tiktok-tab-accounts"
+            className="space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                className={`inline-flex rounded-xl p-0.5 ${videoUi.inset}`}
+                role="group"
+                aria-label={t("filterKindAria")}
+              >
+                {(
+                  [
+                    {
+                      id: "all" as const,
+                      label: `${t("filterAll")} (${accounts.length})`,
+                    },
+                    {
+                      id: "oauth" as const,
+                      label: `${t("filterOauth")} (${oauthCount})`,
+                    },
+                    {
+                      id: "public" as const,
+                      label: `${t("filterPublic")} (${publicCount})`,
+                    },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={filterKind === item.id}
+                    onClick={() => setFilterKind(item.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      filterKind === item.id
+                        ? "bg-white text-[#13213A] shadow-sm dark:bg-[#2563EB]/25 dark:text-white"
+                        : `${videoUi.textSecondary} hover:text-[#13213A] dark:hover:text-white`
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowPublicConnect(false)}
-                  className="h-11 rounded-xl border border-[#C7D5EA] bg-white px-4 text-sm font-semibold text-[#526581] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  onClick={toggleTokenSettings}
+                  aria-expanded={showTokenSettings}
+                  className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing} ${
+                    showTokenSettings
+                      ? "border-[#2563EB] bg-[#EEF4FF] text-[#2563EB] dark:border-[#60A5FA] dark:bg-[#2563EB]/15 dark:text-[#93C5FD]"
+                      : ""
+                  }`}
                 >
-                  Hủy
+                  <KeyRound className="h-3.5 w-3.5" />
+                  {t("tokenSettingsButton")}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      showTokenSettings ? "rotate-180" : ""
+                    }`}
+                  />
                 </button>
                 <button
-                  type="submit"
-                  disabled={connectingPublic || !publicChannelUrl.trim()}
-                  className="h-11 rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  type="button"
+                  onClick={toggleBusinessOauth}
+                  aria-expanded={showBusinessOauth}
+                  className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing} ${
+                    showBusinessOauth
+                      ? "border-[#2563EB] bg-[#EEF4FF] text-[#2563EB] dark:border-[#60A5FA] dark:bg-[#2563EB]/15 dark:text-[#93C5FD]"
+                      : ""
+                  }`}
                 >
-                  {connectingPublic ? "Đang crawl..." : "Kết nối kênh"}
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  {t("businessOauthToggle")}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      showBusinessOauth ? "rotate-180" : ""
+                    }`}
+                  />
                 </button>
               </div>
             </div>
-            <p className="mt-3 text-xs text-[#64748B] dark:text-slate-400">
-              Hệ thống dùng {publicCrawl.source} để đọc hồ sơ, thống kê và tối
-              đa {publicCrawl.maxVideos} video công khai. Phương thức này không
-              cần thêm tài khoản vào Sandbox và chỉ có quyền đọc.
-            </p>
-          </form>
-        )}
 
-        {showTokenSettings && (
-          <section className="mb-4 rounded-2xl border border-[#DCE4F1] bg-white p-5 shadow-[0_8px_30px_rgba(29,55,99,0.05)] dark:border-slate-800 dark:bg-[#111827]">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h2 className="text-base font-bold text-[#17243D] dark:text-white">
-                  Token đọc dữ liệu TikTok công khai
-                </h2>
-                <p className="mt-1 text-xs leading-5 text-[#71819A] dark:text-slate-400">
-                  Worker tự động luôn được ưu tiên. msToken nhập tại đây chỉ
-                  được dùng khi worker không cấp được token.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void loadTokenStatus()}
-                disabled={loadingTokenStatus}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#DCE4F1] px-3 text-xs font-semibold text-[#526581] disabled:opacity-50 dark:border-slate-700 dark:text-slate-300"
-              >
-                <RefreshIcon
-                  className={`h-3.5 w-3.5 ${loadingTokenStatus ? "animate-spin" : ""}`}
-                />{" "}
-                Làm mới trạng thái
-              </button>
-            </div>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-[#F5F7FB] p-3 dark:bg-slate-900">
-                <p className="text-[11px] text-[#8290A8]">Worker tự động</p>
-                <p className="mt-1 text-sm font-semibold text-[#31435F] dark:text-slate-200">
-                  {tokenStatus?.workerConfigured
-                    ? "Đã cấu hình"
-                    : "Chưa cấu hình"}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#F5F7FB] p-3 dark:bg-slate-900">
-                <p className="text-[11px] text-[#8290A8]">Token thủ công</p>
-                <p className="mt-1 text-sm font-semibold text-[#31435F] dark:text-slate-200">
-                  {tokenStatus?.manual.configured
-                    ? `${tokenStatus.manual.usable ? "Sẵn sàng" : "Cần thay mới"} · ••••••${tokenStatus.manual.suffix}`
-                    : "Chưa lưu"}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#F5F7FB] p-3 dark:bg-slate-900">
-                <p className="text-[11px] text-[#8290A8]">Nguồn đang ưu tiên</p>
-                <p className="mt-1 text-sm font-semibold text-[#31435F] dark:text-slate-200">
-                  {tokenStatus?.activeSource === "session-worker"
-                    ? "Worker tự động"
-                    : tokenStatus?.activeSource === "manual"
-                      ? "Token thủ công"
-                      : tokenStatus?.activeSource === "environment"
-                        ? "Biến môi trường"
-                        : "Chưa có token"}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-              <form
-                onSubmit={saveManualToken}
-                className="rounded-xl border border-[#E5EBF5] p-4 dark:border-slate-700"
-              >
-                <label className="text-sm font-semibold text-[#31435F] dark:text-slate-200">
-                  Nhập msToken dự phòng
-                  <div className="mt-2 flex gap-2">
-                    <input
-                      type={showManualToken ? "text" : "password"}
-                      autoComplete="off"
-                      spellCheck={false}
-                      minLength={16}
-                      maxLength={4096}
-                      required
-                      value={manualToken}
-                      onChange={(event) => setManualToken(event.target.value)}
-                      placeholder="Dán giá trị msToken"
-                      className="h-11 min-w-0 flex-1 rounded-xl border border-[#C7D5EA] bg-white px-3 font-mono text-sm text-[#17243D] outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowManualToken((current) => !current)}
-                      className="h-11 rounded-xl border border-[#C7D5EA] px-3 text-xs font-semibold text-[#526581] dark:border-slate-700 dark:text-slate-300"
-                    >
-                      {showManualToken ? "Ẩn" : "Hiện"}
-                    </button>
-                  </div>
-                </label>
-                <p className="mt-2 text-[11px] leading-4 text-amber-700 dark:text-amber-300">
-                  Đây là dữ liệu phiên nhạy cảm. Chỉ nhập trên thiết bị quản trị
-                  và không gửi token qua chat hoặc ảnh chụp màn hình.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    type="submit"
-                    disabled={
-                      savingManualToken || manualToken.trim().length < 16
-                    }
-                    className="h-10 rounded-xl bg-[#2563EB] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {savingManualToken ? "Đang lưu..." : "Lưu token dự phòng"}
-                  </button>
-                  {tokenStatus?.manual.configured && (
-                    <button
-                      type="button"
-                      onClick={() => setRemoveManualTokenOpen(true)}
-                      disabled={savingManualToken}
-                      className="h-10 rounded-xl border border-rose-200 px-4 text-xs font-semibold text-rose-600 dark:border-rose-500/30 dark:text-rose-300"
-                    >
-                      Xóa token đã lưu
-                    </button>
-                  )}
-                </div>
-              </form>
-
-              <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs leading-5 text-[#465A78] dark:border-blue-900/50 dark:bg-blue-950/20 dark:text-slate-300">
-                <h3 className="text-sm font-bold text-[#174EA6] dark:text-blue-300">
-                  Cách lấy đúng msToken
-                </h3>
-                <ol className="mt-2 list-decimal space-y-1.5 pl-4">
-                  <li>
-                    Mở <strong>tiktok.com</strong> bằng Chrome và đăng nhập tài
-                    khoản được phép sử dụng.
-                  </li>
-                  <li>
-                    Nhấn <strong>F12</strong> hoặc <strong>⌥⌘I</strong>, chọn
-                    tab <strong>Network</strong> rồi tải lại trang.
-                  </li>
-                  <li>
-                    Chọn một request gửi tới <strong>www.tiktok.com</strong>, mở
-                    mục <strong>Cookies → Request Cookies</strong>.
-                  </li>
-                  <li>
-                    Tìm cookie có tên chính xác <strong>msToken</strong>, sao
-                    chép riêng phần <strong>Value</strong> và dán vào ô bên
-                    trái.
-                  </li>
-                </ol>
-                <p className="mt-3 rounded-lg bg-white/80 p-2.5 dark:bg-slate-950/50">
-                  Nếu thấy nhiều cookie cùng tên, dùng giá trị thực sự xuất hiện
-                  trong <strong>Request Cookies</strong>; đây là cookie Chrome
-                  đã gửi cho request đó.
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {!configured && (
-          <div
-            role="alert"
-            className="mb-4 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200"
-          >
-            <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
-            <span>
-              Backend chưa có cấu hình TikTok OAuth. Hãy thêm Client Key, Client
-              Secret và Redirect URI vào <code>martech100_be/.env</code>, rồi
-              khởi động lại backend.
-            </span>
-          </div>
-        )}
-
-        {notice && (
-          <div
-            role="status"
-            className="mb-4 flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-200"
-          >
-            <CheckIcon className="mt-0.5 h-5 w-5 shrink-0" />
-            <span>{notice}</span>
-          </div>
-        )}
-
-        {error && (
-          <div
-            role="alert"
-            className="mb-4 flex gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-200"
-          >
-            <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <section className="rounded-2xl border border-[#E5EBF5] bg-white p-5 shadow-[0_8px_30px_rgba(29,55,99,0.05)] dark:border-slate-800 dark:bg-[#111827]">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-[#17243D] dark:text-white">
-                Kênh đã kết nối
-              </h2>
-              <p className="mt-1 text-xs text-[#71819A] dark:text-slate-400">
-                {accounts.length} tài khoản đã lưu trong database
-              </p>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {[0, 1, 2].map((item) => (
-                <div
-                  key={item}
-                  className="h-40 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800"
-                />
-              ))}
-            </div>
-          ) : visibleAccounts.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleAccounts.map((account) => (
-                <article
-                  key={account.openId}
-                  className="dashboard-hover-lift rounded-xl border border-[#E5EBF5] p-4 dark:border-slate-700"
-                >
-                  <div className="flex items-center gap-3">
-                    {account.avatarUrl ? (
-                      <Image
-                        src={account.avatarUrl}
-                        alt={t("avatarAlt", { name: account.displayName })}
-                        width={48}
-                        height={48}
-                        unoptimized
-                        className="h-12 w-12 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-950 text-white dark:bg-white dark:text-slate-950">
-                        <TikTokIcon className="h-6 w-6" />
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <h3 className="truncate font-semibold text-[#17243D] dark:text-white">
-                        {account.displayName}
-                      </h3>
-                      <p
-                        className="truncate text-[11px] text-[#8290A8]"
-                        title={
-                          account.publicUsername
-                            ? `@${account.publicUsername}`
-                            : account.openId
-                        }
-                      >
-                        {account.publicUsername
-                          ? `@${account.publicUsername}`
-                          : account.openId}
-                      </p>
-                      {account.admin && (
-                        <p className="mt-0.5 truncate text-[11px] font-medium text-blue-600 dark:text-blue-300">
-                          Admin: {account.admin.username}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <dl className="mt-4 space-y-2 text-xs">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-[#8290A8]">Phương thức</dt>
-                      <dd className="text-right font-medium text-[#465A78] dark:text-slate-300">
-                        {account.connectionType === "PUBLIC_CRAWL"
-                          ? "Dữ liệu công khai"
-                          : "TikTok OAuth"}
-                      </dd>
-                    </div>
-                    {account.connectionType === "OAUTH" &&
-                      account.accessExpiresAt && (
-                        <div className="flex justify-between gap-3">
-                          <dt className="text-[#8290A8]">Access token</dt>
-                          <dd className="text-right text-[#465A78] dark:text-slate-300">
-                            Hết hạn {formatDate(account.accessExpiresAt)}
-                          </dd>
-                        </div>
-                      )}
-                    {account.connectionType === "PUBLIC_CRAWL" && (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-[#8290A8]">Follower</dt>
-                        <dd className="text-right text-[#465A78] dark:text-slate-300">
-                          {account.followerCount?.toLocaleString("vi-VN") ??
-                            "—"}
-                        </dd>
-                      </div>
-                    )}
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-[#8290A8]">Cập nhật</dt>
-                      <dd className="text-right text-[#465A78] dark:text-slate-300">
-                        {account.lastSyncedAt
-                          ? formatDate(account.lastSyncedAt)
-                          : "Chưa đồng bộ"}
-                      </dd>
-                    </div>
-                  </dl>
-                  {account.lastSyncError && (
-                    <p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-[11px] leading-4 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                      {account.lastSyncError}
+            {showBusinessOauth && (
+              <section className={videoPanel}>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className={`text-base font-bold ${videoUi.textPrimary}`}>
+                      {u("businessOauthTitle")}
+                    </h2>
+                    <p className={`mt-1 text-xs leading-5 ${videoUi.textMuted}`}>
+                      {u("businessOauthHint")}
                     </p>
-                  )}
-                  <div className="mt-4 border-t border-[#E5EBF5] pt-3 dark:border-slate-700">
-                    {account.scopes.includes("video.list") ? (
-                      <Link
-                        href={`/workspace/tiktok/accounts/${encodeURIComponent(account.openId)}/videos`}
-                        className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#EEF4FF] text-xs font-semibold text-[#2563EB] transition hover:bg-[#E0EBFF] dark:bg-blue-500/15 dark:text-blue-300"
-                      >
-                        <VideoIcon className="h-4 w-4" />
-                        {t("viewContent")}
-                      </Link>
-                    ) : (
-                      <a
-                        href="/api/tiktok/oauth/start"
-                        className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-amber-50 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300"
-                        title={t("grantContentPermissionTitle")}
-                      >
-                        <VideoIcon className="h-4 w-4" />
-                        {t("grantContentPermission")}
-                      </a>
-                    )}
-                    {account.connectionType === "OAUTH" &&
-                      !account.scopes.includes("user.info.stats") && (
-                        <a
-                          href="/api/tiktok/oauth/start"
-                          className="mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-amber-50 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300"
-                          title="Chọn đúng tài khoản này trên TikTok để cấp quyền user.info.stats"
-                        >
-                          <RefreshIcon className="h-4 w-4" />
-                          Cấp quyền thống kê
-                        </a>
-                      )}
-                    <button
-                      type="button"
-                      onClick={() => setDisconnectTarget(account)}
-                      className="mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
-                    >
-                      <CloseIcon className="h-4 w-4" />
-                      {t("disconnectButton")}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <select aria-label={t("businessOauthAccount")} value={effectiveBusinessAccount}
+                      onChange={(event) => setBusinessAccount(event.target.value)}
+                      className="min-w-36 rounded-lg border border-app-border bg-app-canvas px-3 py-2 text-sm">
+                      <option value="">{t("businessOauthAccount")}</option>
+                      {accounts.map((account) => <option key={account.openId} value={account.openId}>{account.displayName}</option>)}
+                    </select>
+                    <button type="button" className={videoButton} disabled={!effectiveBusinessAccount || startingOAuth}
+                      onClick={() => void startOAuth(effectiveBusinessAccount)}>
+                      {t("businessOauthConnect")}
                     </button>
                   </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="flex min-h-60 flex-col items-center justify-center rounded-xl border border-dashed border-[#CED8E8] bg-[#FAFBFE] px-6 text-center dark:border-slate-700 dark:bg-slate-900/50">
-              <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 text-white dark:bg-white dark:text-slate-950">
-                <TikTokIcon className="h-7 w-7" />
-              </span>
-              <h3 className="font-semibold text-[#17243D] dark:text-white">
-                Chưa có tài khoản TikTok
-              </h3>
-              <p className="mt-1 max-w-md text-sm text-[#71819A] dark:text-slate-400">
-                Kết nối bằng OAuth hoặc nhập URL kênh TikTok công khai để bắt
-                đầu.
-              </p>
-            </div>
-          )}
-        </section>
+                </div>
+              </section>
+            )}
+
+            {showPublicConnect && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="tiktok-public-connect-title"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+                onClick={() => {
+                  if (!connectingPublic) setShowPublicConnect(false);
+                }}
+              >
+                <form
+                  onSubmit={connectPublicChannel}
+                  onClick={(event) => event.stopPropagation()}
+                  className={`${videoPanel} w-full max-w-lg`}
+                >
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <h2
+                      id="tiktok-public-connect-title"
+                      className={`text-base font-bold ${videoUi.textPrimary}`}
+                    >
+                      {t("publicConnectModalTitle")}
+                    </h2>
+                    <button
+                      type="button"
+                      disabled={connectingPublic}
+                      onClick={() => setShowPublicConnect(false)}
+                      aria-label={t("cancel")}
+                      className={`rounded-lg p-1 ${videoUi.textMuted} hover:bg-slate-100 dark:hover:bg-white/[0.06]`}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <label className={`block text-sm font-semibold ${videoUi.textSecondary}`}>
+                    {t("publicUrlLabel")}
+                    <input
+                      type="text"
+                      required
+                      autoFocus
+                      value={publicChannelUrl}
+                      onChange={(event) =>
+                        setPublicChannelUrl(event.target.value)
+                      }
+                      placeholder={t("publicUrlPlaceholder")}
+                      className={`mt-2 h-11 w-full px-4 font-normal ${videoUi.input}`}
+                    />
+                  </label>
+                  <p className={`mt-3 text-xs leading-5 ${videoUi.textMuted}`}>
+                    {t("publicCrawlHint", {
+                      source: publicCrawl.source,
+                      maxVideos: publicCrawl.maxVideos,
+                    })}
+                  </p>
+                  <div className="mt-5 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={connectingPublic}
+                      onClick={() => setShowPublicConnect(false)}
+                      className={`${videoUi.secondaryButton} h-10`}
+                    >
+                      {t("cancel")}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={connectingPublic || !publicChannelUrl.trim()}
+                      className={`${videoUi.primaryButton} h-10`}
+                    >
+                      {connectingPublic ? t("connecting") : t("connectChannel")}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {showTokenSettings && (
+              <section className={videoPanel}>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h2 className={`text-base font-bold ${videoUi.textPrimary}`}>
+                      {t("tokenPanelTitle")}
+                    </h2>
+                    <p className={`mt-1 text-xs leading-5 ${videoUi.textMuted}`}>
+                      {t("tokenPanelSubtitle")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void loadTokenStatus()}
+                    disabled={loadingTokenStatus}
+                    className={`${videoUi.secondaryButton} h-9`}
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${loadingTokenStatus ? "animate-spin" : ""}`}
+                    />{" "}
+                    {t("tokenRefreshStatus")}
+                  </button>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <div className={`rounded-xl p-3 ${videoUi.inset}`}>
+                    <p className={`text-[11px] ${videoUi.textMuted}`}>
+                      {t("tokenWorkerLabel")}
+                    </p>
+                    <p className={`mt-1 text-sm font-semibold ${videoUi.textPrimary}`}>
+                      {tokenStatus?.workerConfigured
+                        ? t("tokenWorkerConfigured")
+                        : t("tokenWorkerUnconfigured")}
+                    </p>
+                  </div>
+                  <div className={`rounded-xl p-3 ${videoUi.inset}`}>
+                    <p className={`text-[11px] ${videoUi.textMuted}`}>
+                      {t("tokenManualLabel")}
+                    </p>
+                    <p className={`mt-1 text-sm font-semibold ${videoUi.textPrimary}`}>
+                      {tokenStatus?.manual.configured
+                        ? `${tokenStatus.manual.usable ? t("tokenManualReady") : t("tokenManualNeedsReplace")} · ••••••${tokenStatus.manual.suffix}`
+                        : t("tokenManualNotSaved")}
+                    </p>
+                  </div>
+                  <div className={`rounded-xl p-3 ${videoUi.inset}`}>
+                    <p className={`text-[11px] ${videoUi.textMuted}`}>
+                      {t("tokenPriorityLabel")}
+                    </p>
+                    <p className={`mt-1 text-sm font-semibold ${videoUi.textPrimary}`}>
+                      {tokenStatus?.activeSource === "session-worker"
+                        ? t("tokenWorkerLabel")
+                        : tokenStatus?.activeSource === "manual"
+                          ? t("tokenSourceManual")
+                          : tokenStatus?.activeSource === "environment"
+                            ? t("tokenSourceEnv")
+                            : t("tokenSourceNone")}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+                  <form
+                    onSubmit={saveManualToken}
+                    className={`rounded-xl border p-4 ${videoUi.divider}`}
+                  >
+                    <label className={`text-sm font-semibold ${videoUi.textSecondary}`}>
+                      {t("tokenManualInputLabel")}
+                      <div className="mt-2 flex gap-2">
+                        <input
+                          type={showManualToken ? "text" : "password"}
+                          autoComplete="off"
+                          spellCheck={false}
+                          minLength={16}
+                          maxLength={4096}
+                          required
+                          value={manualToken}
+                          onChange={(event) =>
+                            setManualToken(event.target.value)
+                          }
+                          placeholder={t("tokenManualInputPlaceholder")}
+                          className={`h-11 min-w-0 flex-1 px-3 font-mono text-sm ${videoUi.input}`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowManualToken((current) => !current)
+                          }
+                          className={`${videoUi.secondaryButton} h-11`}
+                        >
+                          {showManualToken ? t("tokenHide") : t("tokenShow")}
+                        </button>
+                      </div>
+                    </label>
+                    <p className="mt-2 text-[11px] leading-4 text-amber-700 dark:text-amber-300">
+                      {t("tokenSensitiveWarning")}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        disabled={
+                          savingManualToken || manualToken.trim().length < 16
+                        }
+                        className={`${videoUi.primaryButton} h-10`}
+                      >
+                        {savingManualToken
+                          ? t("tokenSaving")
+                          : t("tokenSaveButton")}
+                      </button>
+                      {tokenStatus?.manual.configured && (
+                        <button
+                          type="button"
+                          onClick={() => setRemoveManualTokenOpen(true)}
+                          disabled={savingManualToken}
+                          className={`${videoUi.dangerButton} h-10`}
+                        >
+                          {t("tokenDeleteButton")}
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs leading-5 text-[#465A78] dark:border-blue-900/50 dark:bg-blue-950/20 dark:text-slate-300">
+                    <h3 className="text-sm font-bold text-[#174EA6] dark:text-blue-300">
+                      {t("tokenGuideTitle")}
+                    </h3>
+                    <ol className="mt-2 list-decimal space-y-1.5 pl-4">
+                      <li>{t("tokenGuideStep1")}</li>
+                      <li>{t("tokenGuideStep2")}</li>
+                      <li>{t("tokenGuideStep3")}</li>
+                      <li>{t("tokenGuideStep4")}</li>
+                    </ol>
+                    <p className="mt-3 rounded-lg bg-white/80 p-2.5 dark:bg-slate-950/50">
+                      {t("tokenGuideNote")}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {!configured && (
+              <div
+                role="alert"
+                className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200"
+              >
+                <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                <span>
+                  {t("notConfiguredWarningPrefix")}{" "}
+                  <code>martech100_be/.env</code>
+                  {t("notConfiguredWarningSuffix")}
+                </span>
+              </div>
+            )}
+
+            {notice && (
+              <div
+                role="status"
+                className="flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-200"
+              >
+                <CheckIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                <span>{notice}</span>
+              </div>
+            )}
+
+            {error && (
+              <div
+                role="alert"
+                className="flex gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-200"
+              >
+                <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {loading ? (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {[0, 1, 2].map((item) => (
+                  <div
+                    key={item}
+                    className="h-52 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/[0.06]"
+                  />
+                ))}
+              </div>
+            ) : visibleAccounts.length > 0 ? (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {visibleAccounts.map((account) => {
+                  const isPublic = account.connectionType === "PUBLIC_CRAWL";
+                  const canViewVideos =
+                    isPublic || account.scopes.includes("video.list");
+                  const isCardSyncing = syncingOpenId === account.openId;
+                  const externalUrl =
+                    account.publicChannelUrl ||
+                    (account.publicUsername
+                      ? `https://www.tiktok.com/@${account.publicUsername}`
+                      : null);
+
+                  return (
+                    <VideoChannelCard
+                      key={account.openId}
+                      avatar={
+                        account.avatarUrl ? (
+                          <Image
+                            src={account.avatarUrl}
+                            alt={t("avatarAlt", { name: account.displayName })}
+                            width={48}
+                            height={48}
+                            unoptimized
+                            className="h-12 w-12 rounded-full object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-950 text-white dark:bg-white dark:text-slate-950">
+                            <TikTokIcon className="h-6 w-6" />
+                          </span>
+                        )
+                      }
+                      name={account.displayName}
+                      handle={
+                        account.publicUsername
+                          ? `@${account.publicUsername}`
+                          : account.openId
+                      }
+                      connectionKind={isPublic ? "public" : "oauth"}
+                      connectionLabel={u(isPublic ? "public" : "oauth")}
+                      metrics={[
+                        {
+                          label: t("followerLabel"),
+                          value: account.followerCount?.toLocaleString() ?? "—",
+                        },
+                        {
+                          label: u("videoCount"),
+                          value: account.videoCount?.toLocaleString() ?? "—",
+                        },
+                        {
+                          label:
+                            !isPublic && account.accessExpiresAt
+                              ? t("accessTokenLabel")
+                              : u("syncStatus"),
+                          value:
+                            !isPublic && account.accessExpiresAt
+                              ? t("accessTokenExpires", {
+                                  date: formatDate(account.accessExpiresAt),
+                                })
+                              : formatSyncStatus(account.lastSyncStatus),
+                        },
+                      ]}
+                      lastSyncedAt={account.lastSyncedAt}
+                      syncError={account.lastSyncError}
+                      adminLabel={account.admin?.username ?? null}
+                      actions={
+                        <>
+                          {canViewVideos ? (
+                            <Link
+                              href={`/workspace/tiktok/videos?${new URLSearchParams({ channel: account.openId })}`}
+                              className={`h-8 px-2.5 ${videoUi.secondaryButton}`}
+                            >
+                              <Video className="h-3.5 w-3.5" />
+                              {u("viewVideos")}
+                            </Link>
+                          ) : (
+                            <button
+                              type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
+                              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-2.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300"
+                              title={t("grantContentPermissionTitle")}
+                            >
+                              <Video className="h-3.5 w-3.5" />
+                              {t("grantContentPermission")}
+                            </button>
+                          )}
+                          {!isPublic &&
+                            !account.scopes.includes("user.info.stats") && (
+                              <button
+                                type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
+                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-2.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300"
+                                title={t("grantStatsPermissionTitle")}
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                                {t("grantStatsPermission")}
+                              </button>
+                            )}
+                          <button
+                            type="button"
+                            disabled={syncing || syncingOpenId !== null}
+                            className={`h-8 px-2.5 ${videoUi.secondaryButton}`}
+                            onClick={() => void syncOne(account.openId)}
+                          >
+                            <RefreshCw
+                              className={`h-3.5 w-3.5 ${
+                                isCardSyncing ? "animate-spin" : ""
+                              }`}
+                            />
+                            {isCardSyncing ? u("syncing") : u("sync")}
+                          </button>
+                          {externalUrl && (
+                            <a
+                              href={externalUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={t("openChannel")}
+                              aria-label={t("openChannel")}
+                              className={`h-8 px-2 ${videoUi.secondaryButton}`}
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setDisconnectTarget(account)}
+                            title={
+                              isPublic
+                                ? u("removeData")
+                                : t("disconnectButton")
+                            }
+                            className={`h-8 px-2.5 ${videoUi.dangerButton}`}
+                          >
+                            {isPublic ? (
+                              <Trash2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <Unplug className="h-3.5 w-3.5" />
+                            )}
+                            {isPublic ? u("removeData") : t("disconnectButton")}
+                          </button>
+                        </>
+                      }
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                className={`${videoUi.card} flex flex-col items-center justify-center gap-3 px-6 py-14 text-center`}
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-white dark:bg-white dark:text-slate-950">
+                  <TikTokIcon className="h-6 w-6" />
+                </span>
+                <div className="space-y-1">
+                  <h3 className={`text-sm font-semibold ${videoUi.textPrimary}`}>
+                    {t("emptyTitle")}
+                  </h3>
+                  <p className={`max-w-md text-xs ${videoUi.textMuted}`}>
+                    {t("emptyDescription")}
+                  </p>
+                </div>
+                {accounts.length === 0 && (
+                  <div className="flex flex-wrap justify-center gap-2 pt-1">
+                    <button
+                      type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
+                      className={`h-9 ${videoUi.primaryButton} ${
+                        !configured ? "pointer-events-none opacity-50" : ""
+                      }`}
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      {t("oauthConnectButton")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!publicCrawl.enabled}
+                      onClick={() => setShowPublicConnect(true)}
+                      className={`h-9 ${videoUi.secondaryButton}`}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      {u("public")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <ConfirmDialog
           open={disconnectTarget !== null}
-          title="Ngắt kết nối TikTok?"
+          title={t("disconnectDialogTitle")}
           description={
             disconnectTarget?.connectionType === "PUBLIC_CRAWL"
-              ? `Kênh ${disconnectTarget.displayName} và toàn bộ video, bình luận, thống kê đã crawl sẽ bị xóa khỏi hệ thống.`
-              : `Tài khoản ${disconnectTarget?.displayName ?? "TikTok"} sẽ bị thu hồi quyền và toàn bộ video, bình luận, thống kê đã đồng bộ của tài khoản này sẽ bị xóa khỏi hệ thống.`
+              ? t("disconnectDialogDescriptionPublic", {
+                  name: disconnectTarget.displayName,
+                })
+              : t("disconnectDialogDescriptionOauth", {
+                  name:
+                    disconnectTarget?.displayName ?? t("defaultDisconnectName"),
+                })
           }
-          confirmLabel="Ngắt kết nối"
+          confirmLabel={
+            disconnectTarget?.connectionType === "PUBLIC_CRAWL"
+              ? u("removeData")
+              : t("disconnectButton")
+          }
           destructive
           busy={disconnecting}
           onConfirm={() => void disconnectAccount()}
@@ -831,15 +1159,15 @@ export function TikTokAccountsDashboard({
         />
         <ConfirmDialog
           open={removeManualTokenOpen}
-          title="Xóa msToken dự phòng?"
-          description="Worker tự động và token trong biến môi trường vẫn được giữ nguyên. Khi worker không hoạt động, hệ thống sẽ không còn dùng token thủ công này để dự phòng."
-          confirmLabel="Xóa token"
+          title={t("removeTokenDialogTitle")}
+          description={t("removeTokenDialogDescription")}
+          confirmLabel={t("removeTokenDialogConfirm")}
           destructive
           busy={savingManualToken}
           onConfirm={() => void removeManualToken()}
           onCancel={() => setRemoveManualTokenOpen(false)}
         />
-      </main>
-    </DashboardShell>
+      </div>
+    </>
   );
 }

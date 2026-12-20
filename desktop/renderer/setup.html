@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Martech100 Desktop — Kết nối hệ thống</title>
+  <link rel="stylesheet" href="setup.css">
+  <script src="setup.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="card" aria-labelledby="page-title">
+      <header class="brand">
+        <img src="icon.png" alt="Logo Martech100" width="52" height="52" class="brand-logo">
+        <div>
+          <p class="eyebrow">MARTECH 100 CONTROL CENTER</p>
+          <h1 id="page-title">Kết nối hệ thống Martech100</h1>
+        </div>
+      </header>
+
+      <div id="offline-banner" class="banner banner-error" hidden>
+        <strong>Không kết nối được tới máy chủ Martech Web</strong>
+        <p id="offline-reason"></p>
+      </div>
+
+      <p id="intro-copy" class="intro">
+        Nhập địa chỉ Martech Web của công ty (ví dụ <code>https://martech.congty.vn</code> hoặc <code>http://localhost:3030</code>) để dùng toàn bộ tính năng giống hệt bản web.
+      </p>
+
+      <form id="url-form" class="form" novalidate>
+        <label for="app-url-input" class="label">Địa chỉ Martech100 Web</label>
+        <input
+          id="app-url-input"
+          name="appUrl"
+          type="url"
+          placeholder="https://martech.congty.vn"
+          autocomplete="url"
+          spellcheck="false"
+          required
+        >
+
+        <div class="presets">
+          <span class="preset-label">Gợi ý nhanh:</span>
+          <button type="button" class="chip" data-preset="http://localhost:3030">http://localhost:3030 (Local)</button>
+        </div>
+
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+
+        <div class="actions">
+          <button type="button" id="retry-btn" class="btn btn-secondary" hidden>Thử kết nối lại</button>
+          <button type="submit" id="save-btn" class="btn btn-primary">Kết nối &amp; Mở Martech100</button>
+          <button type="button" id="reset-btn" class="btn btn-ghost" hidden>Dùng mặc định</button>
+        </div>
+      </form>
+
+      <footer class="footer">
+        Mẹo: Bạn có thể bấm <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> (macOS: <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>) hoặc mở menu khay hệ thống bất cứ lúc nào để đổi địa chỉ máy chủ.
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

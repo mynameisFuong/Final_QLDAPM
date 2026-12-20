@@ -24,8 +24,10 @@ import { PlatformIcon } from "./platform-icon";
 import { PlatformTransition, type HubDestination } from "./platform-transition";
 import type { OrbitDomState } from "./platform-orbit";
 import { RecentActivity } from "./recent-activity";
+import { SceneErrorBoundary } from "./scene-error-boundary";
 import { SystemOverview } from "./system-overview";
 import { useMediaQuery } from "../hooks/use-media-query";
+import { useWebglSupport } from "../hooks/use-webgl-support";
 import {
   allChannels,
   type PlatformConfig,
@@ -79,6 +81,7 @@ function AllChannelsCard({ onActivate, light }: { onActivate: () => void; light:
 }
 
 const workspacePlatformNames: Record<WorkspacePlatform, string> = {
+  omnichannel: "All Channels",
   facebook: "Facebook",
   tiktok: "TikTok",
   youtube: "YouTube",
@@ -160,19 +163,22 @@ export function PlatformHub({
   platforms,
   systemOverview,
   recentActivity,
-  isLoading = false,
+  loadingPlatforms = {},
 }: {
   platforms: PlatformConfig[];
   systemOverview: SystemOverviewItem[];
   recentActivity: RecentActivityItem[];
-  isLoading?: boolean;
+  loadingPlatforms?: Partial<Record<PlatformConfig["id"], boolean>>;
 }) {
   const t = useTranslations("platforms.hub");
   const { theme } = useTheme();
   const light = theme === "light";
   const router = useRouter();
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const useThreeDimensionalHub = useMediaQuery("(min-width: 768px)");
+  const wideEnoughForHub = useMediaQuery("(min-width: 768px)");
+  const webglSupported = useWebglSupport();
+  const [sceneCrashed, setSceneCrashed] = useState(false);
+  const useThreeDimensionalHub = wideEnoughForHub && webglSupported && !sceneCrashed;
   const [destination, setDestination] = useState<HubDestination | null>(null);
   const [hoveredPlatformId, setHoveredPlatformId] = useState<string | null>(null);
   const orbitDomState = useRef<OrbitDomState>({
@@ -348,14 +354,16 @@ export function PlatformHub({
             <section className="relative mx-auto h-[min(820px,calc(100vh-105px))] min-h-[650px] w-full max-w-[1280px]" aria-label={t("sceneAriaLabel")}>
               <div aria-hidden="true" className="hub-scene-shadow pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_75%,rgba(82,85,91,.15),transparent_30%)] dark:hidden" />
               <div className="absolute inset-0">
-                <LazyPlatformScene
-                  key={light ? "platform-scene-day" : "platform-scene-night"}
-                  light={light}
-                  reducedMotion={prefersReducedMotion}
-                  selectedId={destination?.id ?? null}
-                  hoveredId={hoveredPlatformId}
-                  orbitDomState={orbitDomState}
-                />
+                <SceneErrorBoundary fallback={null} onError={() => setSceneCrashed(true)}>
+                  <LazyPlatformScene
+                    key={light ? "platform-scene-day" : "platform-scene-night"}
+                    light={light}
+                    reducedMotion={prefersReducedMotion}
+                    selectedId={destination?.id ?? null}
+                    hoveredId={hoveredPlatformId}
+                    orbitDomState={orbitDomState}
+                  />
+                </SceneErrorBoundary>
               </div>
               <div className="pointer-events-none absolute inset-0 z-20 overflow-visible [perspective:1200px]">
                 {platforms.map((platform, index) => (
@@ -368,7 +376,7 @@ export function PlatformHub({
                   >
                     <PlatformCard
                       platform={platform}
-                      loading={isLoading}
+                      loading={loadingPlatforms[platform.id]}
                       hovered={
                         hoveredPlatformId === platform.id ||
                         destination?.id === platform.id
@@ -417,7 +425,7 @@ export function PlatformHub({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.045 }}
                   >
-                    <PlatformCard compact platform={platform} loading={isLoading} onActivate={selectPlatform} />
+                    <PlatformCard compact platform={platform} loading={loadingPlatforms[platform.id]} onActivate={selectPlatform} />
                   </motion.div>
                 ))}
               </div>

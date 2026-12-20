@@ -102,14 +102,10 @@ export function useZaloGroupCreation(
   const ts = useTranslations("workspaceZalo.contactToolsState");
   const { user } = useAuth();
   const storageKey = `martech:zalo:group-create:${user?.id ?? ""}`;
-  const [accountId, setAccountId] = useState(
-    () =>
-      accounts.find((a) => a.accountId === preferredAccountId && a.connected)
-        ?.accountId ??
-      accounts.find((a) => a.connected)?.accountId ??
-      accounts[0]?.accountId ??
-      "",
-  );
+  const [selectedAccountId, setAccountId] = useState("");
+  const accountId = selectedAccountId ||
+    accounts.find((item) => item.accountId === preferredAccountId && item.connected)?.accountId ||
+    accounts.find((item) => item.connected)?.accountId || accounts[0]?.accountId || "";
   const [groupName, setGroupName] = useState("");
   const [memberQuery, setMemberQuery] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<GroupCandidate[]>([]);
@@ -185,6 +181,7 @@ export function useZaloGroupCreation(
         });
       }
       attemptsRef.current = restored;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate saved attempts after browser storage becomes available
       setAttempts(restored);
       setAttempt(restored[0] ?? null);
       const draft: unknown = JSON.parse(sessionStorage.getItem(storageKey + ":draft") ?? "null");
@@ -214,16 +211,11 @@ export function useZaloGroupCreation(
   }, [storageKey, user?.id]);
 
   useEffect(() => {
-    if (!ready || accountId || !accounts.length) return;
-    setAccountId(accounts.find((item) => item.accountId === preferredAccountId && item.connected)?.accountId ??
-      accounts.find((item) => item.connected)?.accountId ?? accounts[0].accountId);
-  }, [ready, accountId, accounts, preferredAccountId]);
-
-  useEffect(() => {
     if (!ready) return;
     try {
       sessionStorage.setItem(storageKey + ":draft", JSON.stringify({ accountId, name: groupName, members: selectedMembers }));
     } catch {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- report a browser storage failure to the user
       setError("Không lưu được bản nháp. Giữ form mở để tránh mất lựa chọn.");
     }
   }, [ready, storageKey, accountId, groupName, selectedMembers]);
@@ -299,16 +291,16 @@ export function useZaloGroupCreation(
   useEffect(() => {
     const controller = new AbortController();
     const q = memberQuery.trim();
+    const timer = window.setTimeout(() => {
     setSearchError(null);
     if (!accountId) {
       setCandidates([]);
       setHasMore(false);
       setLoading(false);
-      return () => controller.abort();
+      return;
     }
     setLoading(true);
     if (page === 1) { setCandidates([]); setHasMore(false); }
-    const timer = window.setTimeout(() => {
       const params = new URLSearchParams({
         accountId,
         page: String(page),

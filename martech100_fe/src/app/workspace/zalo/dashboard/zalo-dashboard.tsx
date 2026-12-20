@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useUrlFilterState, textFilterCodec, listFilterCodec, choiceFilterCodec, jsonFilterCodec } from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { AlertTriangle, Crown, FileSpreadsheet, Megaphone, Send, Users } from "lucide-react";
@@ -252,35 +253,40 @@ function MetricCard({
   );
 }
 
+const ZALO_THREAD_TYPE_CODEC = choiceFilterCodec<"all" | "USER" | "GROUP">(["all", "USER", "GROUP"]);
+const ZALO_DATE_CODEC = choiceFilterCodec<ZaloDateRangePresetId>(["7d", "lastWeek", "28d", "thisMonth", "lastMonth", "thisQuarter", "lastQuarter", "custom"]);
+const ZALO_RANGE_CODEC = jsonFilterCodec<ZaloCustomDateRange>();
+const ZALO_CHART_CODEC = choiceFilterCodec<ZaloChartGranularity>(["day", "week", "month"]);
+
 export function ZaloDashboard() {
   const t = useTranslations("workspaceZaloDashboard.dashboard");
   const { activeOrg: org, loading: orgLoading } = useOrganization();
 
-  const [tagId, setTagId] = useState<string>("all");
+  const [tagId, setTagId] = useUrlFilterState("tag", "all", textFilterCodec);
   const [data, setData] = useState<ZaloDashboardData | null>(null);
   const [loadResult, setLoadResult] = useState<{ key: readonly unknown[]; error: string | null } | null>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlFilterState("q", "", textFilterCodec);
 
   // Nick / người phụ trách: client-side filters applied on top of whatever
   // the tag filter already fetched — empty means no filter. Both scope every
   // nick-based section below (table, sender chart, per-nick chart).
-  const [accountFilterIds, setAccountFilterIds] = useState<string[]>([]);
-  const [ownerFilterIds, setOwnerFilterIds] = useState<string[]>([]);
+  const [accountFilterIds, setAccountFilterIds] = useUrlFilterState("account", [], listFilterCodec);
+  const [ownerFilterIds, setOwnerFilterIds] = useUrlFilterState("owner", [], listFilterCodec);
   // Trạng thái kết nối: same scope as the nick/owner filters above.
-  const [statusFilterIds, setStatusFilterIds] = useState<string[]>([]);
+  const [statusFilterIds, setStatusFilterIds] = useUrlFilterState("status", [], listFilterCodec);
   // Loại hội thoại: only scopes the "Hội thoại nhắn tin nhiều nhất" list
   // below, since message counts aren't split by type anywhere else in this
   // API response — see topContacts, the only field with a real per-type count.
-  const [threadTypeFilter, setThreadTypeFilter] = useState<"all" | "USER" | "GROUP">("all");
+  const [threadTypeFilter, setThreadTypeFilter] = useUrlFilterState("thread", "all", ZALO_THREAD_TYPE_CODEC);
 
   // Khoảng ngày: scopes every message-count metric server-side (the backend
   // already supported dateFrom/dateTo, just unused by the FE until now),
   // plus the daily timeline chart fetched separately below.
-  const [datePreset, setDatePreset] = useState<ZaloDateRangePresetId>("28d");
-  const [customDateRange, setCustomDateRange] = useState<ZaloCustomDateRange>({
+  const [datePreset, setDatePreset] = useUrlFilterState("date", "28d", ZALO_DATE_CODEC);
+  const [customDateRange, setCustomDateRange] = useUrlFilterState<ZaloCustomDateRange>("range", {
     from: "",
     to: "",
-  });
+  }, ZALO_RANGE_CODEC);
   const dateRange = useMemo(
     () => resolveZaloDateRange(datePreset, customDateRange),
     [datePreset, customDateRange],
@@ -298,7 +304,7 @@ export function ZaloDashboard() {
   const dailyError = dailyLoading ? null : dailyLoadResult?.error;
   // Re-buckets the already-fetched daily series client-side — no extra
   // request needed to switch how the line chart groups its points.
-  const [chartGranularity, setChartGranularity] = useState<ZaloChartGranularity>("day");
+  const [chartGranularity, setChartGranularity] = useUrlFilterState("chart", "day", ZALO_CHART_CODEC);
   const chartData = useMemo(
     () => aggregateZaloChartPoints(daily, chartGranularity),
     [daily, chartGranularity],

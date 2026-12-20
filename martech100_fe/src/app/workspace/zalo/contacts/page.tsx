@@ -3,6 +3,7 @@
 import { assertConfirmedZaloSend } from "../zalo-inbox-state";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useUrlFilterState, textFilterCodec, positiveNumberFilterCodec } from "@/lib/use-url-filter-state";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -374,8 +375,8 @@ function ContactsDirectory({ query, onQueryChange }: { query: string; onQueryCha
   const [accounts, setAccounts] = useState<ZaloDirectoryAccount[]>([]);
   /** Per-account completion time of the last *contacts* sync (distinct from `account.lastSyncedAt`, which tracks inbox message sync). */
   const [friendSyncedAt, setFriendSyncedAt] = useState<Record<string, string | null>>({});
-  const [accountId, setAccountId] = useState("all");
-  const [page, setPage] = useState(1);
+  const [accountId, setAccountId] = useUrlFilterState("account", "all", textFilterCodec);
+  const [page, setPage] = useUrlFilterState("page", 1, positiveNumberFilterCodec);
   const [directory, setDirectory] = useState(emptyDirectory);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

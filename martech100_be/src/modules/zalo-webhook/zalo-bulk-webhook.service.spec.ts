@@ -186,4 +186,36 @@ describe('ZaloBulkWebhookService', () => {
 
     expect(webhooks.completed.emit).not.toHaveBeenCalled();
   });
+
+  it('preserves the sending lane accountId in multi-nick webhook payloads', async () => {
+    const { service, store, webhooks, drain } = setup();
+    await service.onApplicationBootstrap();
+
+    store.push(
+      row(1n, 'MESSAGE_SENT', {
+        laneId: 'lane-b',
+        accountId: 'account-b',
+        messageId: 'm1',
+        providerMessageId: 'p1',
+      }),
+    );
+    await drain();
+
+    expect(webhooks.messageSent.emit).toHaveBeenCalledWith(
+      'user-a',
+      expect.objectContaining({
+        laneId: 'lane-b',
+        accountId: 'account-b',
+      }),
+    );
+    service.onModuleDestroy();
+  });
+
+  it('starts cleanly with cursor 0n if event table query fails on bootstrap', async () => {
+    const { service, prisma } = setup();
+    prisma.zaloBulkEvent.findFirst.mockRejectedValueOnce(new Error('no table'));
+
+    await expect(service.onApplicationBootstrap()).resolves.toBeUndefined();
+    service.onModuleDestroy();
+  });
 });

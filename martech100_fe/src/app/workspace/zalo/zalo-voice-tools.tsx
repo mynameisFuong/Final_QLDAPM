@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { toolError, useToolAction } from "./zalo-tools-api";
 import { ToolFeedback, ToolField, toolButton } from "./zalo-tools-ui";
@@ -11,6 +13,7 @@ export function ZaloVoiceTools({
   conversationId: string;
   onSent: () => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const action = useToolAction(conversationId);
   const [file, setFile] = useState<File | null>(null);
   const [durationMs, setDurationMs] = useState<number | undefined>();
@@ -66,7 +69,7 @@ export function ZaloVoiceTools({
         );
       };
       current.onerror = () => {
-        setError("Không ghi âm được. Hãy chọn tệp AAC/M4A.");
+        setError(tz("couldNotRecordAudioChooseAnAacM4a"));
         if (current.state !== "inactive") current.stop();
       };
       recorder.current = current;
@@ -107,7 +110,7 @@ export function ZaloVoiceTools({
         }
       }}
     >
-      <p className="text-sm">Gửi ghi âm AAC/M4A, tối đa 10 MB và 5 phút.</p>
+      <p className="text-sm">{tz("sendAnAacM4aRecordingUpTo10")}</p>
       <ToolFeedback error={error} action={action} />
       {recorderSupported ? (
         <button
@@ -117,18 +120,15 @@ export function ZaloVoiceTools({
           onClick={() => (recording ? recorder.current?.stop() : void start())}
         >
           {requesting
-            ? "Đang mở micro…"
+            ? tz("openingMicrophone")
             : recording
-              ? "Dừng ghi âm"
-              : "Bắt đầu ghi âm"}
+              ? tz("stopRecording")
+              : tz("startRecording")}
         </button>
       ) : (
-        <p className="text-sm">
-          Trình duyệt này chưa ghi được định dạng AAC/M4A. Bạn có thể chọn tệp
-          ghi âm bên dưới.
-        </p>
+        <p className="text-sm">{tz("thisBrowserCannotRecordAacM4aChooseAn")}</p>
       )}
-      <ToolField label="Tệp ghi âm AAC/M4A">
+      <ToolField label={tz("aacM4aRecording")}>
         <input
           type="file"
           accept="audio/aac,audio/mp4,audio/x-m4a,.aac,.m4a"
@@ -143,7 +143,7 @@ export function ZaloVoiceTools({
                 selected.size > 10 * 1024 * 1024 ||
                 !selected.size)
             ) {
-              setError("Chọn tệp AAC/M4A không rỗng, tối đa 10 MB.");
+              setError(tz("chooseANonemptyAacM4aFileUpTo"));
               setFile(null);
               return;
             }
@@ -168,7 +168,7 @@ export function ZaloVoiceTools({
             if (Number.isFinite(value)) {
               setDurationMs(Math.round(value * 1000));
               if (value < 0.5 || value > 300)
-                setError("Ghi âm phải dài từ 0,5 giây đến 5 phút.");
+                setError(tz("recordingsMustLastBetween05SecondsAnd"));
             }
           }}
         />
@@ -185,9 +185,7 @@ export function ZaloVoiceTools({
             (durationMs < 500 || durationMs > 300_000),
           )
         }
-      >
-        Gửi tin nhắn thoại
-      </button>
+      >{tz("sendVoiceMessage")}</button>
     </form>
   );
 }
@@ -199,6 +197,7 @@ function VoicePreview({
   file: File;
   onLoadedMetadata: (event: SyntheticEvent<HTMLAudioElement>) => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const audio = useRef<HTMLAudioElement>(null);
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -209,7 +208,7 @@ function VoicePreview({
     <audio
       ref={audio}
       controls
-      aria-label="Nghe lại ghi âm"
+      aria-label={tz("playRecording")}
       preload="metadata"
       onLoadedMetadata={onLoadedMetadata}
     />

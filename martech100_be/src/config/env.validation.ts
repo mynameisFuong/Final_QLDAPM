@@ -46,7 +46,11 @@ class EnvironmentVariables {
 
   @IsString()
   @IsNotEmpty()
-  JWT_EXPIRES_IN: string = '1d';
+  JWT_EXPIRES_IN: string = '1h';
+
+  @IsInt()
+  @Min(1)
+  REFRESH_TOKEN_EXPIRES_IN_DAYS: number = 7;
 
   @IsString()
   @IsNotEmpty()
@@ -431,6 +435,36 @@ class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   OPENAI_MODEL?: string;
+
+  @IsOptional()
+  @IsString()
+  SMTP_HOST?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  SMTP_PORT: number = 587;
+
+  @IsOptional()
+  @IsBooleanString()
+  SMTP_SECURE?: string;
+
+  @IsOptional()
+  @IsString()
+  SMTP_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  SMTP_PASS?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_FROM?: string;
+
+  @IsOptional()
+  @IsString()
+  OTP_SECRET?: string;
 }
 
 export function validate(config: Record<string, unknown>) {

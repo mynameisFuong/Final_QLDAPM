@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useState } from "react";
 import { ZaloContextPanel } from "./zalo-context-panel";
 import {
@@ -34,24 +36,29 @@ type Tab = ZaloToolTab | "home";
 export default function ZaloConversationTools({
   conversationId,
   accountId,
+  groupName,
   isGroup,
   connected,
   onClose,
   onChanged,
+  onLeftGroup,
   onOpen,
   onSearch,
   initialTab = "home",
 }: {
   conversationId: string;
   accountId: string;
+  groupName?: string;
   isGroup: boolean;
   connected: boolean;
   onClose: () => void;
   onChanged: () => void;
+  onLeftGroup?: (conversationId: string, groupName: string) => void;
   onOpen: (conversationId: string, messageId?: string | null) => void;
   onSearch: () => void;
   initialTab?: Tab;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const [tab, setTab] = useState<Tab>(initialTab);
   const capabilities = useToolResource<Capabilities>(
     "inbox/zalo/capabilities",
@@ -71,20 +78,20 @@ export default function ZaloConversationTools({
     collaborationAvailable && isGroup ? `groups/${conversationId}` : null,
   );
   const tabs: { id: Tab; label: string; enabled: boolean }[] = [
-    { id: "search", label: "Tìm kiếm", enabled: true },
+    { id: "search", label: tz("search"), enabled: true },
     {
       id: "preferences",
-      label: "Cài đặt riêng",
+      label: tz("personalPreferences"),
       enabled: Boolean(cap?.phaseC1?.preferences?.supported),
     },
     {
       id: "voice",
-      label: "Tin nhắn thoại",
+      label: tz("voiceMessages"),
       enabled: connected && Boolean(cap?.features?.voice?.supported),
     },
     {
       id: "group",
-      label: "Quản trị nhóm",
+      label: tz("groupAdministration"),
       enabled:
         connected &&
         isGroup &&
@@ -92,12 +99,12 @@ export default function ZaloConversationTools({
     },
     {
       id: "polls",
-      label: "Bình chọn",
+      label: tz("polls"),
       enabled: connected && isGroup && Boolean(cap?.phaseC2?.polls?.supported),
     },
     {
       id: "reminders",
-      label: "Nhắc hẹn",
+      label: tz("reminders"),
       enabled: connected && Boolean(cap?.phaseC2?.reminders?.supported),
     },
   ];
@@ -112,8 +119,8 @@ export default function ZaloConversationTools({
   };
   const title =
     tab === "home"
-      ? "Quản lý hội thoại"
-      : (tabs.find((item) => item.id === tab)?.label ?? "Hội thoại");
+      ? tz("manageConversation")
+      : (tabs.find((item) => item.id === tab)?.label ?? tz("conversations"));
   return (
     <ZaloContextPanel
       title={title}
@@ -126,18 +133,15 @@ export default function ZaloConversationTools({
           error={capabilities.error}
         />
         {!connected && (
-          <p className="text-sm text-amber-200">
-            Tài khoản đang ngoại tuyến. Bạn vẫn có thể tìm dữ liệu đã đồng bộ và
-            chỉnh cài đặt riêng.
-          </p>
+          <p className="text-sm text-amber-200">{tz("theAccountIsOfflineYouCanStillSearch")}</p>
         )}
         {tab === "home" && (
-          <nav className={styles.menu} aria-label="Chức năng hội thoại">
+          <nav className={styles.menu} aria-label={tz("conversationFeatures")}>
             <button type="button" onClick={onSearch}>
               <Search size={20} />
               <span className="flex-1">
-                <strong>Tìm tin nhắn</strong>
-                <small>Theo người gửi và ngày gửi</small>
+                <strong>{tz("findMessages")}</strong>
+                <small>{tz("bySenderAndDate")}</small>
               </span>
               <ChevronRight size={16} />
             </button>
@@ -153,15 +157,15 @@ export default function ZaloConversationTools({
                   <span className="flex-1">
                     <strong>
                       {item.id === "search"
-                        ? "Tìm kiếm toàn bộ Zalo"
+                        ? tz("searchAcrossZalo")
                         : item.label}
                     </strong>
                     <small>
                       {item.enabled
                         ? item.id === "search"
-                          ? "Danh bạ, nhóm, nội dung đã đồng bộ"
-                          : "Dữ liệu từ tài khoản Zalo của bạn"
-                        : "Chưa khả dụng trong hội thoại này"}
+                          ? tz("syncedContactsGroupsAndContent")
+                          : tz("dataFromYourZaloAccount")
+                        : tz("unavailableInThisConversation")}
                     </small>
                   </span>
                   <ChevronRight size={16} />
@@ -174,14 +178,14 @@ export default function ZaloConversationTools({
           {tab !== "home" && !available && (
             <p role="status" className="text-sm text-slate-400">
               {capabilities.loading
-                ? "Đang kiểm tra khả năng hỗ trợ…"
+                ? tz("checkingAvailability")
                 : capabilities.error
-                  ? "Chưa kiểm tra được API. Vui lòng mở lại công cụ sau."
+                  ? tz("couldNotCheckAvailabilityReopenTheToolLater")
                   : !connected
-                    ? "Tài khoản đang ngoại tuyến. Kết nối lại để sử dụng chức năng này."
+                    ? tz("reconnectTheAccountToUseThisFeature")
                     : (tab === "group" || tab === "polls") && !isGroup
-                      ? "Chức năng này chỉ hỗ trợ hội thoại nhóm."
-                      : "Chưa hỗ trợ: backend chưa công bố API khả dụng cho chức năng này."}
+                      ? tz("thisFeatureIsAvailableInGroupChatsOnly")
+                      : tz("theServerDoesNotYetSupportThisFeature")}
             </p>
           )}
           {tab === "search" && (
@@ -205,7 +209,9 @@ export default function ZaloConversationTools({
           {tab === "group" && available && (
             <ZaloGroupTools
               conversationId={conversationId}
+              groupName={groupName}
               onChanged={onChanged}
+              onLeftGroup={onLeftGroup}
             />
           )}
           {(tab === "polls" || tab === "reminders") && (

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useState } from "react";
 import { useToolAction, useToolResource } from "./zalo-tools-api";
 import {
@@ -25,6 +27,7 @@ export function ZaloPreferenceTools({
   nativeSupported: boolean;
   onChanged: () => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const resource = useToolResource<Preferences>(
     `conversations/${conversationId}/preferences`,
   );
@@ -50,10 +53,7 @@ export function ZaloPreferenceTools({
         error={resource.error}
         action={action}
       />
-      <p className="text-sm">
-        Cài đặt riêng cho bạn trong MARTECH100. Chỉ đồng bộ tắt thông báo/ghim
-        lên Zalo khi bạn chọn bên dưới.
-      </p>
+      <p className="text-sm">{tz("personalPreferencesApplyInMartech100SelectTheOption")}</p>
       {nativeSupported && (
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
@@ -61,28 +61,26 @@ export function ZaloPreferenceTools({
             checked={native}
             disabled={action.pending}
             onChange={(event) => setNative(event.target.checked)}
-          />{" "}
-          Đồng bộ thay đổi tắt thông báo/ghim lên Zalo
-        </label>
+          />{" "}{tz("syncMuteAndPinChangesToZalo")}</label>
       )}
       {resource.data && (
         <fieldset className="grid gap-3" disabled={action.pending}>
-          <ToolField label="Thời gian tắt thông báo">
+          <ToolField label={tz("muteDuration")}>
             <select
               className={toolInput}
               value={duration}
               onChange={(event) => setDuration(Number(event.target.value))}
             >
-              <option value={3600}>1 giờ</option>
-              <option value={28800}>8 giờ</option>
-              <option value={86400}>1 ngày</option>
-              <option value={0}>Đến khi bật lại</option>
+              <option value={3600}>{tz("1Hour")}</option>
+              <option value={28800}>{tz("8Hours")}</option>
+              <option value={86400}>{tz("1Day")}</option>
+              <option value={0}>{tz("untilUnmuted")}</option>
             </select>
           </ToolField>
           <p className="text-sm">
             {resource.data.muted
-              ? `Đang tắt thông báo${resource.data.muteUntil ? ` đến ${new Date(resource.data.muteUntil).toLocaleString("vi-VN")}` : ""}`
-              : "Thông báo đang bật"}
+              ? resource.data.muteUntil ? tz("mutedUntil", { time: new Date(resource.data.muteUntil).toLocaleString() }) : tz("muted", { value1: "" })
+              : tz("notificationsOn")}
           </p>
           <button
             type="button"
@@ -97,7 +95,7 @@ export function ZaloPreferenceTools({
               })
             }
           >
-            {resource.data.muted ? "Bật lại thông báo" : "Tắt thông báo"}
+            {resource.data.muted ? tz("unmute") : tz("muteNotifications")}
           </button>
           <button
             type="button"
@@ -109,14 +107,14 @@ export function ZaloPreferenceTools({
               })
             }
           >
-            {resource.data.pinned ? "Bỏ ghim hội thoại" : "Ghim hội thoại"}
+            {resource.data.pinned ? tz("unpinConversation") : tz("pinConversation")}
           </button>
           <button
             type="button"
             className={toolButton}
             onClick={() => void change({ unread: !resource.data!.unread })}
           >
-            {resource.data.unread ? "Đánh dấu đã đọc" : "Đánh dấu chưa đọc"}
+            {resource.data.unread ? tz("markAsRead") : tz("markAsUnread")}
           </button>
         </fieldset>
       )}
@@ -125,9 +123,7 @@ export function ZaloPreferenceTools({
         className={toolButton}
         disabled={resource.loading || action.pending}
         onClick={resource.refresh}
-      >
-        Tải lại cài đặt
-      </button>
+      >{tz("reloadPreferences")}</button>
     </div>
   );
 }

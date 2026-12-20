@@ -32,6 +32,7 @@ export class ApiAuthError extends Error {
     readonly reason?: string,
     /** Raw upstream detail, e.g. Facebook's "Malformed access token". */
     readonly details?: string,
+    readonly retryAfter?: string,
   ) {
     super(message);
     this.name = "ApiAuthError";
@@ -151,6 +152,7 @@ export async function fetchFromApi<T>(
       json?.error,
       json?.reason,
       json?.details,
+      res.headers.get("retry-after") ?? undefined,
     );
   }
 
@@ -200,6 +202,6 @@ export function apiErrorResponse(error: unknown): Response | null {
       reason: error.reason,
       details: error.details,
     },
-    { status: error.status },
+    { status: error.status, headers: error.retryAfter ? { "Retry-After": error.retryAfter } : undefined },
   );
 }

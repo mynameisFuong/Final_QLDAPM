@@ -1,20 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "./theme";
-import { THEME_INIT_SCRIPT } from "./theme-init";
+import { PreHydrationPreferences } from "./components/pre-hydration-preferences";
 import { AuthProvider } from "@/context/AuthContext";
 import { AuthGate } from "./components/auth-gate";
 import { NotificationsProvider } from "@/context/NotificationsContext";
+import { NotificationTabSync } from "./components/notification-tab-sync";
 import { OrganizationProvider } from "@/context/OrganizationContext";
 import { FacebookTokenBanner } from "./components/facebook-token-banner";
 import { PageViewLogger } from "./components/page-view-logger";
 import { AccountThemeSync } from "./account-theme-sync";
 import { AccountLocaleSync } from "./account-locale-sync";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
-import { LOCALE_INIT_SCRIPT } from "@/i18n/locale-init";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -56,16 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             data-darkreader-* và --darkreader-inline-* vào DOM trước khi React
             hydrate, làm React báo hydration mismatch ở mọi SVG và inline style. */}
         <meta name="darkreader-lock" />
-        <Script
-          id="theme-init"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
-        />
-        <Script
-          id="locale-init"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{ __html: LOCALE_INIT_SCRIPT }}
-        />
+        <PreHydrationPreferences />
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
@@ -76,6 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <AccountThemeSync />
                   <AccountLocaleSync />
                   <NotificationsProvider>
+                    <NotificationTabSync />
                     {children}
                     <FacebookTokenBanner />
                     {/* useSearchParams() inside needs a Suspense boundary; scoped

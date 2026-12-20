@@ -544,8 +544,89 @@ export class ZaloInboxConversationService {
 
   async leaveGroup(userId: string, conversationId: string) {
     const owned = await this.getOwnedConversation(userId, conversationId);
+    if (owned.threadType !== 'GROUP') {
+      throw new BadRequestException(
+        I18nContext.current()?.t('zalo.canOnlyLeaveGroup') ??
+          'Chỉ có thể rời hội thoại nhóm.',
+      );
+    }
     await this.connector.leaveGroup(this.toContext(owned));
+    await this.prisma.zaloConversation.deleteMany({
+      where: { id: conversationId, account: { userId } },
+    });
     return { conversationId, left: true, mode: 'SYNCED_TO_ZALO' };
+  }
+
+  async deleteConversation(userId: string, conversationId: string) {
+    const owned = await this.prisma.zaloConversation.findFirst({
+      where: { id: conversationId, account: { userId } },
+      select: {
+        id: true,
+        threadId: true,
+        threadType: true,
+        account: {
+          select: {
+            id: true,
+            connectionId: true,
+            externalUserId: true,
+            status: true,
+          },
+        },
+      },
+    });
+    if (!owned) {
+      throw new NotFoundException('Không tìm thấy cuộc trò chuyện.');
+    }
+
+    let syncedToZalo = false;
+    if (
+      owned.account.connectionId &&
+      owned.account.status === 'CONNECTED' &&
+      this.connector.deleteChat
+    ) {
+      const latestMessage = await this.prisma.zaloMessage.findFirst({
+        where: { conversationId: owned.id },
+        orderBy: { sentAt: 'desc' },
+        select: {
+          zaloMessageId: true,
+          clientMessageId: true,
+          senderId: true,
+          isFromSelf: true,
+        },
+      });
+      if (latestMessage?.zaloMessageId) {
+        const ownerId = latestMessage.isFromSelf
+          ? (owned.account.externalUserId ?? '')
+          : (latestMessage.senderId ?? owned.threadId);
+        const cliMsgId =
+          latestMessage.clientMessageId ?? latestMessage.zaloMessageId;
+        if (ownerId && cliMsgId) {
+          await this.connector.deleteChat(
+            {
+              connectionId: owned.account.connectionId,
+              threadId: owned.threadId,
+              threadType: owned.threadType,
+            },
+            {
+              ownerId,
+              cliMsgId,
+              globalMsgId: latestMessage.zaloMessageId,
+            },
+          );
+          syncedToZalo = true;
+        }
+      }
+    }
+
+    await this.prisma.zaloConversation.deleteMany({
+      where: { id: conversationId, account: { userId } },
+    });
+
+    return {
+      conversationId,
+      deleted: true,
+      mode: syncedToZalo ? 'SYNCED_TO_ZALO' : 'LOCAL_ONLY',
+    };
   }
 
   async getShared(

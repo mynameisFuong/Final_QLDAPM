@@ -139,7 +139,7 @@ export function PlatformCard({
                     style={{ backgroundColor: light ? day.accent : platform.glow, boxShadow: light ? "none" : `0 0 8px ${platform.glow}` }}
                   />
                   <span>
-                    <strong className={`font-semibold ${light ? "text-[#13264B]" : "text-white"}`}>{stat.value}</strong>{" "}
+                    <strong className={`font-semibold ${light ? "text-[#13264B]" : "text-white"}`}>{loading ? "—" : stat.value}</strong>{" "}
                     {tStats(stat.label)}
                   </span>
                 </span>
@@ -162,7 +162,7 @@ export function PlatformCard({
                 style={{ boxShadow: light ? "none" : connected ? "0 0 12px #34D399" : "0 0 10px rgba(244,63,94,.65)" }}
               />
               <span className={connected ? (light ? "text-[#10543A]" : "text-emerald-300") : (light ? "text-[#8D1637]" : "text-rose-400")}>
-                {connected ? t("connected") : t("disconnected")}
+                {platform.status === "unavailable" ? t("unavailable") : connected ? t("connected") : t("disconnected")}
               </span>
             </>
           )}

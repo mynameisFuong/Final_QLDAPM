@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
@@ -59,12 +60,18 @@ function formatDate(raw: string | null, unknownLabel: string) {
 export function TikTokCommentsDashboard({
   account,
   videoId,
+  embedded = false,
 }: {
   account: { openId: string; displayName: string };
   videoId: string;
+  embedded?: boolean;
 }) {
   const t = useTranslations("workspaceTiktok.commentsDashboard");
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useUrlFilterState(
+    embedded ? "commentQ" : "q",
+    "",
+    textFilterCodec,
+  );
   const [data, setData] = useState<CommentResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -99,7 +106,9 @@ export function TikTokCommentsDashboard({
         );
       } catch (caught) {
         setError(
-          caught instanceof ApiError || caught instanceof Error ? caught.message : t("loadStoredError"),
+          caught instanceof ApiError || caught instanceof Error
+            ? caught.message
+            : t("loadStoredError"),
         );
       } finally {
         setLoading(false);
@@ -116,7 +125,9 @@ export function TikTokCommentsDashboard({
       .catch((caught) => {
         if (!controller.signal.aborted) {
           setError(
-            caught instanceof ApiError || caught instanceof Error ? caught.message : t("loadStoredError"),
+            caught instanceof ApiError || caught instanceof Error
+              ? caught.message
+              : t("loadStoredError"),
           );
         }
       })
@@ -128,7 +139,9 @@ export function TikTokCommentsDashboard({
 
   useEffect(() => {
     const controller = new AbortController();
-    void apiFetch<BusinessStatus>(`${businessPath}/status`, { signal: controller.signal })
+    void apiFetch<BusinessStatus>(`${businessPath}/status`, {
+      signal: controller.signal,
+    })
       .then((payload) => setBusinessStatus(payload))
       .catch(() => undefined);
     return () => controller.abort();
@@ -139,10 +152,11 @@ export function TikTokCommentsDashboard({
     setError(null);
     setNotice(null);
     try {
-      const payload = await apiFetch<{ fetched: number; imported: number; truncated: boolean }>(
-        `${path}/sync-public`,
-        { method: "POST" },
-      );
+      const payload = await apiFetch<{
+        fetched: number;
+        imported: number;
+        truncated: boolean;
+      }>(`${path}/sync-public`, { method: "POST" });
       setNotice(
         t("syncSuccess", {
           fetched: payload.fetched,
@@ -158,9 +172,15 @@ export function TikTokCommentsDashboard({
       );
       await load();
     } catch (caught) {
-      setError(caught instanceof ApiError || caught instanceof Error ? caught.message : t("syncError"));
+      setError(
+        caught instanceof ApiError || caught instanceof Error
+          ? caught.message
+          : t("syncError"),
+      );
     } finally {
-      const status = await apiFetch<BusinessStatus>(`${businessPath}/status`).catch(() => null);
+      const status = await apiFetch<BusinessStatus>(
+        `${businessPath}/status`,
+      ).catch(() => null);
       if (status) setBusinessStatus(status);
       setSyncing(false);
     }
@@ -182,7 +202,11 @@ export function TikTokCommentsDashboard({
       setNotice(t("sendReplySuccess"));
       await load();
     } catch (caught) {
-      setError(caught instanceof ApiError || caught instanceof Error ? caught.message : t("sendReplyError"));
+      setError(
+        caught instanceof ApiError || caught instanceof Error
+          ? caught.message
+          : t("sendReplyError"),
+      );
     } finally {
       setSendingReply(false);
     }
@@ -220,57 +244,79 @@ export function TikTokCommentsDashboard({
       );
   }, [data?.comments, searchValue]);
 
-  return (
-    <DashboardShell
-      platform="tiktok"
-      activeItem="tiktok-videos"
-      mobileTitle={t("mobileTitle")}
-      searchValue={searchValue}
-      onSearchChange={setSearchValue}
-      searchPlaceholder={t("searchPlaceholder")}
-    >
-      <main className="mx-auto w-full max-w-[1050px] px-4 py-5 sm:px-6 lg:px-7">
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-[#71819A] dark:text-slate-400"
-        >
-          <Link
-            href="/workspace/tiktok/accounts"
-            className="hover:text-blue-600"
-          >
-            TikTok
-          </Link>
-          <ChevronRightIcon className="h-3.5 w-3.5" />
-          <Link
-            href={`/workspace/tiktok/accounts/${encodeURIComponent(account.openId)}/videos`}
-            className="hover:text-blue-600"
-          >
-            {account.displayName}
-          </Link>
-          <ChevronRightIcon className="h-3.5 w-3.5" />
-          <span>{t("breadcrumbCurrent")}</span>
-        </nav>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-[28px] font-bold text-[#17243D] dark:text-white">
-              {t("title")}
-            </h1>
-            <p className="mt-1 break-all text-sm text-[#71819A] dark:text-slate-400">
-              {t("subtitle", { account: account.displayName, videoId })}
-            </p>
+  const content = (
+    <div>
+      <main
+        className={
+          embedded
+            ? "min-w-0"
+            : "mx-auto w-full max-w-[1050px] px-4 py-5 sm:px-6 lg:px-7"
+        }
+      >
+        {!embedded && (
+          <>
+            <nav
+              aria-label="Breadcrumb"
+              className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-[#71819A] dark:text-slate-400"
+            >
+              <Link
+                href="/platforms/connections?platform=tiktok&manage=tiktok"
+                className="hover:text-blue-600"
+              >
+                TikTok
+              </Link>
+              <ChevronRightIcon className="h-3.5 w-3.5" />
+              <Link
+                href={`/workspace/tiktok/accounts/${encodeURIComponent(account.openId)}/videos`}
+                className="hover:text-blue-600"
+              >
+                {account.displayName}
+              </Link>
+              <ChevronRightIcon className="h-3.5 w-3.5" />
+              <span>{t("breadcrumbCurrent")}</span>
+            </nav>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h1 className="text-[28px] font-bold text-[#17243D] dark:text-white">
+                  {t("title")}
+                </h1>
+                <p className="mt-1 break-all text-sm text-[#71819A] dark:text-slate-400">
+                  {t("subtitle", { account: account.displayName, videoId })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void load()}
+                disabled={loading}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE4F1] px-4 text-sm font-semibold text-[#415674] disabled:opacity-50 dark:border-slate-700 dark:text-slate-200"
+              >
+                <RefreshIcon className="h-4 w-4" />
+                {t("reloadButton")}
+              </button>
+            </div>
+          </>
+        )}
+        {embedded && (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              aria-label={t("searchPlaceholder")}
+              placeholder={t("searchPlaceholder")}
+              value={searchValue}
+              onChange={(e) => setSearchValue(e.target.value)}
+              className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-[#0B1628] dark:text-white"
+            />
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-[#DCE4F1] bg-white px-4 text-sm font-semibold text-[#415674] disabled:opacity-50 dark:border-slate-700 dark:bg-[#0F1E36] dark:text-slate-200"
+            >
+              <RefreshIcon className="h-4 w-4" />
+              {t("reloadButton")}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE4F1] px-4 text-sm font-semibold text-[#415674] disabled:opacity-50 dark:border-slate-700 dark:text-slate-200"
-          >
-            <RefreshIcon className="h-4 w-4" />
-            {t("reloadButton")}
-          </button>
-        </div>
-
-        <section className="mt-5 rounded-2xl border border-[#E5EBF5] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
+        )}
+        <section className="mt-5 rounded-2xl border border-[#E5EBF5] bg-white p-5 dark:border-slate-800 dark:bg-[#111F35]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-[#17243D] dark:text-white">
@@ -311,7 +357,7 @@ export function TikTokCommentsDashboard({
             <div className="mt-4 border-t border-[#E5EBF5] pt-4 text-xs text-[#71819A] dark:border-slate-800 dark:text-slate-400">
               {t("grantBusinessPrompt")}
               <a
-                href={`/api/tiktok/business/oauth/start?openId=${encodeURIComponent(account.openId)}`}
+                href={`/platforms/connections?platform=tiktok&manage=tiktok&openId=${encodeURIComponent(account.openId)}`}
                 className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
               >
                 {t("grantBusinessLink")}
@@ -338,7 +384,7 @@ export function TikTokCommentsDashboard({
           </p>
         )}
 
-        <section className="mt-5 rounded-2xl border border-[#E5EBF5] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
+        <section className="mt-5 rounded-2xl border border-[#E5EBF5] bg-white p-5 dark:border-slate-800 dark:bg-[#111F35]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-[#17243D] dark:text-white">
               {t("savedCommentsTitle", { count: data?.storedCount ?? "…" })}
@@ -501,6 +547,20 @@ export function TikTokCommentsDashboard({
           )}
         </section>
       </main>
+    </div>
+  );
+  return embedded ? (
+    content
+  ) : (
+    <DashboardShell
+      platform="tiktok"
+      activeItem="tiktok-comments"
+      mobileTitle={t("mobileTitle")}
+      searchValue={searchValue}
+      onSearchChange={setSearchValue}
+      searchPlaceholder={t("searchPlaceholder")}
+    >
+      {content}
     </DashboardShell>
   );
 }

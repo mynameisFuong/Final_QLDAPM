@@ -263,7 +263,7 @@
     "createGroup": "Tạo nhóm",
     "noCreateGroupEndpointTitle": "Backend chưa có endpoint tạo nhóm",
     "searchConversationSr": "Tìm hội thoại cá nhân hoặc nhóm",
-    "searchConversationPlaceholder": "Tìm hội thoại hoặc nhóm",
+    "searchConversationPlaceholder": "Tìm hội thoại, nhóm hoặc tên nick Zalo",
     "clearSearchAria": "Xóa nội dung tìm kiếm",
     "unavailableReadOnlyTitle": "Không thể thao tác khi đang xem hộp thư của nhân viên khác",
     "findPeopleShortcutTitle": "Tìm người / Kết bạn · Ctrl+Shift+F",

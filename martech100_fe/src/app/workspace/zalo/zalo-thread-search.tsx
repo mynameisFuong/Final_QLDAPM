@@ -1,6 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useEffect, useMemo, useState } from "react";
+import { useUrlFilterState, flatFilterCodec } from "@/lib/use-url-filter-state";
 import { Search, X } from "lucide-react";
 import { ZaloContextPanel } from "./zalo-context-panel";
 import { useToolResource } from "./zalo-tools-api";
@@ -29,6 +32,8 @@ type ServerResults = {
   pagination: { nextCursor: string | null };
 };
 type Filters = { q: string; sender: string; from: string; to: string };
+const THREAD_SEARCH_DEFAULTS: Filters = { q: "", sender: "", from: "", to: "" };
+const THREAD_SEARCH_CODEC = flatFilterCodec(THREAD_SEARCH_DEFAULTS);
 
 export function ZaloThreadSearch({
   messages,
@@ -45,12 +50,8 @@ export function ZaloThreadSearch({
   onJump: (id: string) => Promise<void | boolean>;
   onClose: () => void;
 }) {
-  const [filters, setFilters] = useState<Filters>({
-    q: "",
-    sender: "",
-    from: "",
-    to: "",
-  });
+  const tz = useTranslations("inbox.zaloTools");
+  const [filters, setFilters] = useUrlFilterState("threadSearch", THREAD_SEARCH_DEFAULTS, THREAD_SEARCH_CODEC);
   const [settled, setSettled] = useState(filters);
   const [cursors, setCursors] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -128,18 +129,18 @@ export function ZaloThreadSearch({
   const change = (field: keyof Filters, value: string) =>
     setFilters((previous) => ({ ...previous, [field]: value }));
   return (
-    <ZaloContextPanel title="Tìm kiếm trong trò chuyện" onClose={onClose}>
+    <ZaloContextPanel title={tz("searchThisChat")} onClose={onClose}>
       <div
         role="search"
-        aria-label="Tìm trong hội thoại"
+        aria-label={tz("searchThisConversation")}
         className={styles.searchControls}
       >
         <div className={styles.searchInput}>
           <Search size={17} />
           <input
             autoFocus
-            aria-label="Từ khóa trong hội thoại"
-            placeholder="Tìm tin nhắn…"
+            aria-label={tz("keywordInThisConversation")}
+            placeholder={tz("searchMessages")}
             maxLength={200}
             value={filters.q}
             onChange={(event) => change("q", event.target.value)}
@@ -147,7 +148,7 @@ export function ZaloThreadSearch({
           {filters.q && (
             <button
               type="button"
-              aria-label="Xóa từ khóa"
+              aria-label={tz("clearSearch")}
               onClick={() => change("q", "")}
             >
               <X size={15} />
@@ -156,11 +157,11 @@ export function ZaloThreadSearch({
         </div>
         <div className={styles.filterRow}>
           <select
-            aria-label="Lọc người gửi"
+            aria-label={tz("filterBySender")}
             value={filters.sender}
             onChange={(event) => change("sender", event.target.value)}
           >
-            <option value="">Tất cả người gửi</option>
+            <option value="">{tz("allSenders")}</option>
             {senders.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -168,24 +169,19 @@ export function ZaloThreadSearch({
             ))}
           </select>
           <details className={styles.dateFilter}>
-            <summary>
-              Ngày gửi{filters.from || filters.to ? " · Đã lọc" : ""}
+            <summary>{tz("dateSent")} {filters.from || filters.to ? tz("filtered") : ""}
             </summary>
             <div className={styles.dateFields}>
-              <label>
-                Từ ngày
-                <input
+              <label>{tz("fromDate")}<input
                   type="date"
-                  aria-label="Từ ngày gửi"
+                  aria-label={tz("fromDate2")}
                   value={filters.from}
                   onChange={(event) => change("from", event.target.value)}
                 />
               </label>
-              <label>
-                Đến ngày
-                <input
+              <label>{tz("toDate")}<input
                   type="date"
-                  aria-label="Đến ngày gửi"
+                  aria-label={tz("toDate2")}
                   min={filters.from || undefined}
                   value={filters.to}
                   onChange={(event) => {
@@ -212,9 +208,7 @@ export function ZaloThreadSearch({
                 to: "",
               }))
             }
-          >
-            Xóa bộ lọc
-          </button>
+          >{tz("clearFilters")}</button>
         )}
       </div>
       <div
@@ -224,37 +218,25 @@ export function ZaloThreadSearch({
         }
       >
         {!validRange && (
-          <p role="alert" className={`${styles.notice} ${styles.error}`}>
-            Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.
-          </p>
+          <p role="alert" className={`${styles.notice} ${styles.error}`}>{tz("theStartDateMustBeOnOrBefore")}</p>
         )}
         {!filters.q.trim() && (
-          <p className={styles.notice}>
-            Nhập từ khóa để tìm tin nhắn trong hội thoại này. Lọc thêm theo
-            người gửi hoặc ngày gửi.
-          </p>
+          <p className={styles.notice}>{tz("enterAKeywordToFindMessagesYouCan")}</p>
         )}
         {readOnly && (
-          <p className={styles.notice}>
-            Chế độ xem thành viên: chỉ tìm trong tin đã tải; chưa có API tìm
-            lịch sử của thành viên.
-          </p>
+          <p className={styles.notice}>{tz("inAMemberSInboxOnlyLoadedMessages")}</p>
         )}
         {!readOnly && current && server.error && (
           <p role="alert" className={`${styles.notice} ${styles.error}`}>
             {server.error}{" "}
-            <button type="button" onClick={server.refresh}>
-              Thử lại
-            </button>
+            <button type="button" onClick={server.refresh}>{tz("retry")}</button>
           </p>
         )}
         {!readOnly &&
           filters.q.trim() &&
           validRange &&
           (!current || server.loading) && (
-            <p role="status" className={styles.notice}>
-              Đang tìm tin nhắn…
-            </p>
+            <p role="status" className={styles.notice}>{tz("searchingMessages")}</p>
           )}
         {jumpError && (
           <p role="alert" className={`${styles.notice} ${styles.error}`}>
@@ -262,8 +244,7 @@ export function ZaloThreadSearch({
           </p>
         )}
         {hits.length > 0 && (
-          <h3 className={styles.resultHeading}>
-            Tin nhắn · {hits.length}
+          <h3 className={styles.resultHeading}>{tz("messages")} {hits.length}
             {server.data?.pagination.nextCursor ? "+" : ""}
           </h3>
         )}
@@ -280,14 +261,14 @@ export function ZaloThreadSearch({
               try {
                 if ((await onJump(hit.messageId)) === false)
                   throw new Error(
-                    "Không tìm thấy tin nhắn trong ngữ cảnh đã tải.",
+                    tz("messageNotFoundInTheLoadedContext"),
                   );
                 setSelected(hit.messageId);
               } catch (error) {
                 setJumpError(
                   error instanceof Error
                     ? error.message
-                    : "Không mở được tin nhắn.",
+                    : tz("couldNotOpenTheMessage"),
                 );
               } finally {
                 setJumping(false);
@@ -302,7 +283,7 @@ export function ZaloThreadSearch({
                 <span>
                   {hit.senderName ??
                     senders.find(([id]) => id === hit.senderId)?.[1] ??
-                    "Người dùng Zalo"}
+                    tz("zaloUser")}
                 </span>
                 <time dateTime={hit.sentAt}>
                   {new Date(hit.sentAt).toLocaleDateString("vi-VN")}
@@ -310,7 +291,7 @@ export function ZaloThreadSearch({
               </span>
               <span className={styles.resultText}>
                 <SearchHighlight
-                  text={hit.body ?? "[Tin nhắn]"}
+                  text={hit.body ?? tz("message")}
                   query={filters.q.trim()}
                 />
               </span>
@@ -321,9 +302,7 @@ export function ZaloThreadSearch({
           validRange &&
           (readOnly || (current && server.data)) &&
           !hits.length && (
-            <p role="status" className={styles.notice}>
-              Không tìm thấy tin nhắn phù hợp.
-            </p>
+            <p role="status" className={styles.notice}>{tz("noMatchingMessages")}</p>
           )}
       </div>
       {!readOnly && server.data && (
@@ -332,9 +311,7 @@ export function ZaloThreadSearch({
             type="button"
             disabled={!cursors.length || server.loading || !current}
             onClick={() => setCursors((previous) => previous.slice(0, -1))}
-          >
-            Trang trước
-          </button>
+          >{tz("previousPage")}</button>
           <button
             type="button"
             disabled={
@@ -346,9 +323,7 @@ export function ZaloThreadSearch({
                 server.data!.pagination.nextCursor!,
               ])
             }
-          >
-            Xem thêm
-          </button>
+          >{tz("showMore")}</button>
         </footer>
       )}
     </ZaloContextPanel>

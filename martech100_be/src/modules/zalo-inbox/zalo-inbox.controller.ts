@@ -94,6 +94,8 @@ import {
   bufferZaloUpload,
 } from './zalo-upload-validation';
 import { I18nContext } from 'nestjs-i18n';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
+import { selectedMcpOrg } from '../../common/mcp-org';
 
 /** Keeps the SSE connection alive through proxies/load balancers that drop an idle stream. */
 const HEARTBEAT_MS = 25_000;
@@ -124,7 +126,7 @@ export class ZaloInboxController {
   /** The nicks available to filter and reply as. */
   @Get('accounts')
   listAccounts(@CurrentUser() user: AuthenticatedUser) {
-    return this.zaloPersonal.listAccounts(user.id);
+    return this.zaloPersonal.listAccounts(user.id, { nonBlocking: true });
   }
 
   /**
@@ -152,13 +154,16 @@ export class ZaloInboxController {
     return this.syncService.syncAccounts(user.id, dto.accountId);
   }
 
+  @McpScope('messages:read')
   @Get('conversations')
   listConversations(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListZaloConversationsDto,
   ) {
     return this.queryService.listConversations(user.id, {
+      ...(user.delegated ? { orgId: selectedMcpOrg(user) } : {}),
       accountId: query.accountId,
+      q: query.q,
       onlyUnanswered: query.onlyUnanswered,
       unreadOnly: query.unreadOnly,
       tagIds: query.tagIds,
@@ -171,6 +176,7 @@ export class ZaloInboxController {
       limit:
         query.limit ?? (query.unreadOnly ? undefined : CONVERSATIONS_PAGE_SIZE),
       offset: query.offset,
+      includeMessages: false,
     });
   }
 
@@ -270,12 +276,17 @@ export class ZaloInboxController {
     return merge(changes$, heartbeat$);
   }
 
+  @McpScope('messages:read')
   @Get('conversations/:conversationId')
   getConversation(
     @CurrentUser() user: AuthenticatedUser,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
   ) {
-    return this.queryService.getConversation(user.id, conversationId);
+    return this.queryService.getConversation(
+      user.id,
+      conversationId,
+      selectedMcpOrg(user),
+    );
   }
 
   @Get('conversations/:conversationId/profile')
@@ -431,6 +442,21 @@ export class ZaloInboxController {
     }
 
     if (dto.requestId && this.state) {
+      if (
+        text &&
+        !file &&
+        !dto.mentions?.length &&
+        process.env.ZALO_INBOX_LOCAL_DEMO_REPLIES === 'true'
+      ) {
+        const simulated = await this.state.simulateDemoSend(
+          user.id,
+          dto.accountId,
+          dto.threadId,
+          dto.requestId,
+          text,
+        );
+        if (simulated) return simulated;
+      }
       const context = await this.performance?.prepare(user.id, dto.origin);
       const response = await this.state.send(
         user.id,
@@ -723,7 +749,7 @@ export class ZaloInboxController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
   ) {
-    return this.conversationService.setUnread(user.id, conversationId, false);
+    return this.queryService.markRead(user.id, conversationId);
   }
 
   @Patch('conversations/:conversationId/unread')
@@ -732,11 +758,7 @@ export class ZaloInboxController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Body() dto: UnreadZaloConversationDto,
   ) {
-    return this.conversationService.setUnread(
-      user.id,
-      conversationId,
-      dto.unread,
-    );
+    return this.queryService.setUnread(user.id, conversationId, dto.unread);
   }
 
   @Patch('conversations/:conversationId/mute')
@@ -773,6 +795,15 @@ export class ZaloInboxController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
   ) {
     return this.conversationService.leaveGroup(user.id, conversationId);
+  }
+
+  @Delete('conversations/:conversationId')
+  @HttpCode(HttpStatus.OK)
+  deleteConversation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('conversationId', ParseUUIDPipe) conversationId: string,
+  ) {
+    return this.conversationService.deleteConversation(user.id, conversationId);
   }
 
   @Patch('conversations/:conversationId/tags')

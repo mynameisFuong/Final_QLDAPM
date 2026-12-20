@@ -2,6 +2,7 @@ import styles from "./bulk-messaging.module.css";
 
 const statusLabels: Record<string, string> = {
   DRAFT: "Bản nháp",
+  SCHEDULED: "Đã hẹn giờ",
   RUNNING: "Đang gửi",
   PAUSED: "Tạm dừng",
   CANCELLING: "Đang hủy",
@@ -39,6 +40,7 @@ const toneByStatus: Record<string, string> = {
   UNKNOWN_ERROR: styles.slate,
   REJECTED: styles.danger,
   RUNNING: styles.blue,
+  SCHEDULED: styles.violet,
   PROCESSING: styles.blue,
   SENDING: styles.blue,
   CANCELLING: styles.blue,

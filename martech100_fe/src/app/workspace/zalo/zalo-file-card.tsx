@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useState } from "react";
 import { ArrowUpRight, Clock3, Check } from "lucide-react";
 import { FileTypeBadge, fileKind } from "./zalo-file-preview";
@@ -20,6 +22,7 @@ const OFFICE = /\.(docx?|xlsx?|pptx?|csv)$/i;
  * any fetch failure just falls back to the raw link.
  */
 function OpenFileLink({ href, filename }: { href: string; filename: string }) {
+  const t = useTranslations("inbox.zalo.media");
   const [busy, setBusy] = useState(false);
   const className =
     "inline-flex min-h-11 items-center gap-1.5 text-xs text-blue-500 hover:text-blue-400";
@@ -32,7 +35,7 @@ function OpenFileLink({ href, filename }: { href: string; filename: string }) {
       : href;
     return (
       <a href={target} target="_blank" rel="noopener noreferrer" className={className}>
-        Mở
+        {t("open")}
         <ArrowUpRight size={13} />
       </a>
     );
@@ -58,7 +61,7 @@ function OpenFileLink({ href, filename }: { href: string; filename: string }) {
 
   return (
     <button type="button" disabled={busy} onClick={() => void view()} className={`${className} disabled:opacity-60`}>
-      {busy ? "Đang mở…" : "Mở"}
+      {busy ? t("opening") : t("open")}
       <ArrowUpRight size={13} />
     </button>
   );
@@ -79,8 +82,9 @@ export function ZaloFileCard({
   confirmed: boolean;
   readOnly?: boolean;
 }) {
+  const t = useTranslations("inbox.zalo.media");
   return (
-    <span className={`${styles.fileCard} mt-1 block min-w-0 overflow-hidden border text-[#17243D] dark:text-slate-100`}>
+    <span className={`${styles.fileCard} mt-1 block min-w-0 overflow-hidden border text-[#17243D] dark:text-[#E6EDF7]`}>
       <span className="flex items-center gap-3 p-3">
         <FileTypeBadge filename={filename} />
         <span className="min-w-0 flex-1">
@@ -90,20 +94,20 @@ export function ZaloFileCard({
           >
             {filename}
           </span>
-          <span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">
-            {fileKind(filename).label}
+          <span className="mt-1 block text-[11px] text-[#52627A] dark:text-[#A3B1C6]">
+            {fileKind(filename, t).label}
             {size ? ` · ${size}` : ""}
           </span>
         </span>
       </span>
-      <span className="flex flex-wrap items-center justify-between gap-x-3 border-t border-slate-100 bg-slate-50/80 px-3 text-[11px] dark:border-slate-700/60 dark:bg-slate-950/20">
-        <span className="inline-flex min-h-10 items-center gap-1.5 text-slate-500 dark:text-slate-400">
+      <span className="flex flex-wrap items-center justify-between gap-x-3 border-t border-[#E3E9F3] bg-[#F4F7FC]/80 px-3 text-[11px] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#081325]/60">
+        <span className="inline-flex min-h-10 items-center gap-1.5 text-[#52627A] dark:text-[#A3B1C6]">
           {confirmed ? (
             <Check size={12} className="text-emerald-500" />
           ) : (
             <Clock3 size={12} />
           )}
-          {confirmed ? "Tệp đính kèm" : "Đang chờ liên kết tệp"}
+          {confirmed ? t("attachment") : t("pendingLink")}
         </span>
         {href && (
           <span className="flex items-center gap-2">

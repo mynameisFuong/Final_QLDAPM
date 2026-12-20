@@ -114,15 +114,23 @@ export class InsightsCron implements OnModuleInit {
       pageIds,
     });
 
-    // A page whose every scope failed (e.g. still missing a Page access
-    // token) is left ungated, so the next tick tries its initial pass again
-    // instead of silently downgrading it to the much narrower daily window.
+    // A page whose POSTS scope failed (or every scope failed) is left ungated,
+    // so the next tick retries the full 365-day post history pass instead of
+    // silently downgrading it to the much narrower daily window.
     const synced = results
-      .filter((result) =>
-        result.scopes.some(
-          (scope) => scope.status !== InsightSyncStatus.FAILED,
-        ),
-      )
+      .filter((result) => {
+        const postsScope = result.scopes.find(
+          (scope) => scope.scope === InsightSyncScope.POSTS,
+        );
+        const postsOk =
+          !postsScope || postsScope.status !== InsightSyncStatus.FAILED;
+        return (
+          postsOk &&
+          result.scopes.some(
+            (scope) => scope.status !== InsightSyncStatus.FAILED,
+          )
+        );
+      })
       .map((result) => result.pageId);
 
     if (synced.length) {

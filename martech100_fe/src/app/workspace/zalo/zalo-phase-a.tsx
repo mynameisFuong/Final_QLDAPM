@@ -151,7 +151,7 @@ export function ZaloStickerPicker({
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0068FF] disabled:cursor-not-allowed disabled:opacity-35 ${
           open
             ? "bg-[#E8F2FF] text-[#0068FF] dark:bg-blue-500/15 dark:text-blue-300"
-            : "text-[#52627A] hover:bg-[#F1F5FB] hover:text-[#0068FF] dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-blue-300"
+            : "text-[#52627A] hover:bg-[#F4F7FC] hover:text-[#0068FF] dark:text-[#A3B1C6] dark:hover:bg-[#111F35] dark:hover:text-[#7CC0FF]"
         }`}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden="true">
@@ -160,14 +160,14 @@ export function ZaloStickerPicker({
         </svg>
       </button>
       {open && (
-        <div className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-2xl border border-[#E3E9F3] bg-white p-2 shadow-[0_16px_40px_rgba(15,35,70,0.16)] dark:border-slate-700 dark:bg-slate-800">
+        <div className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-2xl border border-[#E3E9F3] bg-white p-2 shadow-[0_16px_40px_rgba(15,35,70,0.16)] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0B1628]">
           <input
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("stickerSearchPlaceholder")}
             aria-label={t("stickerSearchPlaceholder")}
-            className="mb-2 w-full rounded-lg border border-[#DCE4F0] bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#8DB8F8] dark:border-slate-700 dark:bg-slate-900"
+            className="mb-2 w-full rounded-lg border border-[#DCE4F0] bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#0068FF] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#111F35]"
           />
           {error && <p role="alert" className="mb-2 text-xs text-red-600">{error}</p>}
           {!error && (
@@ -233,8 +233,8 @@ export function ZaloPinsBar({ conversationId, accountId, version, onJump, onLoad
       });
     } catch (caught) { setError(caught instanceof Error ? caught.message : t("unpinError")); }
   };
-  return <div className="shrink-0 border-b border-blue-100 bg-blue-50/70 px-4 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/50">
-    <span className="mr-2 font-semibold text-blue-700 dark:text-blue-300">{t("pinnedBarLabel")}</span>
-    {loading ? <span>{t("loadingDots")}</span> : error ? <span role="alert" className="text-red-600">{error}</span> : pins.length ? <span className="inline-flex max-w-full gap-1 overflow-x-auto align-middle">{pins.map((pin) => <span key={pin.pinId} className="inline-flex shrink-0 items-center rounded bg-white dark:bg-slate-700"><button type="button" onClick={() => onJump(pin.location.messageId)} className="max-w-36 truncate px-2 py-1 text-left hover:text-blue-600">{pin.message || t("messageFallback")}</button><button type="button" aria-label={t("unpinLocalAria")} onClick={() => void unpin(pin.messageId)} className="px-1.5 py-1 text-slate-500 hover:text-red-600">×</button></span>)}</span> : <span className="text-slate-500">{t("noPinnedMessages")}</span>}
+  return <div className="shrink-0 border-b border-[#E8EDF5] bg-[#EFF5FF]/80 px-4 py-1.5 text-xs dark:border-[rgba(120,160,220,0.14)] dark:bg-[#111F35]/80">
+    <span className="mr-2 font-semibold text-[#0068FF] dark:text-[#7CC0FF]">{t("pinnedBarLabel")}</span>
+    {loading ? <span>{t("loadingDots")}</span> : error ? <span role="alert" className="text-red-600">{error}</span> : pins.length ? <span className="inline-flex max-w-full gap-1 overflow-x-auto align-middle">{pins.map((pin) => <span key={pin.pinId} className="inline-flex shrink-0 items-center rounded bg-white dark:bg-[#0B1628]"><button type="button" onClick={() => onJump(pin.location.messageId)} className="max-w-36 truncate px-2 py-1 text-left hover:text-[#0068FF] dark:hover:text-[#7CC0FF]">{pin.message || t("messageFallback")}</button><button type="button" aria-label={t("unpinLocalAria")} onClick={() => void unpin(pin.messageId)} className="px-1.5 py-1 text-[#8290A8] hover:text-red-600 dark:text-[#6B7A91]">×</button></span>)}</span> : <span className="text-[#8290A8] dark:text-[#6B7A91]">{t("noPinnedMessages")}</span>}
   </div>;
 }

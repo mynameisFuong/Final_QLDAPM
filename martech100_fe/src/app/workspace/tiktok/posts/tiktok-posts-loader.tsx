@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { AccountsResponse } from "@/lib/tiktok-account-store";
 import { TikTokPostComposer } from "./tiktok-post-composer";
 
 export function TikTokPostsLoader() {
+  const t = useTranslations("workspaceTiktok.unified");
   const [accounts, setAccounts] = useState<AccountsResponse["accounts"]>([]);
   const [loadError, setLoadError] = useState<string | undefined>(undefined);
 
@@ -15,7 +17,7 @@ export function TikTokPostsLoader() {
       .then((result) => {
         if (cancelled) return;
         if (!Array.isArray(result.accounts)) {
-          throw new Error("API trả về danh sách tài khoản TikTok không hợp lệ.");
+          throw new Error(t("loadError"));
         }
         setAccounts(result.accounts);
       })
@@ -24,14 +26,14 @@ export function TikTokPostsLoader() {
           setLoadError(
             error instanceof ApiError || error instanceof Error
               ? error.message
-              : "Không tải được tài khoản TikTok.",
+              : t("loadError"),
           );
         }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   return <TikTokPostComposer accounts={accounts} loadError={loadError} />;
 }

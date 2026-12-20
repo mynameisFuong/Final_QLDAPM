@@ -1729,6 +1729,36 @@ describe('ZaloInboxSyncService', () => {
       expect(result.results).toHaveLength(1);
       expect(result.skipped).toEqual(['account-2']);
     });
+
+    it('isolates per-nick errors when syncing every nick of a user', async () => {
+      accountStore.findMany.mockResolvedValue([
+        { id: 'account-1', status: 'CONNECTED' },
+        { id: 'account-2', status: 'CONNECTED' },
+      ]);
+      const spy = jest
+        .spyOn(service, 'syncAccount')
+        .mockResolvedValueOnce({
+          accountId: 'account-1',
+          groupsSynced: 0,
+          threadsDiscovered: 1,
+          messagesSynced: 2,
+          profilesRefreshed: 0,
+          aliasesSynced: 0,
+          syncedAt: new Date().toISOString(),
+          directChatHistorySupported: true,
+          failures: [],
+        })
+        .mockRejectedValueOnce(new Error('ZALO_SYNC_COOLDOWN'));
+
+      const result = await service.syncAccounts('user-a');
+
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(result.results).toHaveLength(2);
+      expect(result.results[0].messagesSynced).toBe(2);
+      expect(result.results[1].failures).toEqual([
+        { threadId: 'account-sync', message: 'ZALO_SYNC_COOLDOWN' },
+      ]);
+    });
   });
 
   it('leaves the local write to the listener echo when no message id came back', async () => {

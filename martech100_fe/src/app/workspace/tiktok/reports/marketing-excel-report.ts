@@ -157,28 +157,24 @@ export function buildMarketingWorkbook(input: BuildMarketingWorkbookInput): Exce
   }
 
   const overview = [
-    { "Hạng mục": "BÁO CÁO MARKETING MARTECH100", "Giá trị": "", "Ghi chú": "" },
+    { "Hạng mục": "BÁO CÁO TIKTOK MARTECH100", "Giá trị": "", "Ghi chú": "" },
     { "Hạng mục": "Tổ chức", "Giá trị": input.organization?.organization?.name ?? "Chưa thuộc tổ chức", "Ghi chú": input.organization?.organization?.id ?? "" },
     { "Hạng mục": "Phạm vi admin", "Giá trị": input.selectedAdminLabel, "Ghi chú": input.currentUser?.role === "admin" ? "Theo quyền Admin" : "Dữ liệu của tài khoản hiện tại" },
     { "Hạng mục": "Kỳ báo cáo", "Giá trị": `${input.range.from} đến ${input.range.to}`, "Ghi chú": "Múi giờ Asia/Ho_Chi_Minh" },
     { "Hạng mục": "Người xuất", "Giá trị": input.currentUser?.username ?? "", "Ghi chú": input.currentUser?.role ?? "" },
     { "Hạng mục": "Thời điểm xuất", "Giá trị": exportedAt, "Ghi chú": "" },
     { "Hạng mục": "Bộ lọc", "Giá trị": appliedFilters(input.filters), "Ghi chú": "Chỉ nội dung khớp bộ lọc được đưa vào số liệu và sheet Nội dung" },
-    { "Hạng mục": "Nguồn dữ liệu", "Giá trị": "TikTok Display API / Facebook Graph API", "Ghi chú": "Số liệu tại lần đồng bộ gần nhất" },
+    { "Hạng mục": "Nguồn dữ liệu", "Giá trị": "TikTok Display API", "Ghi chú": "Số liệu tại lần đồng bộ gần nhất" },
     { "Hạng mục": "Tài khoản TikTok", "Giá trị": input.summary.accountCount, "Ghi chú": "Tài khoản trong phạm vi báo cáo" },
     { "Hạng mục": "Video TikTok", "Giá trị": input.summary.tiktokVideoCount, "Ghi chú": "Theo ngày đăng trong kỳ" },
-    { "Hạng mục": "Bài viết Facebook", "Giá trị": input.summary.facebookPostCount, "Ghi chú": "Theo ngày đăng trong kỳ" },
-    { "Hạng mục": "Tổng nội dung", "Giá trị": input.summary.publishedContent, "Ghi chú": "Sau khi áp dụng bộ lọc" },
     { "Hạng mục": "Lượt xem TikTok", "Giá trị": input.summary.views, "Ghi chú": "Số hiện tại của video trong kỳ" },
-    { "Hạng mục": "Lượt thích", "Giá trị": input.summary.likes, "Ghi chú": "TikTok và Facebook theo bộ lọc" },
-    { "Hạng mục": "Bình luận", "Giá trị": input.summary.comments, "Ghi chú": "TikTok và Facebook theo bộ lọc" },
-    { "Hạng mục": "Chia sẻ", "Giá trị": input.summary.shares, "Ghi chú": "TikTok và Facebook theo bộ lọc" },
+    { "Hạng mục": "Lượt thích", "Giá trị": input.summary.likes, "Ghi chú": "TikTok theo bộ lọc" },
+    { "Hạng mục": "Bình luận", "Giá trị": input.summary.comments, "Ghi chú": "TikTok theo bộ lọc" },
+    { "Hạng mục": "Chia sẻ", "Giá trị": input.summary.shares, "Ghi chú": "TikTok theo bộ lọc" },
     { "Hạng mục": "Tổng tương tác", "Giá trị": input.summary.interactions, "Ghi chú": "Thích + bình luận + chia sẻ" },
     { "Hạng mục": "ER TikTok (%)", "Giá trị": percent(input.summary.engagementRate), "Ghi chú": "Tổng tương tác TikTok / tổng lượt xem × 100" },
     { "Hạng mục": "Người theo dõi TikTok", "Giá trị": input.summary.followers, "Ghi chú": "Tổng tại lần đồng bộ gần nhất" },
     { "Hạng mục": "Tăng trưởng follower", "Giá trị": input.summary.followerGrowth ?? "Chưa đủ dữ liệu", "Ghi chú": "So với snapshot đầu kỳ; chỉ có khi đủ dữ liệu" },
-    { "Hạng mục": "Hội thoại Facebook hoạt động", "Giá trị": input.summary.inboxCount ?? "Không áp dụng", "Ghi chú": "Hội thoại cập nhật trong kỳ" },
-    { "Hạng mục": "Hội thoại chưa đọc", "Giá trị": input.summary.inboxCount === null ? "Không áp dụng" : input.summary.unreadInbox, "Ghi chú": "" },
   ];
 
   const byAdmin = [...adminRows.values()].map((row) => {

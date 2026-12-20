@@ -1,20 +1,7 @@
-import { FacebookSettingsClient } from "./facebook-settings-client";
+import { redirectToConnections, type ConnectionQuery } from "@/app/platforms/connections/connection-route";
 
-function firstValue(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-export default async function FacebookWorkspaceSettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+export default async function LegacyConnectionsPage({ searchParams }: {
+  searchParams: Promise<ConnectionQuery>;
 }) {
-  const query = await searchParams;
-
-  return (
-    <FacebookSettingsClient
-      callbackConnected={firstValue(query.connected) === "true"}
-      callbackError={firstValue(query.error)}
-    />
-  );
+  redirectToConnections("facebook", await searchParams);
 }

@@ -9,13 +9,14 @@ const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
 const { ApiError, apiFetch } = await import(
-  `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+  `data:text/javascript;base64,${Buffer.from(outputText.replace('import { getToken } from "@/lib/auth-token-store";', 'const getToken = () => null;')).toString("base64")}`
 );
 
 /** Stubs the one fetch call apiFetch makes, with a raw body string. */
 function respondWith({ status = 200, body = "" }) {
   globalThis.fetch = () =>
     Promise.resolve({
+      headers: new Headers(),
       ok: status >= 200 && status < 300,
       status,
       text: () => Promise.resolve(body),
@@ -82,6 +83,7 @@ function respondInTurn(responses) {
   globalThis.fetch = () => {
     const { status = 200, body = "" } = responses[Math.min(index++, responses.length - 1)];
     return Promise.resolve({
+      headers: new Headers(),
       ok: status >= 200 && status < 300,
       status,
       text: () => Promise.resolve(body),
@@ -113,4 +115,13 @@ test("leaves non-Zalo endpoints to fail on the first try", async () => {
   ]);
   await assert.rejects(() => apiFetch("/api/facebook/inbox"), { status: 503 });
   assert.equal(calls(), 1);
+});
+
+test("preserves Retry-After on an HTML rate-limit response", async () => {
+  globalThis.fetch = async () => new Response("Too many requests", {
+    status: 429, headers: { "Retry-After": "90" },
+  });
+  await assert.rejects(() => apiFetch("/api/zalo/bulk-campaigns/accounts"), {
+    status: 429, retryAfter: "90",
+  });
 });

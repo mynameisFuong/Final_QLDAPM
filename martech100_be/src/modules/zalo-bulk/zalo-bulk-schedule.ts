@@ -66,7 +66,7 @@ export function formatBulkLocal(at: Date): string {
 export async function databaseNow(tx: Pick<Tx, '$queryRaw'>): Promise<Date> {
   const [{ now }] = await tx.$queryRaw<
     { now: Date }[]
-  >`SELECT CURRENT_TIMESTAMP(3) AS now`;
+  >`SELECT UTC_TIMESTAMP(3) AS now`;
   return now;
 }
 
@@ -130,14 +130,19 @@ export class ZaloBulkScheduler {
       { id: string; account_id: string }[]
     >`
       SELECT l.id, l.account_id FROM zalo_bulk_lanes l
+      JOIN zalo_bulk_campaigns bc ON bc.id = l.campaign_id
       JOIN (
-        SELECT account_id, MIN(scheduled_at) AS first_at
-        FROM zalo_bulk_lanes
-        WHERE status = 'SCHEDULED' AND scheduled_at <= COALESCE(${limit}, NOW(3))
-        GROUP BY account_id
+        SELECT il.account_id, MIN(il.scheduled_at) AS first_at
+        FROM zalo_bulk_lanes il
+        JOIN zalo_bulk_campaigns ic ON ic.id = il.campaign_id
+        WHERE il.status = 'SCHEDULED'
+          AND ic.status IN ('SCHEDULED', 'RUNNING')
+          AND il.scheduled_at <= COALESCE(${limit}, UTC_TIMESTAMP(3))
+        GROUP BY il.account_id
       ) f ON f.account_id = l.account_id AND f.first_at = l.scheduled_at
       JOIN zalo_personal_connections c ON c.id = l.account_id
       WHERE l.status = 'SCHEDULED'
+        AND bc.status IN ('SCHEDULED', 'RUNNING')
         AND l.lease_token IS NULL
         AND c.status = 'CONNECTED'
         AND NOT EXISTS (
@@ -151,9 +156,9 @@ export class ZaloBulkScheduler {
     const taken = new Set<string>();
     for (const { id, account_id: account } of due) {
       if (taken.has(account)) continue;
-      taken.add(account);
       const campaignId = await this.activate(id, now);
       if (!campaignId) continue;
+      taken.add(account);
       started++;
       this.signals.publish(campaignId);
     }

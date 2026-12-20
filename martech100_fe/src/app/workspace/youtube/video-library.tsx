@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ConfirmDialog } from '@/app/settings/confirm-dialog';
 import { apiFetch, ApiError } from '@/lib/api-client';
+import { useUrlFilterState, choiceFilterCodec, jsonFilterCodec, positiveNumberFilterCodec, textFilterCodec } from '@/lib/use-url-filter-state';
 import {
   ChannelMultiSelect,
   EmptyState,
@@ -19,6 +20,9 @@ import {
 } from "./video-library-components";
 
 type VideosResponse = { videos?: Video[]; total?: number; hasMore?: boolean; message?: string; error?: string };
+const videoChannelCodec = jsonFilterCodec<ChannelOption | null>();
+const videoTypeCodec = choiceFilterCodec<VideoType>(["all", "video", "shorts", "unknown"]);
+const videoSortCodec = choiceFilterCodec<VideoSort>(["newest", "oldest", "views"]);
 
 async function readJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   try {
@@ -29,16 +33,16 @@ async function readJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 }
 
 export function VideoLibrary({ trackAction }: { trackAction?: ReactNode }) {
-  const [channel, setChannel] = useState<ChannelOption | null>(null);
-  const [channelSearch, setChannelSearch] = useState("");
+  const [channel, setChannel] = useUrlFilterState("channel", null, videoChannelCodec);
+  const [channelSearch, setChannelSearch] = useUrlFilterState("channelQ", "", textFilterCodec);
   const [channelOptions, setChannelOptions] = useState<ChannelOption[]>([]);
   const [channelOptionsLoading, setChannelOptionsLoading] = useState(false);
   const [channelPickerOpen, setChannelPickerOpen] = useState(false);
-  const [type, setType] = useState<VideoType>("all");
-  const [sort, setSort] = useState<VideoSort>("newest");
-  const [query, setQuery] = useState("");
+  const [type, setType] = useUrlFilterState("type", "all", videoTypeCodec);
+  const [sort, setSort] = useUrlFilterState("sort", "newest", videoSortCodec);
+  const [query, setQuery] = useUrlFilterState("q", "", textFilterCodec);
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("page", 1, positiveNumberFilterCodec);
   const [reload, setReload] = useState(0);
   const [videos, setVideos] = useState<Video[]>([]);
   const [total, setTotal] = useState(0);

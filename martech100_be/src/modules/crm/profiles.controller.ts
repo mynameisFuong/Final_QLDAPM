@@ -1,3 +1,4 @@
+import { DelegatedCrmOutputInterceptor } from './delegated-crm-output.interceptor';
 import {
   Body,
   Controller,
@@ -7,7 +8,10 @@ import {
   Patch,
   Post,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
+import { selectedMcpOrg } from '../../common/mcp-org';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
 import { ProfilesService } from './profiles.service';
@@ -26,32 +30,39 @@ import {
   UpdateProfileDto,
 } from './dto/profile.dto';
 
+@UseInterceptors(DelegatedCrmOutputInterceptor)
 @Controller('crm/profiles')
 export class ProfilesController {
   constructor(private readonly profiles: ProfilesService) {}
-  @Get() list(@CurrentUser() u: AuthenticatedUser, @Query() q: ProfileListDto) {
-    return this.profiles.list(u.id, q);
+  @McpScope('contacts:read')
+  @Get()
+  list(@CurrentUser() u: AuthenticatedUser, @Query() q: ProfileListDto) {
+    return this.profiles.list(u.id, q, selectedMcpOrg(u));
   }
-  @Post() create(
-    @CurrentUser() u: AuthenticatedUser,
-    @Body() b: CreateProfileDto,
-  ) {
-    return this.profiles.create(u.id, b);
+  @McpScope('contacts:write')
+  @Post()
+  create(@CurrentUser() u: AuthenticatedUser, @Body() b: CreateProfileDto) {
+    return this.profiles.create(u.id, b, selectedMcpOrg(u));
   }
-  @Get('stats') stats(@CurrentUser() u: AuthenticatedUser) {
-    return this.profiles.stats(u.id);
+  @McpScope('contacts:read')
+  @Get('stats')
+  stats(@CurrentUser() u: AuthenticatedUser) {
+    return this.profiles.stats(u.id, selectedMcpOrg(u));
   }
-  @Get('assignees') assignees(@CurrentUser() u: AuthenticatedUser) {
-    return this.profiles.assignees(u.id);
+  @McpScope('contacts:read')
+  @Get('assignees')
+  assignees(@CurrentUser() u: AuthenticatedUser) {
+    return this.profiles.assignees(u.id, selectedMcpOrg(u));
   }
-  @Get('tags') tags(@CurrentUser() u: AuthenticatedUser) {
-    return this.profiles.listTags(u.id);
+  @McpScope('contacts:read')
+  @Get('tags')
+  tags(@CurrentUser() u: AuthenticatedUser) {
+    return this.profiles.listTags(u.id, selectedMcpOrg(u));
   }
-  @Post('tags') createTag(
-    @CurrentUser() u: AuthenticatedUser,
-    @Body() b: CrmTagDto,
-  ) {
-    return this.profiles.createTag(u.id, b);
+  @McpScope('contacts:write')
+  @Post('tags')
+  createTag(@CurrentUser() u: AuthenticatedUser, @Body() b: CrmTagDto) {
+    return this.profiles.createTag(u.id, b, selectedMcpOrg(u));
   }
   @Post('sync') sync(
     @CurrentUser() u: AuthenticatedUser,
@@ -65,46 +76,58 @@ export class ProfilesController {
   ) {
     return this.profiles.fromSource(u.id, b);
   }
-  @Get(':id') detail(
+  @McpScope('contacts:read')
+  @Get(':id')
+  detail(
     @CurrentUser() u: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.profiles.detail(u.id, id);
+    return this.profiles.detail(u.id, id, selectedMcpOrg(u));
   }
-  @Patch(':id') update(
+  @McpScope('contacts:write')
+  @Patch(':id')
+  update(
     @CurrentUser() u: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() b: UpdateProfileDto,
   ) {
-    return this.profiles.update(u.id, id, b);
+    return this.profiles.update(u.id, id, b, selectedMcpOrg(u));
   }
-  @Patch(':id/assignment') assign(
+  @McpScope('contacts:write')
+  @Patch(':id/assignment')
+  assign(
     @CurrentUser() u: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() b: AssignProfileDto,
   ) {
-    return this.profiles.assign(u.id, id, b);
+    return this.profiles.assign(u.id, id, b, selectedMcpOrg(u));
   }
-  @Patch(':id/tags') setTags(
+  @McpScope('contacts:write')
+  @Patch(':id/tags')
+  setTags(
     @CurrentUser() u: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() b: ProfileTagsDto,
   ) {
-    return this.profiles.tags(u.id, id, b);
+    return this.profiles.tags(u.id, id, b, selectedMcpOrg(u));
   }
-  @Post(':id/notes') note(
+  @McpScope('contacts:write')
+  @Post(':id/notes')
+  note(
     @CurrentUser() u: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() b: ProfileNoteDto,
   ) {
-    return this.profiles.note(u.id, id, b);
+    return this.profiles.note(u.id, id, b, selectedMcpOrg(u));
   }
-  @Get(':id/activities') activity(
+  @McpScope('contacts:read')
+  @Get(':id/activities')
+  activity(
     @CurrentUser() u: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() q: ProfileListDto,
   ) {
-    return this.profiles.activity(u.id, id, q);
+    return this.profiles.activity(u.id, id, q, selectedMcpOrg(u));
   }
   @Get(':id/interactions') interactions(
     @CurrentUser() u: AuthenticatedUser,
@@ -113,12 +136,14 @@ export class ProfilesController {
   ) {
     return this.profiles.interactions(u.id, id, q);
   }
-  @Get(':id/notes') notes(
+  @McpScope('contacts:read')
+  @Get(':id/notes')
+  notes(
     @CurrentUser() u: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() q: ProfileListDto,
   ) {
-    return this.profiles.notes(u.id, id, q);
+    return this.profiles.notes(u.id, id, q, selectedMcpOrg(u));
   }
   @Get(':id/source-notes') sourceNotes(
     @CurrentUser() u: AuthenticatedUser,

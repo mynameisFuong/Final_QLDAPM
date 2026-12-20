@@ -16,8 +16,6 @@ import {
   LuCircleHelp,
   LuFlag,
   LuHouse,
-  LuHousePlus,
-  LuLink,
   LuLogOut,
   LuMenu,
   LuMessageCircle,
@@ -25,8 +23,6 @@ import {
   LuMoon,
   LuNewspaper,
   LuSearch,
-  LuSettings,
-  LuShieldCheck,
   LuSun,
 } from "react-icons/lu";
 import { useTheme } from "../../theme";
@@ -116,6 +112,7 @@ type NavigationItem = {
 };
 
 const platformNames: Record<WorkspacePlatform, string> = {
+  omnichannel: "All Channels",
   facebook: "Facebook",
   tiktok: "TikTok",
   youtube: "YouTube",
@@ -204,11 +201,12 @@ const navigationIcons: Partial<Record<string, NavigationItem["icon"]>> = {
   overview: LuHouse,
   fanpage: LuFlag,
   inbox: LuMessageCircle,
+  "omnichannel-inbox": LuMessageCircle,
+  "omnichannel-posts": LuNewspaper,
+  "omnichannel-reports": LuChartNoAxesColumn,
   posts: LuNewspaper,
   comments: LuMessageSquareText,
   reports: LuChartNoAxesColumn,
-  integrations: LuLink,
-  settings: LuSettings,
 };
 
 const navigationLabelKeys: Partial<Record<string, string>> = {
@@ -216,11 +214,11 @@ const navigationLabelKeys: Partial<Record<string, string>> = {
   fanpage: "fanpageLabel",
   inbox: "inboxLabel",
   posts: "postsLabel",
-  settings: "settingsLabel",
 };
 
 const navigationBadgeTones: Partial<Record<string, NavigationItem["badgeTone"]>> = {
   inbox: "blue",
+  "omnichannel-inbox": "blue",
   comments: "rose",
 };
 
@@ -381,16 +379,10 @@ function SidebarContent({
   navBadges?: DashboardShellProps["navBadges"];
   onToggleCollapse?: () => void;
 }) {
-  const { user } = useAuth();
   const t = useTranslations("channels.dashboardShell");
-  const navigationItems: NavigationItem[] = [
-    ...(user?.role === "admin" && platform === "facebook"
-      ? [
-          { id: "page-access", label: t("pageAccessLabel"), href: "/workspace/facebook/page-access", icon: LuShieldCheck },
-        ]
-      : []),
-    ...navigation.map((item) => toNavigationItem(item, t)),
-  ];
+  const navigationItems: NavigationItem[] = navigation.map((item) =>
+    toNavigationItem(item, t),
+  );
   const primaryNavigation = navigationItems.filter((item) => !secondaryNavigationIds.has(item.id));
   const secondaryNavigation = navigationItems.filter((item) => secondaryNavigationIds.has(item.id));
 
@@ -672,7 +664,12 @@ export function DashboardShell({
   navBadges,
 }: DashboardShellProps) {
   const t = useTranslations("channels.dashboardShell");
-  const navigation = platform ? workspaceNav[platform] : [];
+  const tv = useTranslations("workspaceShared.video.nav");
+  const videoNavKeys: Record<string, string> = {
+    reports: "reports", "tiktok-growth": "growth", "tiktok-videos": "videos", "tiktok-posts": "upload", "tiktok-comments": "comments",
+    youtube: "reports", "youtube-growth": "growth", "youtube-videos": "videos", "youtube-upload": "upload", "youtube-comments": "comments",
+  };
+  const navigation = platform ? workspaceNav[platform].map(item => (platform === "youtube" || platform === "tiktok") && videoNavKeys[item.id] ? { ...item, label: tv(videoNavKeys[item.id]) } : item) : [];
   const collapsed = useSyncExternalStore(
     subscribeSidebarCollapsed,
     readSidebarCollapsed,

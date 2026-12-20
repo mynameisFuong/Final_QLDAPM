@@ -1,11 +1,15 @@
 "use client";
 
+import { FacebookPageAvatar } from "../facebook-page-avatar";
+
 import { AnchoredPopover } from "@/app/components/anchored-popover";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   LuCheck,
+  LuMail,
+  LuMailOpen,
   LuLayers,
   LuListFilter,
   LuMessagesSquare,
@@ -80,6 +84,7 @@ export type ConversationListProps = {
   tagFilters: string[];
   onTagFiltersChange: (tagIds: string[]) => void;
   onTogglePin: (conversation: InboxConversation) => void;
+  onReadState: (conversation: InboxConversation, unread: boolean) => void;
   /** People writing in for the first time since the page loaded. */
   newArrivalCount: number;
   onDismissNewArrivals: () => void;
@@ -110,6 +115,7 @@ export function ConversationList({
   tagFilters,
   onTagFiltersChange,
   onTogglePin,
+  onReadState,
   newArrivalCount,
   onDismissNewArrivals,
 }: ConversationListProps) {
@@ -307,6 +313,15 @@ export function ConversationList({
                   >
                     <LuPin className={`h-3.5 w-3.5 ${pinned ? "fill-current" : ""}`} aria-hidden="true" />
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => onReadState(conversation, !isUnread(conversation))}
+                    title={isUnread(conversation) ? t("markRead") : t("markUnread")}
+                    aria-label={isUnread(conversation) ? t("markRead") : t("markUnread")}
+                    className={`absolute right-10 top-2 flex h-7 w-7 items-center justify-center rounded-lg border border-[#E3E9F3] bg-white text-[#1877F2] shadow-sm transition hover:bg-blue-50 dark:border-slate-700 dark:bg-[#0F1D33] ${ui.focusRing}`}
+                  >
+                    {isUnread(conversation) ? <LuMailOpen className="h-3.5 w-3.5" /> : <LuMail className="h-3.5 w-3.5" />}
+                  </button>
                   {!hideDivider && (
                     <span
                       aria-hidden="true"
@@ -358,7 +373,7 @@ function ConversationItem({
       onClick={() => onSelect(conversation.threadId)}
       aria-current={selected ? "true" : undefined}
       title={`${customerName} · ${conversation.page.name}`}
-      className={`flex min-h-[76px] w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition ${ui.focusRing} ${
+      className={`flex min-h-[76px] w-full items-center gap-3 rounded-xl border px-3 py-2 pr-20 text-left transition ${ui.focusRing} ${
         selected
           ? "border-[#1877F2]/55 bg-[#EEF5FF] shadow-[0_6px_18px_rgba(24,119,242,0.12)] dark:border-[#2F7FF0] dark:bg-[#0F1D35] dark:bg-[linear-gradient(90deg,rgba(24,119,242,0.34),rgba(24,119,242,0.16))] dark:shadow-[0_0_0_1px_rgba(47,127,240,0.35),0_8px_28px_rgba(24,119,242,0.30)]"
           : "border-transparent hover:bg-[#F4F7FC] dark:hover:bg-[#101F37]"
@@ -594,25 +609,13 @@ function FilterMenu({
 }
 
 function PageAvatar({ page, className }: { page: FacebookPage; className: string }) {
-  const [failed, setFailed] = useState(false);
-  if (page.pictureUrl && !failed) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- URL is supplied dynamically by the backend
-      <img
-        src={page.pictureUrl}
-        alt=""
-        onError={() => setFailed(true)}
-        className={`${className} shrink-0 rounded-full object-cover`}
-      />
-    );
-  }
   return (
-    <span
-      className={`${className} flex shrink-0 items-center justify-center rounded-full font-semibold ring-1 ${avatarTone(page.name)}`}
-      aria-hidden="true"
-    >
-      {initials(page.name)}
-    </span>
+    <FacebookPageAvatar
+      pageId={page.id}
+      name={page.name}
+      pictureUrl={page.pictureUrl}
+      className={className}
+    />
   );
 }
 

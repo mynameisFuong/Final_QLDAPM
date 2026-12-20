@@ -1,3 +1,4 @@
+import { getClientAttributionHeaders } from "@/lib/client-ip";
 import { NextRequest, NextResponse } from "next/server";
 import { getApiBaseUrl, getApiToken } from "@/lib/api-server";
 
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!token) return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
   try {
     const upstream = await fetch(`${getApiBaseUrl()}/api/v1/inbox/zalo/messages/${encodeURIComponent(messageId)}/file`, {
-      headers: { Authorization: `Bearer ${token}` }, cache: "no-store", redirect: "error",
+      headers: { ...getClientAttributionHeaders(request.headers), Authorization: `Bearer ${token}` }, cache: "no-store", redirect: "error",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]),
     });
     if (!upstream.ok) {

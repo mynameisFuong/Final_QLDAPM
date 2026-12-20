@@ -9,6 +9,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { CrmChannel } from '@prisma/client';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
+import { selectedMcpOrg } from '../../common/mcp-org';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
 import {
@@ -31,11 +33,13 @@ export class EmployeePerformanceController {
   ) {
     return this.performance.report(user.id, q);
   }
-  @Get('summary') summary(
+  @McpScope('reports:read')
+  @Get('summary')
+  summary(
     @CurrentUser() user: AuthenticatedUser,
     @Query() q: EmployeePerformanceQuery,
   ) {
-    return this.performance.report(user.id, q, true);
+    return this.performance.report(user.id, q, true, selectedMcpOrg(user));
   }
   @Post('conversations/:channel/:id/resolution') resolution(
     @CurrentUser() user: AuthenticatedUser,

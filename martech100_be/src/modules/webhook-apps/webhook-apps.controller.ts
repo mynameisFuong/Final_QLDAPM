@@ -1,3 +1,5 @@
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
+import { selectedMcpOrg } from '../../common/mcp-org';
 import {
   Body,
   Controller,
@@ -29,20 +31,23 @@ export class WebhookAppsController {
     return this.webhookApps.create(user.id, dto);
   }
 
+  @McpScope('webhooks:read')
   @Get()
   listMine(@CurrentUser() user: AuthenticatedUser) {
-    return this.webhookApps.listMine(user.id);
+    return this.webhookApps.listMine(user.id, selectedMcpOrg(user));
   }
 
   // Must be declared before `:id` so it isn't swallowed as a param route.
+  @McpScope('webhooks:read')
   @Get('event-types')
   listEventTypes() {
     return WEBHOOK_EVENT_TYPES;
   }
 
+  @McpScope('webhooks:read')
   @Get(':id')
   getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.webhookApps.getOne(user.id, id);
+    return this.webhookApps.getOne(user.id, id, selectedMcpOrg(user));
   }
 
   @Patch(':id')
@@ -76,12 +81,13 @@ export class WebhookAppsController {
     return this.webhookApps.createWebhook(user.id, id, dto);
   }
 
+  @McpScope('webhooks:read')
   @Get(':id/webhooks')
   listWebhooks(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return this.webhookApps.listWebhooks(user.id, id);
+    return this.webhookApps.listWebhooks(user.id, id, selectedMcpOrg(user));
   }
 
   @Patch(':id/webhooks/:webhookId')

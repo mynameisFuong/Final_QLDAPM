@@ -217,6 +217,23 @@ export interface ZaloPersonalAlias {
   alias: string;
 }
 
+export interface ZaloPersonalReceivedFriendRequest {
+  userId: string;
+  displayName: string;
+  zaloName: string | null;
+  avatarUrl: string | null;
+  phoneNumber: string | null;
+  message: string | null;
+  sentAt: string | null;
+  seen: boolean;
+}
+
+export interface ZaloPersonalDeleteChatLastMessage {
+  ownerId: string;
+  cliMsgId: string;
+  globalMsgId: string;
+}
+
 export interface ZaloPersonalHistoryPage {
   messages: ZaloPersonalIncomingMessage[];
   /** Cursor Zalo returned for the next, older page. */
@@ -567,6 +584,21 @@ export interface ZaloPersonalConnector {
     userId: string,
     message: string,
   ): Promise<ZaloPersonalFriendRequestOutcome>;
+  /** Lists incoming friend requests waiting to be accepted or rejected. */
+  listReceivedFriendRequests?(
+    connectionId: string,
+  ): Promise<ZaloPersonalReceivedFriendRequest[]>;
+  /** Accepts an incoming friend request from `userId`. */
+  acceptFriendRequest?(connectionId: string, userId: string): Promise<void>;
+  /** Rejects an incoming friend request from `userId`. */
+  rejectFriendRequest?(connectionId: string, userId: string): Promise<void>;
+  /** Removes (unfriends) an existing Zalo friend. */
+  removeFriend?(connectionId: string, userId: string): Promise<void>;
+  /** Deletes a chat thread on Zalo up to `lastMessage`. */
+  deleteChat?(
+    context: ZaloPersonalThreadContext,
+    lastMessage: ZaloPersonalDeleteChatLastMessage,
+  ): Promise<void>;
   /** Adds one or more members (by Zalo user id) to a group we belong to. */
   addGroupMembers(
     connectionId: string,
@@ -746,6 +778,34 @@ export class UnconfiguredZaloPersonalConnector implements ZaloPersonalConnector 
   }
 
   sendFriendRequest(): Promise<ZaloPersonalFriendRequestOutcome> {
+    throw new NotImplementedException(
+      'Zalo Personal connector is not configured',
+    );
+  }
+
+  listReceivedFriendRequests(): Promise<ZaloPersonalReceivedFriendRequest[]> {
+    return Promise.resolve([]);
+  }
+
+  acceptFriendRequest(): Promise<void> {
+    throw new NotImplementedException(
+      'Zalo Personal connector is not configured',
+    );
+  }
+
+  rejectFriendRequest(): Promise<void> {
+    throw new NotImplementedException(
+      'Zalo Personal connector is not configured',
+    );
+  }
+
+  removeFriend(): Promise<void> {
+    throw new NotImplementedException(
+      'Zalo Personal connector is not configured',
+    );
+  }
+
+  deleteChat(): Promise<void> {
     throw new NotImplementedException(
       'Zalo Personal connector is not configured',
     );

@@ -1,6 +1,9 @@
 "use client";
 
+import { FacebookPageAvatar } from "../facebook-page-avatar";
+
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useUrlFilterState, choiceFilterCodec, positiveNumberFilterCodec, textFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -53,40 +56,16 @@ type PageAvatarProps = {
   size?: "small" | "large";
 };
 
-const avatarColors = [
-  "from-orange-100 to-orange-200 text-orange-700 dark:from-orange-900 dark:to-orange-800 dark:text-orange-200",
-  "from-violet-100 to-violet-200 text-violet-700 dark:from-violet-900 dark:to-violet-800 dark:text-violet-200",
-  "from-emerald-100 to-emerald-200 text-emerald-700 dark:from-emerald-900 dark:to-emerald-800 dark:text-emerald-200",
-  "from-amber-100 to-amber-200 text-amber-700 dark:from-amber-900 dark:to-amber-800 dark:text-amber-200",
-];
-
 function PageAvatar({ page, size = "small" }: PageAvatarProps) {
   const t = useTranslations("channels.fanpageDirectory");
-  const [failed, setFailed] = useState(false);
   const dimension = size === "large" ? "h-16 w-16 text-xl" : "h-9 w-9 text-sm";
-  const colorIndex = Array.from(page.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % avatarColors.length;
-
-  if (!page.pictureUrl || failed) {
-    return (
-      <span
-        aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold ${dimension} ${avatarColors[colorIndex]}`}
-      >
-        {page.name.trim().charAt(0).toLocaleUpperCase("vi") || "F"}
-      </span>
-    );
-  }
-
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- URL is returned dynamically by Facebook Graph API
-    <img
-      src={page.pictureUrl}
+    <FacebookPageAvatar
+      pageId={page.id}
+      name={page.name}
+      pictureUrl={page.pictureUrl}
       alt={t("avatarAlt", { name: page.name })}
-      width={size === "large" ? 64 : 36}
-      height={size === "large" ? 64 : 36}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={`shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700 ${dimension}`}
+      className={dimension}
     />
   );
 }
@@ -261,14 +240,16 @@ function PageDetailsDialog({ page, onClose }: { page: FacebookPage; onClose: () 
   );
 }
 
+const FANPAGE_SORT_CODEC = choiceFilterCodec<PageSort>(["name-asc", "name-desc", "id-asc", "reach-desc", "views-desc", "comments-desc", "engagement-desc"]);
+
 export function FanpageDirectory({ pages, loading, error, query, onQueryChange, onRetry }: FanpageDirectoryProps) {
   const t = useTranslations("channels.fanpageDirectory");
-  const [category, setCategory] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [sort, setSort] = useState<PageSort>("name-asc");
+  const [category, setCategory] = useUrlFilterState("category", "all", textFilterCodec);
+  const [status, setStatus] = useUrlFilterState("status", "all", textFilterCodec);
+  const [sort, setSort] = useUrlFilterState<PageSort>("sort", "name-asc", FANPAGE_SORT_CODEC);
   const [view, setView] = useState<"list" | "grid">("list");
-  const [pageSize, setPageSize] = useState(10);
-  const [pageNumber, setPageNumber] = useState(1);
+  const [pageSize, setPageSize] = useUrlFilterState("pageSize", 10, positiveNumberFilterCodec);
+  const [pageNumber, setPageNumber] = useUrlFilterState("page", 1, positiveNumberFilterCodec);
   const [selectedPage, setSelectedPage] = useState<FacebookPage | null>(null);
 
   const categories = useMemo(

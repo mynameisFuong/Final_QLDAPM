@@ -30,7 +30,9 @@ class TestIdentityGuard implements CanActivate {
 
 describe('bulk admin HTTP boundary', () => {
   let app: INestApplication;
+  const personal = { listAccounts: jest.fn() };
   const bulk = {
+    localDemoAccounts: jest.fn().mockResolvedValue([]),
     import: jest.fn(),
     summary: jest.fn(),
     start: jest.fn(),
@@ -50,7 +52,7 @@ describe('bulk admin HTTP boundary', () => {
         ThrottlerStorageService,
         { provide: ZaloBulkService, useValue: bulk },
         { provide: ZaloBulkWorkbookService, useValue: workbook },
-        { provide: ZaloPersonalService, useValue: { listAccounts: jest.fn() } },
+        { provide: ZaloPersonalService, useValue: personal },
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -70,6 +72,41 @@ describe('bulk admin HTTP boundary', () => {
   });
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('marks only the owned bulk demo nick usable on the bulk-specific account route', async () => {
+    personal.listAccounts.mockResolvedValue({
+      accounts: [
+        {
+          accountId: 'demo',
+          connected: false,
+          usable: false,
+          status: 'expired',
+        },
+        {
+          accountId: 'real',
+          connected: false,
+          usable: false,
+          status: 'expired',
+        },
+      ],
+      limit: 5,
+    });
+    bulk.localDemoAccounts.mockResolvedValueOnce([{ id: 'demo' }]);
+    const response = await request(app.getHttpServer())
+      .get('/zalo-personal/bulk-campaigns/accounts')
+      .set('x-test-role', 'admin')
+      .expect(200);
+    expect(response.body.accounts[0]).toMatchObject({
+      connected: true,
+      usable: true,
+      demo: true,
+    });
+    expect(response.body.accounts[1]).toMatchObject({
+      connected: false,
+      status: 'expired',
+    });
+    expect(bulk.localDemoAccounts).toHaveBeenCalledWith('owner');
   });
 
   it('requires authentication and admin role', async () => {
@@ -108,7 +145,7 @@ describe('bulk admin HTTP boundary', () => {
       .expect(201);
     expect(bulk.import).toHaveBeenCalledWith(
       'owner',
-      expect.objectContaining({ messageOrder: [3, 1, 2], intervalMs: 15000 }),
+      expect.objectContaining({ messageOrder: [3, 1, 2], intervalMs: 30000 }),
       expect.objectContaining({ originalname: 'customers.xlsx' }),
       expect.any(AbortSignal),
     );

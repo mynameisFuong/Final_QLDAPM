@@ -50,6 +50,10 @@ export function ZaloOAuthCallbackNotice() {
 
   useEffect(() => {
     if (!connected && !error) return;
+    const query = new URLSearchParams(window.location.search);
+    query.delete("connected");
+    query.delete("error");
+    const returnTo = query.size ? `${pathname}?${query}` : pathname;
 
     if (connected === "true") {
       sessionStorage.removeItem(AUTO_RETRY_FLAG);
@@ -58,7 +62,7 @@ export function ZaloOAuthCallbackNotice() {
         kind: "success",
         message: t("connectedSuccess"),
       });
-      router.replace(pathname);
+      router.replace(returnTo);
       return;
     }
 
@@ -68,7 +72,7 @@ export function ZaloOAuthCallbackNotice() {
         kind: "retrying",
         message: t("retrying"),
       });
-      router.replace(pathname);
+      router.replace(returnTo);
       void startZaloOAuth()
         .then(({ authorizationUrl }) => {
           window.location.href = authorizationUrl;
@@ -85,7 +89,7 @@ export function ZaloOAuthCallbackNotice() {
       kind: "error",
       message: t(ERROR_MESSAGE_KEYS[error ?? ""] ?? ERROR_MESSAGE_KEYS.zalo_oauth_failed),
     });
-    router.replace(pathname);
+    router.replace(returnTo);
   }, [connected, error, pathname, router, t]);
 
   if (!notice) return null;

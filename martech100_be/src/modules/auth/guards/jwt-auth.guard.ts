@@ -1,6 +1,12 @@
-import { ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { firstValueFrom, isObservable } from 'rxjs';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
+import { MCP_SCOPE } from '../../../common/decorators/mcp-scope.decorator';
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator';
 
 /**
@@ -14,7 +20,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     super();
   }
 
-  canActivate(context: ExecutionContext) {
+  async canActivate(context: ExecutionContext) {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -22,6 +28,16 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     if (isPublic) {
       return true;
     }
-    return super.canActivate(context);
+    const allowed = await super.canActivate(context);
+    const request = context.switchToHttp().getRequest();
+    const delegated = request.user?.delegated;
+    const scope = this.reflector.get<string>(MCP_SCOPE, context.getHandler());
+    if (delegated && (!scope || !delegated.scopes.includes(scope)))
+      throw new ForbiddenException();
+    if (scope && request.headers['x-mcp-via'] === 'mcp' && !delegated)
+      throw new ForbiddenException();
+    if (delegated && request.headers['x-mcp-org-id'] !== delegated.orgId)
+      throw new ForbiddenException();
+    return isObservable(allowed) ? firstValueFrom(allowed) : allowed;
   }
 }

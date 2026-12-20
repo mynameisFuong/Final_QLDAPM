@@ -1,5 +1,7 @@
-import { TikTokAccountsLoader } from "./tiktok-accounts-loader";
+import { redirectToConnections, type ConnectionQuery } from "@/app/platforms/connections/connection-route";
 
-export default function TikTokAccountsPage() {
-  return <TikTokAccountsLoader />;
+export default async function LegacyConnectionsPage({ searchParams }: {
+  searchParams: Promise<ConnectionQuery>;
+}) {
+  redirectToConnections("tiktok", await searchParams);
 }

@@ -5,6 +5,9 @@ import { UploadChannelPicker, type UploadChannel } from './upload-channel-picker
 import { UploadResults } from './upload-results';
 import { ConfirmDialog } from '@/app/settings/confirm-dialog';
 import { apiFetch, ApiError } from '@/lib/api-client';
+import { useUrlFilterState, nullableTextFilterCodec, textFilterCodec, jsonFilterCodec, positiveNumberFilterCodec } from '@/lib/use-url-filter-state';
+
+const youtubeDaysCodec = jsonFilterCodec<7 | 28 | 90 | "all">();
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -162,16 +165,16 @@ async function readResponse<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 export function YouTubeDemo({ view = "overview" }: { view?: "overview" | "videos" | "upload" | "comments" }) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useUrlFilterState("q", "", textFilterCodec);
   const [channels, setChannels] = useState<Channel[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useUrlFilterState("channel", null, nullableTextFilterCodec);
   const [channelLoading, setChannelLoading] = useState(true);
   const [channelError, setChannelError] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [newChannelId, setNewChannelId] = useState("");
   const [adding, setAdding] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [channelPage, setChannelPage] = useState(1);
+  const [channelPage, setChannelPage] = useUrlFilterState("page", 1, positiveNumberFilterCodec);
   const [channelHasMore, setChannelHasMore] = useState(false);
   const [channelTotal, setChannelTotal] = useState(0);
   const [channelSummary, setChannelSummary] = useState<ChannelsResponse["summary"]>(undefined);
@@ -236,7 +239,7 @@ export function YouTubeDemo({ view = "overview" }: { view?: "overview" | "videos
     setUploadOpen(true);
   };
   const autoSyncedIds = useRef(new Set<string>());
-  const [analyticsDays, setAnalyticsDays] = useState<7 | 28 | 90 | "all">(28);
+  const [analyticsDays, setAnalyticsDays] = useUrlFilterState<7 | 28 | 90 | "all">("days", 28, youtubeDaysCodec);
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
   const [analyticsChannelId, setAnalyticsChannelId] = useState<string | null>(null);
   const [analyticsLoadedDays, setAnalyticsLoadedDays] = useState<7 | 28 | 90 | "all" | null>(null);
@@ -292,14 +295,14 @@ export function YouTubeDemo({ view = "overview" }: { view?: "overview" | "videos
     } finally {
       if (!signal?.aborted) setChannelLoading(false);
     }
-  }, []);
+  }, [setChannelPage, setSelectedId]);
 
   useEffect(() => {
     const controller = new AbortController();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the fetch synchronizes this view with the YouTube API
-    void loadChannels(controller.signal);
+    void loadChannels(controller.signal, channelPage);
     return () => controller.abort();
-  }, [loadChannels]);
+  }, [loadChannels, channelPage]);
 
   const selected =
     channels.find((channel) => channel.id === selectedId) ?? null;

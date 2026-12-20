@@ -1,6 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useState } from "react";
+import { useUrlFilterState, textFilterCodec, booleanFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import { useToolResource } from "./zalo-tools-api";
 import {
@@ -32,11 +35,12 @@ export function ZaloSearchTools({
   accountId: string;
   onOpen: (conversationId: string, messageId?: string | null) => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [allAccounts, setAllAccounts] = useState(false);
+  const tz = useTranslations("inbox.zaloTools");
+  const [query, setQuery] = useUrlFilterState("messageQ", "", textFilterCodec);
+  const [type, setType] = useUrlFilterState("messageType", "", textFilterCodec);
+  const [from, setFrom] = useUrlFilterState("messageFrom", "", textFilterCodec);
+  const [to, setTo] = useUrlFilterState("messageTo", "", textFilterCodec);
+  const [allAccounts, setAllAccounts] = useUrlFilterState("allAccounts", false, booleanFilterCodec);
   const [search, setSearch] = useState<string | null>(null);
   const [cursors, setCursors] = useState<string[]>([]);
   const cursor = cursors.at(-1);
@@ -47,10 +51,7 @@ export function ZaloSearchTools({
   );
   return (
     <div className="grid gap-4">
-      <p className="text-sm">
-        Tìm trong dữ liệu đã đồng bộ về MARTECH100, gồm cả tin nhắn chưa tải lên
-        màn hình.
-      </p>
+      <p className="text-sm">{tz("searchDataSyncedToMartech100IncludingMessagesOutside")}</p>
       <form
         className="grid gap-3"
         onSubmit={(event) => {
@@ -67,7 +68,7 @@ export function ZaloSearchTools({
           resource.refresh();
         }}
       >
-        <ToolField label="Từ khóa tìm kiếm Zalo">
+        <ToolField label={tz("zaloSearchKeyword")}>
           <input
             className={toolInput}
             required
@@ -77,20 +78,20 @@ export function ZaloSearchTools({
             onChange={(event) => setQuery(event.target.value)}
           />
         </ToolField>
-        <ToolField label="Loại kết quả">
+        <ToolField label={tz("resultType")}>
           <select
             className={toolInput}
             value={type}
             onChange={(event) => setType(event.target.value)}
           >
             {[
-              ["", "Tất cả"],
-              ["FRIEND", "Bạn bè"],
-              ["GROUP", "Nhóm"],
-              ["MESSAGE", "Tin nhắn"],
-              ["IMAGE", "Ảnh"],
+              ["", tz("all")],
+              ["FRIEND", tz("friend")],
+              ["GROUP", tz("group")],
+              ["MESSAGE", tz("messages2")],
+              ["IMAGE", tz("image")],
               ["VIDEO", "Video"],
-              ["FILE", "Tệp"],
+              ["FILE", tz("file")],
             ].map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -99,7 +100,7 @@ export function ZaloSearchTools({
           </select>
         </ToolField>
         <div className="grid grid-cols-2 gap-2">
-          <ToolField label="Từ ngày">
+          <ToolField label={tz("fromDate")}>
             <input
               type="date"
               className={toolInput}
@@ -107,7 +108,7 @@ export function ZaloSearchTools({
               onChange={(event) => setFrom(event.target.value)}
             />
           </ToolField>
-          <ToolField label="Đến ngày">
+          <ToolField label={tz("toDate")}>
             <input
               type="date"
               className={toolInput}
@@ -122,9 +123,7 @@ export function ZaloSearchTools({
             type="checkbox"
             checked={allAccounts}
             onChange={(event) => setAllAccounts(event.target.checked)}
-          />{" "}
-          Tất cả tài khoản Zalo của tôi
-        </label>
+          />{" "}{tz("allMyZaloAccounts")}</label>
         <button
           className={toolButton}
           disabled={
@@ -132,24 +131,22 @@ export function ZaloSearchTools({
             query.trim().length < 2 ||
             Boolean(from && to && from > to)
           }
-        >
-          Tìm kiếm
-        </button>
+        >{tz("search")}</button>
       </form>
       <ToolFeedback loading={resource.loading} error={resource.error} />
       {resource.data && (
         <>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#52627A] dark:text-[#A3B1C6]">
             {resource.data.coverage.note}
           </p>
           {resource.data.items.map((item) => (
             <div
               key={`${item.resultType}:${item.resultId}`}
-              className="grid gap-1 rounded-lg border border-slate-600 p-3 text-sm"
+              className="grid gap-1 rounded-lg border border-[#DCE4F0] p-3 text-sm dark:border-[rgba(120,160,220,0.2)]"
             >
               <p className="font-medium">{item.title}</p>
               <p className="break-words">{item.subtitle}</p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#52627A] dark:text-[#A3B1C6]">
                 {item.sourceAccountName} · {item.resultType}
               </p>
               {item.conversationId ? (
@@ -157,18 +154,14 @@ export function ZaloSearchTools({
                   type="button"
                   className={toolButton}
                   onClick={() => onOpen(item.conversationId!, item.messageId)}
-                >
-                  Mở hội thoại
-                </button>
+                >{tz("openConversation")}</button>
               ) : (
-                <Link className={toolButton} href="/workspace/zalo/contacts">
-                  Mở danh bạ
-                </Link>
+                <Link className={toolButton} href="/workspace/zalo/contacts">{tz("openContacts")}</Link>
               )}
             </div>
           ))}
           {!resource.data.items.length && (
-            <p className="text-sm">Không tìm thấy kết quả.</p>
+            <p className="text-sm">{tz("noResultsFound")}</p>
           )}
           <div className="flex justify-between gap-2">
             <button
@@ -176,9 +169,7 @@ export function ZaloSearchTools({
               className={toolButton}
               disabled={resource.loading || !cursors.length}
               onClick={() => setCursors((previous) => previous.slice(0, -1))}
-            >
-              Trang trước
-            </button>
+            >{tz("previousPage")}</button>
             <button
               type="button"
               className={toolButton}
@@ -192,7 +183,7 @@ export function ZaloSearchTools({
                 ])
               }
             >
-              Trang sau
+              {tz("nextPage")}
             </button>
           </div>
         </>

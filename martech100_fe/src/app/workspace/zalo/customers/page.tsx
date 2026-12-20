@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useUrlFilterState, textFilterCodec, nullableTextFilterCodec } from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import { Search, Tags, UserRound } from "lucide-react";
 import {
@@ -34,8 +35,8 @@ export default function ZaloCustomersPage() {
 function CustomersContent({ query }: { query: string }) {
   const t = useTranslations("workspaceZaloDashboard.customers");
   const { conversations, loading, error, unavailable } = useZaloWorkspaceConversations();
-  const [tagId, setTagId] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tagId, setTagId] = useUrlFilterState("tag", "all", textFilterCodec);
+  const [selectedId, setSelectedId] = useUrlFilterState("customer", null, nullableTextFilterCodec);
 
   const customers = useMemo(
     () => conversations.filter((conversation) => conversation.threadType === "USER"),

@@ -1,10 +1,13 @@
 import {
+  BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { assertLocalDemoDatabase } from '../../common/local-demo-database';
 import { FacebookPage, PageLinkStatus, Prisma } from '@prisma/client';
 import { TokenEncryptionService } from '../../common/crypto/token-encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -29,6 +32,7 @@ import {
 import { FacebookMessageSentWebhookEvent } from '../webhook-apps/events/facebook-message-sent.webhook-event';
 import { FacebookMessageReceivedWebhookEvent } from '../webhook-apps/events/facebook-message-received.webhook-event';
 import { I18nContext } from 'nestjs-i18n';
+import { SimulateInboxReplyDto } from './dto/send-inbox-message.dto';
 
 /** Messages pulled per thread when refreshing a single stale conversation. */
 const MESSAGES_PER_REFRESH = 50;
@@ -374,16 +378,89 @@ export class InboxSyncService {
     return { messages: messagesSynced };
   }
 
+  /** Writes into the local comparison database without provider calls or webhooks. */
+  async simulateDemoReply(userId: string, dto: SimulateInboxReplyDto) {
+    assertLocalDemoDatabase('FB_INBOX_LOCAL_DEMO_REPLIES');
+
+    const thread = await this.prisma.conversation.findFirst({
+      where: {
+        id: dto.threadId,
+        page: { isActive: true, pageAccessToken: null },
+      },
+      select: {
+        id: true,
+        page: { select: { pageId: true, pageName: true } },
+        customer: { select: { fbUserId: true } },
+      },
+    });
+    if (!thread) throw new NotFoundException();
+    const page = /^local-facebook-inbox-demo-v1:([^:]+):page-\d+$/.exec(
+      thread.page.pageId,
+    );
+    const peer = /^local-facebook-inbox-demo-v1:([^:]+):peer-\d+$/.exec(
+      thread.customer.fbUserId,
+    );
+    if (!page || !peer || page[1] !== peer[1]) throw new NotFoundException();
+    await this.crmAccess.assertFacebookReply(userId, thread.page.pageId);
+    const body = dto.message.trim();
+    if (!body) throw new BadRequestException();
+
+    const fbMessageId = `local-demo-reply:${userId}:${dto.requestId}`;
+    const result = await this.prisma.$transaction(async (tx) => {
+      const sentAt = new Date();
+      const { count } = await tx.message.createMany({
+        data: {
+          fbMessageId,
+          conversationId: thread.id,
+          body,
+          sentAt,
+          senderFbId: thread.page.pageId,
+          senderName: thread.page.pageName,
+          isFromPage: true,
+        },
+        skipDuplicates: true,
+      });
+      const message = await tx.message.findUniqueOrThrow({
+        where: { fbMessageId },
+      });
+      if (message.conversationId !== thread.id || message.body !== body)
+        throw new ConflictException({ error: 'IDEMPOTENCY_PAYLOAD_MISMATCH' });
+      if (count) {
+        await tx.conversation.updateMany({
+          where: { id: thread.id, updatedAt: { lte: sentAt } },
+          data: {
+            updatedAt: sentAt,
+            lastMessage: body,
+            lastMessageFromPage: true,
+          },
+        });
+      }
+      return { message, created: count > 0 };
+    });
+    if (result.created) this.events.emitConversationChanged(thread.id);
+    return {
+      status: 'SIMULATED',
+      threadId: thread.id,
+      requestId: dto.requestId,
+      messageId: result.message.fbMessageId,
+      message: body,
+      createdTime: result.message.sentAt.toISOString(),
+    };
+  }
+
+  async assertKnownFacebookThread(pageId: string, recipientId: string) {
+    const thread = await this.prisma.conversation.findFirst({
+      where: {
+        customer: { fbUserId: recipientId, page: { pageId, isActive: true } },
+      },
+      select: { id: true },
+    });
+    if (!thread) throw new NotFoundException();
+  }
+
   /**
-   * Sends a Messenger reply as the Page, then persists it onto the matching
-   * conversation — best-effort: a thread that was never synced still sends
-   * fine, it just has nothing to attach the reply to locally.
-   */
-  /**
-   * Facebook's Send API accepts exactly one attachment per call — so N files
-   * plus an optional caption become N+1 separate real Facebook messages,
-   * sent in order (files first) and persisted as that many separate rows,
-   * each with its own genuine `fbMessageId`. Returns all of them.
+   * Sends replies through Facebook and persists them if the thread was synced.
+   * Files and the optional caption are sent in order as separate messages.
    */
   async sendMessage(
     userId: string,
@@ -395,6 +472,16 @@ export class InboxSyncService {
       filename: string;
       contentType: string;
     }>,
+    onProviderConfirmed?: (
+      result: Array<{
+        id: string;
+        message: string | null;
+        attachments: MessageAttachmentRecord[];
+        createdTime: string;
+        from: { id: string; name: string };
+        isFromPage: boolean;
+      }>,
+    ) => Promise<void>,
   ) {
     const page = await this.prisma.facebookPage.findFirst({
       where: { pageId },
@@ -447,6 +534,8 @@ export class InboxSyncService {
         recipientId,
         text,
       );
+      if (onProviderConfirmed && !result.message_id)
+        throw new Error('Missing Facebook message ID');
       sent.push({
         fbMessageId: result.message_id ?? `local-${randomUUID()}`,
         body: text,
@@ -455,6 +544,15 @@ export class InboxSyncService {
     }
 
     const sentAt = new Date();
+    const messages = sent.map((item) => ({
+      id: item.fbMessageId,
+      message: item.body,
+      attachments: item.attachments ?? [],
+      createdTime: sentAt.toISOString(),
+      from: { id: page.pageId, name: page.pageName },
+      isFromPage: true,
+    }));
+    await onProviderConfirmed?.(messages);
 
     const customer = await this.prisma.customer.findUnique({
       where: { pageId_fbUserId: { pageId: page.id, fbUserId: recipientId } },
@@ -467,19 +565,26 @@ export class InboxSyncService {
 
     if (conversation) {
       for (const item of sent) {
-        await this.prisma.message.create({
-          data: {
-            fbMessageId: item.fbMessageId,
-            conversationId: conversation.id,
-            senderFbId: page.pageId,
-            senderName: page.pageName,
-            isFromPage: true,
-            body: item.body,
-            attachments: (item.attachments ?? undefined) as
-              Prisma.InputJsonValue | undefined,
-            sentAt,
-          },
-        });
+        const data = {
+          fbMessageId: item.fbMessageId,
+          conversationId: conversation.id,
+          senderFbId: page.pageId,
+          senderName: page.pageName,
+          isFromPage: true,
+          body: item.body,
+          attachments: (item.attachments ?? undefined) as
+            Prisma.InputJsonValue | undefined,
+          sentAt,
+        };
+        if (onProviderConfirmed) {
+          await this.prisma.message.upsert({
+            where: { fbMessageId: item.fbMessageId },
+            create: data,
+            update: {},
+          });
+        } else {
+          await this.prisma.message.create({ data });
+        }
       }
       const last = sent[sent.length - 1];
       await this.prisma.conversation.update({
@@ -504,14 +609,7 @@ export class InboxSyncService {
       ),
     );
 
-    return sent.map((item) => ({
-      id: item.fbMessageId,
-      message: item.body,
-      attachments: item.attachments ?? [],
-      createdTime: sentAt.toISOString(),
-      from: { id: page.pageId, name: page.pageName },
-      isFromPage: true,
-    }));
+    return messages;
   }
 
   // -----------------------------------------------------------------------

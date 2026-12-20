@@ -3,6 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useUrlFilterState,
+  choiceFilterCodec,
+  textFilterCodec,
+} from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -23,6 +28,14 @@ import {
 import type { TikTokAccount } from "@/lib/tiktok-account-store";
 import { syncAllTikTok } from "@/lib/tiktok-sync-client";
 import { TikTokVideoViewer } from "./tiktok-video-viewer";
+import {
+  TikTokPageHeader,
+  VideoViewToggle,
+  videoButton,
+  videoUi,
+} from "../workspace-ui";
+import { videoFiltersCodec } from "./video-filters";
+import { validRange } from "../workspace-filters";
 
 type TikTokVideo = {
   id: string;
@@ -56,27 +69,17 @@ export type TikTokAllVideosResponse = {
 };
 
 type Period = "all" | "7" | "30" | "90" | "custom";
-type Filters = {
-  account: string;
-  contentType: string;
-  sourceType: string;
-  period: Period;
-  from: string;
-  to: string;
-  minViews: string;
-  sort: string;
-};
-
-const DEFAULT_FILTERS: Filters = {
+const DEFAULT_FILTERS = {
   account: "all",
   contentType: "all",
   sourceType: "all",
-  period: "all",
+  period: "all" as Period,
   from: "",
   to: "",
   minViews: "0",
   sort: "newest",
 };
+const VIEW_CODEC = choiceFilterCodec(["grid", "list"] as const);
 
 function dateValue(date: Date) {
   const year = date.getFullYear();
@@ -85,7 +88,11 @@ function dateValue(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-function queryFor(filters: Filters, search: string, cursor?: number) {
+function queryFor(
+  filters: typeof DEFAULT_FILTERS,
+  search: string,
+  cursor?: number,
+) {
   const query = new URLSearchParams();
   if (cursor !== undefined) query.set("cursor", String(cursor));
   if (filters.account !== "all") query.set("account", filters.account);
@@ -99,7 +106,7 @@ function queryFor(filters: Filters, search: string, cursor?: number) {
   if (filters.period === "custom" && filters.from && filters.to) {
     query.set("from", filters.from);
     query.set("to", filters.to);
-  } else if (filters.period !== "all") {
+  } else if (filters.period !== "all" && filters.period !== "custom") {
     const to = new Date();
     const from = new Date();
     from.setDate(from.getDate() - (Number(filters.period) - 1));
@@ -134,7 +141,9 @@ function formatPublishedAt(
 
 function artworkSrc(openId: string, videoId: string, index?: number) {
   const base = `/api/tiktok/accounts/${encodeURIComponent(openId)}/videos/${encodeURIComponent(videoId)}/artwork`;
-  return appendAccessToken(index === undefined ? base : `${base}?index=${index}`);
+  return appendAccessToken(
+    index === undefined ? base : `${base}?index=${index}`,
+  );
 }
 
 function Artwork({
@@ -210,6 +219,7 @@ function PhotoPreview({
   onMusicStart: () => void;
   onMusicStop: () => void;
 }) {
+  const t = useTranslations("workspaceTiktok.videosOverview");
   const imageCount =
     video.image_urls?.length || (video.cover_image_url ? 1 : 0);
   const [index, setIndex] = useState(0);
@@ -242,7 +252,7 @@ function PhotoPreview({
         <Artwork
           video={video}
           index={video.image_urls?.length ? index : undefined}
-          alt={video.title || "Bài ảnh TikTok"}
+          alt={video.title || t("defaultPhotoAlt")}
           photo
         />
       ) : (
@@ -252,13 +262,14 @@ function PhotoPreview({
       )}
       <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">
         <ImageIcon className="h-3.5 w-3.5" />
-        Bài ảnh{imageCount ? ` · ${index + 1}/${imageCount}` : ""}
+        {t("photoPostBadge")}
+        {imageCount ? ` · ${index + 1}/${imageCount}` : ""}
       </span>
       {imageCount > 1 && (
         <>
           <button
             type="button"
-            aria-label="Ảnh trước"
+            aria-label={t("previousImage")}
             onClick={() =>
               setIndex((current) => (current - 1 + imageCount) % imageCount)
             }
@@ -268,7 +279,7 @@ function PhotoPreview({
           </button>
           <button
             type="button"
-            aria-label="Ảnh tiếp theo"
+            aria-label={t("nextImage")}
             onClick={() => setIndex((current) => (current + 1) % imageCount)}
             className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white"
           >
@@ -280,7 +291,9 @@ function PhotoPreview({
         <>
           <audio
             ref={audioRef}
-            src={appendAccessToken(`/api/tiktok/accounts/${encodeURIComponent(openId)}/videos/${encodeURIComponent(video.id)}/music`)}
+            src={appendAccessToken(
+              `/api/tiktok/accounts/${encodeURIComponent(openId)}/videos/${encodeURIComponent(video.id)}/music`,
+            )}
             preload="none"
             onEnded={onMusicStop}
             onError={() => setMusicError(true)}
@@ -295,10 +308,10 @@ function PhotoPreview({
             </span>
             <span className="min-w-0 truncate">
               {musicError
-                ? "Không thể tải nhạc"
+                ? t("musicLoadError")
                 : [video.music_title, video.music_author]
                     .filter(Boolean)
-                    .join(" · ") || "Âm thanh TikTok"}
+                    .join(" · ") || t("defaultMusicLabel")}
             </span>
           </button>
         </>
@@ -326,9 +339,9 @@ function VideoCard({
   const [playbackError, setPlaybackError] = useState(false);
   const openId = video.account.openId;
   const title =
-    video.title || video.video_description || "Nội dung không có tiêu đề";
+    video.title || video.video_description || t("untitledContent");
   return (
-    <article className="overflow-hidden rounded-2xl border border-[#E5EBF5] bg-white shadow-[0_8px_30px_rgba(29,55,99,0.05)] dark:border-slate-800 dark:bg-[#111827]">
+    <article className={`overflow-hidden ${videoUi.card}`}>
       <div className="relative aspect-[9/13] bg-slate-950">
         {video.content_type === "PHOTO" ? (
           <PhotoPreview
@@ -341,7 +354,9 @@ function VideoCard({
           (video.account.connectionType === "PUBLIC_CRAWL" ||
             video.has_media) ? (
           <video
-            src={appendAccessToken(`/api/tiktok/accounts/${encodeURIComponent(openId)}/videos/${encodeURIComponent(video.id)}/media`)}
+            src={appendAccessToken(
+              `/api/tiktok/accounts/${encodeURIComponent(openId)}/videos/${encodeURIComponent(video.id)}/media`,
+            )}
             poster={artworkSrc(openId, video.id)}
             controls
             autoPlay
@@ -368,7 +383,7 @@ function VideoCard({
             video.embed_link) && (
             <button
               type="button"
-              aria-label="Phát video"
+              aria-label={t("playVideo")}
               onClick={onPlayVideo}
               className="absolute inset-0 flex items-center justify-center bg-black/10 hover:bg-black/25"
             >
@@ -379,13 +394,13 @@ function VideoCard({
           )}
         {playbackError && (
           <div className="absolute inset-x-3 bottom-12 rounded-lg bg-black/80 px-3 py-2 text-center text-xs text-white">
-            Không thể phát nguồn hiện tại. Hãy đồng bộ lại hoặc mở trên TikTok.
+            {t("playbackError")}
           </div>
         )}
         <span
           className={`absolute right-2 top-2 rounded-md px-2 py-1 text-[11px] font-semibold text-white ${video.source_type === "STORY" ? "bg-fuchsia-600/90" : "bg-blue-600/90"}`}
         >
-          {video.source_type === "STORY" ? "Story" : "Bài đăng"}
+          {video.source_type === "STORY" ? t("storyBadge") : t("postBadge")}
         </span>
         {video.content_type !== "PHOTO" && (
           <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">
@@ -410,19 +425,19 @@ function VideoCard({
           {formatPublishedAt(video.create_time, t("unknownDate"))}
         </p>
         <div className="mt-3 grid grid-cols-4 gap-1 text-center text-[11px] text-[#64748B] dark:text-slate-400">
-          <span title="Lượt xem">
+          <span title={t("viewsLabel")}>
             <PlayIcon className="mx-auto mb-1 h-4 w-4" />
             {compactNumber(video.view_count)}
           </span>
-          <span title="Lượt thích">
+          <span title={t("likesLabel")}>
             <LikeIcon className="mx-auto mb-1 h-4 w-4" />
             {compactNumber(video.like_count)}
           </span>
-          <span title="Bình luận">
+          <span title={t("commentsLabel")}>
             <CommentIcon className="mx-auto mb-1 h-4 w-4" />
             {compactNumber(video.comment_count)}
           </span>
-          <span title="Chia sẻ">
+          <span title={t("sharesLabel")}>
             <ShareIcon className="mx-auto mb-1 h-4 w-4" />
             {compactNumber(video.share_count)}
           </span>
@@ -435,15 +450,15 @@ function VideoCard({
             className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#EEF4FF] text-xs font-semibold text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-300"
           >
             <ExternalLinkIcon className="h-4 w-4" />
-            Xem trên TikTok
+            {t("viewOnTikTok")}
           </a>
         )}
         <Link
-          href={`/workspace/tiktok/accounts/${encodeURIComponent(openId)}/videos/${encodeURIComponent(video.id)}/comments`}
+          href={`/workspace/tiktok/comments?${new URLSearchParams({ channel: openId, video: video.id })}`}
           className="mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#DCE4F1] text-xs font-semibold text-[#415674] dark:border-slate-700 dark:text-slate-200"
         >
           <CommentIcon className="h-4 w-4" />
-          Đọc bình luận
+          {t("readComments")}
         </Link>
       </div>
     </article>
@@ -459,13 +474,19 @@ export function TikTokVideosOverview({
   initialVideos: TikTokAllVideosResponse;
   initialError?: string;
 }) {
+  const u = useTranslations("workspaceTiktok.unified");
   const t = useTranslations("workspaceTiktok.videosOverview");
+  const [view, setView] = useUrlFilterState("view", "grid", VIEW_CODEC);
   const [videos, setVideos] = useState(initialVideos.videos);
   const [cursor, setCursor] = useState(initialVideos.cursor);
   const [hasMore, setHasMore] = useState(initialVideos.hasMore);
   const [total, setTotal] = useState(initialVideos.total);
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useUrlFilterState(
+    "f",
+    DEFAULT_FILTERS,
+    videoFiltersCodec,
+  );
+  const [search, setSearch] = useUrlFilterState("q", "", textFilterCodec);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -473,10 +494,20 @@ export function TikTokVideosOverview({
   const [error, setError] = useState<string | null>(initialError || null);
   const [playingMusicId, setPlayingMusicId] = useState<string | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const initialRender = useRef(true);
+
+  const requestId = useRef(0);
 
   const loadVideos = useCallback(
     async (nextCursor?: number, append = false) => {
+      const request = ++requestId.current;
+      if (
+        filters.period === "custom" &&
+        !validRange(filters.from, filters.to)
+      ) {
+        setError(u("invalidRange"));
+        setLoading(false);
+        return null;
+      }
       if (append) setLoadingMore(true);
       else setLoading(true);
       setError(null);
@@ -484,6 +515,7 @@ export function TikTokVideosOverview({
         const payload = await apiFetch<TikTokAllVideosResponse>(
           `tiktok/videos?${queryFor(filters, search, nextCursor)}`,
         );
+        if (request !== requestId.current) return null;
         setVideos((current) =>
           append ? [...current, ...payload.videos] : payload.videos,
         );
@@ -492,27 +524,28 @@ export function TikTokVideosOverview({
         setTotal(payload.total);
         return payload;
       } catch (caughtError) {
+        if (request !== requestId.current) return null;
         setError(
           caughtError instanceof ApiError || caughtError instanceof Error
             ? caughtError.message
-            : "Không thể tải video TikTok.",
+            : t("loadError"),
         );
         return null;
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (request === requestId.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [filters, search],
+    [filters, search, t, u],
   );
 
   useEffect(() => {
-    if (initialRender.current) {
-      initialRender.current = false;
-      return;
-    }
     const timer = window.setTimeout(() => void loadVideos(), 300);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [loadVideos]);
 
   const activeFilterCount = useMemo(
@@ -540,13 +573,15 @@ export function TikTokVideosOverview({
       await loadVideos();
       if (job.failed.length)
         setError(
-          `Đã đồng bộ ${job.succeeded}/${job.total} tài khoản; ${job.failed.length} tài khoản chưa cập nhật được. Dữ liệu cũ vẫn được giữ nguyên.`,
+          t("syncError", {
+            succeeded: job.succeeded,
+            total: job.total,
+            failed: job.failed.length,
+          }),
         );
     } catch (caughtError) {
       setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Không thể đồng bộ TikTok.",
+        caughtError instanceof Error ? caughtError.message : u("loadError"),
       );
     } finally {
       setSyncing(false);
@@ -573,39 +608,28 @@ export function TikTokVideosOverview({
       activeItem="tiktok-videos"
       searchValue={search}
       onSearchChange={setSearch}
-      searchPlaceholder="Tìm nội dung hoặc tên kênh..."
-      mobileTitle="Video TikTok"
+      searchPlaceholder={u("searchVideos")}
+      mobileTitle={u("videosTitle")}
     >
       <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
-        <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <nav className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/" className="hover:text-blue-600">
-                Martech100
-              </Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span>Video TikTok</span>
-            </nav>
-            <h1 className="text-[28px] font-bold tracking-[-0.04em] text-[#13213A] dark:text-white">
-              Video TikTok
-            </h1>
-            <p className="mt-1.5 text-sm text-[#64748B] dark:text-slate-400">
-              Toàn bộ bài đăng, bài ảnh và story từ các tài khoản bạn được phép
-              quản lý.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void synchronize()}
-            disabled={syncing || accounts.length === 0}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DCE4F1] bg-white px-4 text-sm font-semibold text-[#415674] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          >
-            <RefreshIcon
-              className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
-            />
-            {syncing ? `Đang đồng bộ ${syncProgress}` : "Đồng bộ tất cả"}
-          </button>
-        </header>
+        <TikTokPageHeader
+          page="videos"
+          actions={
+            <button
+              type="button"
+              className={videoButton}
+              disabled={syncing || !accounts.length}
+              onClick={() => void synchronize()}
+            >
+              <RefreshIcon
+                className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+              />
+              {syncing
+                ? u("syncProgress", { progress: syncProgress })
+                : u("syncAll")}
+            </button>
+          }
+        />
 
         <section className="mb-5 rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_8px_30px_rgba(29,55,99,0.04)] dark:border-slate-800 dark:bg-[#111827]">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -614,7 +638,7 @@ export function TikTokVideosOverview({
               suppressHydrationWarning
               className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              Tài khoản
+              {u("channel")}{" "}
               <select
                 value={filters.account}
                 onChange={(event) =>
@@ -625,7 +649,7 @@ export function TikTokVideosOverview({
                 }
                 className={`mt-1.5 ${inputClass}`}
               >
-                <option value="all">Tất cả tài khoản</option>
+                <option value="all">{u("allChannels")} </option>
                 {accounts.map((account) => (
                   <option key={account.openId} value={account.openId}>
                     {account.displayName}
@@ -637,7 +661,7 @@ export function TikTokVideosOverview({
               suppressHydrationWarning
               className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              Loại nội dung
+              {u("type")}{" "}
               <select
                 value={filters.contentType}
                 onChange={(event) =>
@@ -648,16 +672,16 @@ export function TikTokVideosOverview({
                 }
                 className={`mt-1.5 ${inputClass}`}
               >
-                <option value="all">Tất cả định dạng</option>
+                <option value="all">{u("allTypes")} </option>
                 <option value="VIDEO">Video</option>
-                <option value="PHOTO">Bài ảnh</option>
+                <option value="PHOTO">{u("photo")} </option>
               </select>
             </label>
             <label
               suppressHydrationWarning
               className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              Nguồn nội dung
+              {u("source")}{" "}
               <select
                 value={filters.sourceType}
                 onChange={(event) =>
@@ -668,8 +692,8 @@ export function TikTokVideosOverview({
                 }
                 className={`mt-1.5 ${inputClass}`}
               >
-                <option value="all">Bài đăng & story</option>
-                <option value="POST">Bài đăng</option>
+                <option value="all">{u("allSources")} </option>
+                <option value="POST">{u("post")} </option>
                 <option value="STORY">Story</option>
               </select>
             </label>
@@ -677,7 +701,7 @@ export function TikTokVideosOverview({
               suppressHydrationWarning
               className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              Thời gian
+              {u("period")}{" "}
               <select
                 value={filters.period}
                 onChange={(event) =>
@@ -688,18 +712,18 @@ export function TikTokVideosOverview({
                 }
                 className={`mt-1.5 ${inputClass}`}
               >
-                <option value="all">Toàn bộ thời gian</option>
-                <option value="7">7 ngày qua</option>
-                <option value="30">30 ngày qua</option>
-                <option value="90">90 ngày qua</option>
-                <option value="custom">Tùy chọn ngày</option>
+                <option value="all">{u("allTime")} </option>
+                <option value="7">{u("days", { count: 7 })}</option>
+                <option value="30">{u("days", { count: 30 })}</option>
+                <option value="90">{u("days", { count: 90 })}</option>
+                <option value="custom">{u("custom")} </option>
               </select>
             </label>
             <label
               suppressHydrationWarning
               className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              Lượt xem
+              {u("minViews")}{" "}
               <select
                 value={filters.minViews}
                 onChange={(event) =>
@@ -710,18 +734,18 @@ export function TikTokVideosOverview({
                 }
                 className={`mt-1.5 ${inputClass}`}
               >
-                <option value="0">Tất cả lượt xem</option>
-                <option value="1000">Từ 1.000</option>
-                <option value="10000">Từ 10.000</option>
-                <option value="100000">Từ 100.000</option>
-                <option value="1000000">Từ 1 triệu</option>
+                <option value="0">{u("minViewsAll")}</option>
+                <option value="1000">{t("minViews1000")}</option>
+                <option value="10000">{t("minViews10000")}</option>
+                <option value="100000">{t("minViews100000")}</option>
+                <option value="1000000">{t("minViews1000000")}</option>
               </select>
             </label>
             <label
               suppressHydrationWarning
               className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              Sắp xếp
+              {u("sort")}{" "}
               <select
                 value={filters.sort}
                 onChange={(event) =>
@@ -732,12 +756,12 @@ export function TikTokVideosOverview({
                 }
                 className={`mt-1.5 ${inputClass}`}
               >
-                <option value="newest">Mới nhất</option>
-                <option value="oldest">Cũ nhất</option>
-                <option value="views">Lượt xem cao nhất</option>
-                <option value="likes">Lượt thích cao nhất</option>
-                <option value="comments">Bình luận nhiều nhất</option>
-                <option value="shares">Chia sẻ nhiều nhất</option>
+                <option value="newest">{u("newest")} </option>
+                <option value="oldest">{u("oldest")} </option>
+                <option value="views">{u("views")} </option>
+                <option value="engagement">{u("engagement")}</option>
+                <option value="comments">{u("commentsMetric")} </option>
+                <option value="shares">{u("shares")} </option>
               </select>
             </label>
           </div>
@@ -747,7 +771,7 @@ export function TikTokVideosOverview({
                 suppressHydrationWarning
                 className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
               >
-                Từ ngày
+                {u("from")}{" "}
                 <input
                   type="date"
                   value={filters.from}
@@ -764,7 +788,7 @@ export function TikTokVideosOverview({
                 suppressHydrationWarning
                 className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
               >
-                Đến ngày
+                {u("to")}{" "}
                 <input
                   type="date"
                   value={filters.to}
@@ -781,14 +805,17 @@ export function TikTokVideosOverview({
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF5] pt-3 dark:border-slate-800">
             <p className="text-sm text-[#71819A] dark:text-slate-400">
-              <strong className="text-[#263956] dark:text-white">
-                {total.toLocaleString("vi-VN")}
-              </strong>{" "}
-              nội dung phù hợp
+              {u("results", { count: total })}
               {activeFilterCount
-                ? ` · ${activeFilterCount} bộ lọc đang dùng`
+                ? u("activeFilters", { count: activeFilterCount })
                 : ""}
             </p>
+            <VideoViewToggle
+              value={view}
+              onChange={setView}
+              gridLabel={u("gridView")}
+              listLabel={u("listView")}
+            />
             {(activeFilterCount > 0 || search) && (
               <button
                 type="button"
@@ -798,7 +825,7 @@ export function TikTokVideosOverview({
                 }}
                 className="text-sm font-semibold text-blue-600 hover:underline"
               >
-                Xóa bộ lọc
+                {u("clear")}{" "}
               </button>
             )}
           </div>
@@ -824,10 +851,103 @@ export function TikTokVideosOverview({
           </div>
         ) : videos.length ? (
           <>
-            <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <section
+              className={
+                view === "grid"
+                  ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  : "space-y-3"
+              }
+            >
               {videos.map((video, index) => {
                 const contentKey = `${video.account.openId}:${video.id}`;
-                return (
+                return view === "list" ? (
+                  <article
+                    key={contentKey}
+                    className={`${videoUi.card} flex flex-wrap items-center justify-between gap-4 p-4`}
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                      <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-xl bg-slate-900">
+                        {video.cover_image_url || video.image_urls?.length ? (
+                          <Artwork
+                            video={video}
+                            alt={video.title || t("untitledContent")}
+                            photo={video.content_type === "PHOTO"}
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-white/60">
+                            <TikTokIcon className="h-5 w-5" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-white ${video.source_type === "STORY" ? "bg-fuchsia-600/90" : "bg-blue-600/90"}`}
+                          >
+                            {video.source_type === "STORY"
+                              ? t("storyBadge")
+                              : t("postBadge")}
+                          </span>
+                          {video.content_type === "PHOTO" && (
+                            <span className="rounded-md bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                              {t("photoPostBadge")}
+                            </span>
+                          )}
+                          <span className={`text-[11px] ${videoUi.textMuted}`}>
+                            {formatPublishedAt(
+                              video.create_time,
+                              t("unknownDate"),
+                            )}
+                          </span>
+                        </div>
+                        <h2
+                          className={`mt-1 line-clamp-1 font-semibold ${videoUi.textPrimary}`}
+                        >
+                          {video.title ||
+                            video.video_description ||
+                            t("untitledContent")}
+                        </h2>
+                        <p className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
+                          {video.account.displayName} · {u("views")}:{" "}
+                          {compactNumber(video.view_count)} ·{" "}
+                          {u("interactions")}:{" "}
+                          {compactNumber(
+                            (video.like_count ?? 0) +
+                              (video.comment_count ?? 0) +
+                              (video.share_count ?? 0),
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        className={videoButton}
+                        onClick={() => {
+                          setViewerIndex(index);
+                          setPlayingMusicId(null);
+                        }}
+                      >
+                        {u("preview")}
+                      </button>
+                      {video.share_url && (
+                        <a
+                          className={videoButton}
+                          href={video.share_url}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {u("openOriginal")}
+                        </a>
+                      )}
+                      <Link
+                        className={videoButton}
+                        href={`/workspace/tiktok/comments?${new URLSearchParams({ channel: video.account.openId, video: video.id })}`}
+                      >
+                        {u("goComments")}
+                      </Link>
+                    </div>
+                  </article>
+                ) : (
                   <VideoCard
                     key={contentKey}
                     video={video}
@@ -858,7 +978,7 @@ export function TikTokVideosOverview({
                   <RefreshIcon
                     className={`h-4 w-4 ${loadingMore ? "animate-spin" : ""}`}
                   />
-                  {loadingMore ? "Đang tải..." : "Tải thêm"}
+                  {u(loadingMore ? "loading" : "more")}
                 </button>
               </div>
             )}
@@ -867,10 +987,10 @@ export function TikTokVideosOverview({
           <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-[#CED8E8] bg-white px-6 text-center dark:border-slate-700 dark:bg-[#111827]">
             <TikTokIcon className="mb-3 h-10 w-10 text-[#8290A8]" />
             <h2 className="font-semibold text-[#17243D] dark:text-white">
-              Không có nội dung phù hợp
+              {u("noVideos")}{" "}
             </h2>
             <p className="mt-1 text-sm text-[#71819A] dark:text-slate-400">
-              Thử xóa bớt bộ lọc hoặc đồng bộ lại các tài khoản TikTok.
+              {u("noVideosDescription")}{" "}
             </p>
           </div>
         )}

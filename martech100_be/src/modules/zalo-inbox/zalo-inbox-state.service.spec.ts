@@ -28,6 +28,7 @@ function harness() {
   };
   const key = (v: any) => `${v.userId}:${v.conversationId}`;
   const prisma = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'c' }]),
     $transaction: jest.fn(),
     zaloConversation: {
@@ -481,7 +482,7 @@ describe('C1 local preferences and durable receipts/sends (no live API)', () => 
       }),
     );
   });
-  it('pins idempotently and keeps manual unread marker distinct from actual count', async () => {
+  it('pins idempotently and includes manual unread markers in the displayed count', async () => {
     const h = harness();
     const first = await h.service.patch('u', 'c', {
       pinned: true,
@@ -495,7 +496,7 @@ describe('C1 local preferences and durable receipts/sends (no live API)', () => 
     h.prisma.zaloMessage.count.mockResolvedValue(0);
     expect(
       await h.service.patch('u', 'c', { unread: true, syncToZalo: false }),
-    ).toMatchObject({ unread: true, unreadCount: 0 });
+    ).toMatchObject({ unread: true, unreadCount: 1 });
     await h.service.patch('u', 'c', { unread: false, syncToZalo: false });
     expect(h.prefs.get('u:c')).toMatchObject({
       markedUnread: false,
@@ -520,6 +521,19 @@ describe('C1 local preferences and durable receipts/sends (no live API)', () => 
         },
       }),
     );
+  });
+  it('persists and clears priority in the same transaction as the owner read watermark', async () => {
+    const h = harness();
+    await h.service.patch('u', 'c', { unread: true, syncToZalo: false });
+    expect(h.prisma.$executeRaw).toHaveBeenLastCalledWith(
+      expect.objectContaining({ values: [expect.any(Date), 'c'] }),
+    );
+    expect(h.prefs.get('u:c').markedUnread).toBe(true);
+    await h.service.patch('u', 'c', { unread: false, syncToZalo: false });
+    expect(h.prisma.$executeRaw).toHaveBeenLastCalledWith(
+      expect.objectContaining({ values: [null, 'c'] }),
+    );
+    expect(h.prefs.get('u:c').markedUnread).toBe(false);
   });
   it('preserves baseline unread, isolates staff and rejects foreign accounts', async () => {
     const h = harness();
@@ -665,6 +679,39 @@ describe('C1 local preferences and durable receipts/sends (no live API)', () => 
     expect(h.prisma.zaloMessageReceipt.findMany).toHaveBeenCalledTimes(1);
   });
 
+  it('chunks large outgoing message batches in decorateMessages to avoid MariaDB placeholder limits', async () => {
+    const h = harness();
+    const total = 1_100;
+    const allMessages = Array.from({ length: total }, (_, idx) => ({
+      id: `m-${idx}`,
+      isFromSelf: true,
+      zaloMessageId: `p-${idx}`,
+      conversation: {
+        accountId: 'a',
+        threadId: `peer-${idx}`,
+        threadType: 'USER',
+      },
+    }));
+    (h.prisma.zaloMessage as any).findMany = jest.fn(async ({ where }) =>
+      allMessages.filter((m) => where.id.in.includes(m.id)),
+    );
+    (h.prisma.zaloMessageReceipt as any).findMany = jest.fn(
+      async ({ where }) => {
+        expect(where.OR.length).toBeLessThanOrEqual(500);
+        return [];
+      },
+    );
+
+    const rows = await h.service.decorateMessages(
+      'u',
+      allMessages.map((m) => ({ messageId: m.id })),
+    );
+
+    expect(rows).toHaveLength(total);
+    expect((h.prisma.zaloMessage as any).findMany).toHaveBeenCalledTimes(2);
+    expect(h.prisma.zaloMessageReceipt.findMany).toHaveBeenCalledTimes(3);
+  });
+
   it('counts and scopes employee preferences in batches rather than sharing state', async () => {
     const h = harness();
     (h.prisma.zaloConversation as any).findMany = jest
@@ -682,9 +729,9 @@ describe('C1 local preferences and durable receipts/sends (no live API)', () => 
           updatedAt: new Date(),
         },
       ]);
-    (h.prisma.zaloMessage as any).groupBy = jest
-      .fn()
-      .mockResolvedValue([{ conversationId: 'c', _count: { _all: 3 } }]);
+    (h.prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([
+      { conversationId: 'c', cnt: 3 },
+    ]);
     const rows = await h.service.decorateConversations('u', [
       { conversationId: 'c', messages: [] },
     ]);
@@ -703,6 +750,25 @@ describe('C1 local preferences and durable receipts/sends (no live API)', () => 
     await expect(
       h.service.decorateConversations('another', [{ conversationId: 'c' }]),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+  it('includes manually unread threads without new messages in decorated lists and preserves their priority', async () => {
+    const h = harness();
+    const markedUnreadAt = new Date('2026-11-16T02:00:00Z');
+    (h.prisma.zaloConversation as any).findMany = jest
+      .fn()
+      .mockResolvedValue([{ id: 'c', accountId: 'a', markedUnreadAt }]);
+    (h.prisma.zaloConversationPreference as any).findMany = jest
+      .fn()
+      .mockResolvedValue([{ conversationId: 'c', markedUnread: true }]);
+    (h.prisma.zaloMessage as any).groupBy = jest.fn().mockResolvedValue([]);
+    const rows = await h.service.decorateConversations('u', [
+      { conversationId: 'c' },
+    ]);
+    expect(rows[0]).toMatchObject({
+      unread: true,
+      unreadCount: 1,
+      markedUnreadAt: markedUnreadAt.toISOString(),
+    });
   });
   it('persists sending/sent states, replays identical requests and rejects payload conflicts', async () => {
     const h = harness();

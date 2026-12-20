@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Optional,
   Param,
   ParseUUIDPipe,
   Post,
@@ -34,6 +35,7 @@ import {
   MAX_VIDEO_BYTES,
   PagePostMediaFile,
 } from './facebook-page-post.service';
+import { FacebookService } from './facebook.service';
 
 @Controller('facebook')
 export class FacebookController {
@@ -41,6 +43,7 @@ export class FacebookController {
     private readonly oauth: FacebookOAuthService,
     private readonly pageAccess: PageAccessService,
     private readonly pagePosts: FacebookPagePostService,
+    @Optional() private readonly facebookService?: FacebookService,
   ) {}
 
   @UseGuards(JwtAuthGuard)
@@ -192,5 +195,41 @@ export class FacebookController {
       dto.message,
       file,
     );
+  }
+
+  @Public()
+  @Get('pages/:pageId/avatar')
+  async getPageAvatar(
+    @Param('pageId') pageId: string,
+    @Res() response: Response,
+  ) {
+    const avatar = await this.facebookService?.getPageAvatar(pageId);
+    if (!avatar) {
+      return response.status(HttpStatus.NOT_FOUND).end();
+    }
+    response.setHeader('Content-Type', avatar.contentType);
+    response.setHeader(
+      'Cache-Control',
+      'public, max-age=3600, stale-while-revalidate=86400',
+    );
+    return response.send(avatar.buffer);
+  }
+
+  @Public()
+  @Get('posts/:postId/media')
+  async getPostMedia(
+    @Param('postId') postId: string,
+    @Res() response: Response,
+  ) {
+    const media = await this.facebookService?.getPostMedia(postId);
+    if (!media) {
+      return response.status(HttpStatus.NOT_FOUND).end();
+    }
+    response.setHeader('Content-Type', media.contentType);
+    response.setHeader(
+      'Cache-Control',
+      'public, max-age=3600, stale-while-revalidate=86400',
+    );
+    return response.send(media.buffer);
   }
 }

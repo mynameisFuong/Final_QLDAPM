@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useUrlFilterState, positiveNumberFilterCodec } from "@/lib/use-url-filter-state";
 import { consumeEventStream } from "@/lib/sse-client";
 import {
   getBulkCampaign,
@@ -47,7 +48,7 @@ export function useCampaignDetail(
     initial ?? null,
   );
   const [recipients, setRecipients] = useState<BulkRecipient[]>([]);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("recipientPage", 1, positiveNumberFilterCodec);
   const [total, setTotal] = useState(0);
   const [resultsLoading, setResultsLoading] = useState(true);
   const [resultsError, setResultsError] = useState<string | null>(null);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import { useUrlFilterState, textFilterCodec } from '@/lib/use-url-filter-state';
 import { ChannelAvatar } from './overview-components';
 import { apiFetch, ApiError } from '@/lib/api-client';
 
@@ -14,7 +15,7 @@ export function UploadChannelPicker({ selected, onChange, disabled }: { selected
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useUrlFilterState('uploadChannelQ', '', textFilterCodec);
   useEffect(() => {
     const controller = new AbortController();
     void apiFetch<ConnectionsPage>(`youtube/connections?page=${page}`, { signal: controller.signal }).then((body) => {

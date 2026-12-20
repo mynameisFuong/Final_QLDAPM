@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useUrlFilterState, choiceFilterCodec, jsonFilterCodec, textFilterCodec } from "@/lib/use-url-filter-state";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -27,10 +28,17 @@ import {
   SparklesIcon,
   VideoIcon,
 } from "@/app/workspace/components/icons";
+import {
+  FacebookPageAvatar,
+  getFacebookPostMediaUrl,
+} from "../facebook-page-avatar";
 import type { AggregatedPost, PostContentType } from "../types";
 
 type TabValue = "all" | PostContentType;
 type SortValue = "newest" | "oldest";
+const POST_TYPE_CODEC = choiceFilterCodec<TabValue>(["all", "image", "video", "link", "text"]);
+const POST_SORT_CODEC = choiceFilterCodec<SortValue>(["newest", "oldest"]);
+const POST_INTERACTION_CODEC = jsonFilterCodec<InteractionFilter>();
 type InteractionMetric = "reactions" | "comments" | "shares" | "total" | "reach" | "views";
 type InteractionOrder = "highest" | "lowest";
 type InteractionStatus = "all" | "has" | "none";
@@ -123,41 +131,38 @@ function parseOptionalCount(value: string) {
 
 function PostAvatar({ post, large = false }: { post: AggregatedPost; large?: boolean }) {
   const t = useTranslations("posts.postExplorer");
-  const [failed, setFailed] = useState(false);
   const size = large ? "h-12 w-12 text-base" : "h-9 w-9 text-[12px]";
 
-  if (!post.pagePictureUrl || failed) {
-    return (
-      <span className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-violet-100 font-bold text-[#2563EB] ring-1 ring-blue-100 dark:from-blue-950 dark:to-violet-950 dark:ring-slate-700 ${size}`}>
-        {post.pageName.trim().charAt(0).toLocaleUpperCase("vi") || "F"}
-      </span>
-    );
-  }
-
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- image URL is supplied dynamically by the Facebook Graph API
-    <img
-      src={post.pagePictureUrl}
+    <FacebookPageAvatar
+      pageId={post.pageId}
+      name={post.pageName}
+      pictureUrl={post.pagePictureUrl}
       alt={t("avatarAlt", { name: post.pageName })}
-      width={large ? 48 : 36}
-      height={large ? 48 : 36}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={`shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700 ${size}`}
+      className={size}
     />
   );
 }
 
 function PostMedia({ post, detail = false }: { post: AggregatedPost; detail?: boolean }) {
   const t = useTranslations("posts.postExplorer");
+  const mediaSrc =
+    post.thumbnailUrl || post.contentType === "image"
+      ? getFacebookPostMediaUrl(post.id, post.thumbnailUrl)
+      : null;
   const [failed, setFailed] = useState(false);
+  const [prevSrc, setPrevSrc] = useState(mediaSrc);
+  if (prevSrc !== mediaSrc) {
+    setPrevSrc(mediaSrc);
+    setFailed(false);
+  }
 
   if (detail && post.contentType === "video" && post.videoUrl) {
     return (
       <video
         controls
         preload="metadata"
-        poster={post.thumbnailUrl}
+        poster={mediaSrc ?? post.thumbnailUrl}
         className="max-h-[440px] w-full rounded-2xl bg-slate-950 object-contain"
       >
         <source src={post.videoUrl} />
@@ -165,14 +170,15 @@ function PostMedia({ post, detail = false }: { post: AggregatedPost; detail?: bo
     );
   }
 
-  if (post.thumbnailUrl && !failed) {
+  if (mediaSrc && !failed) {
     return (
       <div className={`group/media relative overflow-hidden bg-slate-100 dark:bg-slate-800 ${detail ? "rounded-2xl" : "aspect-[1.82/1]"}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- image URL is supplied dynamically by the Facebook Graph API */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- served by our cached Graph API post media proxy */}
         <img
-          src={post.thumbnailUrl}
+          src={mediaSrc}
           alt={post.message ? t("postImageAltWithText", { text: post.message.slice(0, 80) }) : t("postImageAlt")}
           referrerPolicy="no-referrer"
+          loading="lazy"
           onError={() => setFailed(true)}
           className={`${detail ? "max-h-[440px]" : "h-full"} w-full object-cover transition-transform duration-300 group-hover/media:scale-[1.025]`}
         />
@@ -189,7 +195,23 @@ function PostMedia({ post, detail = false }: { post: AggregatedPost; detail?: bo
 
   if (detail) return null;
 
-  const Icon = post.contentType === "link" ? LinkIcon : DocumentIcon;
+  const Icon =
+    post.contentType === "image"
+      ? ImageIcon
+      : post.contentType === "video"
+        ? VideoIcon
+        : post.contentType === "link"
+          ? LinkIcon
+          : DocumentIcon;
+  const fallbackLabel =
+    post.contentType === "image"
+      ? t("typeImage")
+      : post.contentType === "video"
+        ? t("typeVideo")
+        : post.contentType === "link"
+          ? t("linkPost")
+          : t("textPost");
+
   return (
     <div className="flex aspect-[1.82/1] items-center justify-center bg-gradient-to-br from-[#F4F7FC] via-white to-[#EDF3FC] px-5 text-center dark:from-slate-900 dark:via-slate-900 dark:to-slate-800">
       <div>
@@ -197,10 +219,44 @@ function PostMedia({ post, detail = false }: { post: AggregatedPost; detail?: bo
           <Icon className="h-5.5 w-5.5" />
         </span>
         <p className="mt-2 text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
-          {post.contentType === "link" ? t("linkPost") : t("textPost")}
+          {fallbackLabel}
         </p>
       </div>
     </div>
+  );
+}
+
+function TopPostThumb({ post }: { post: AggregatedPost }) {
+  const mediaSrc =
+    post.thumbnailUrl || post.contentType === "image"
+      ? getFacebookPostMediaUrl(post.id, post.thumbnailUrl)
+      : null;
+  const [failed, setFailed] = useState(false);
+  const [prevSrc, setPrevSrc] = useState(mediaSrc);
+  if (prevSrc !== mediaSrc) {
+    setPrevSrc(mediaSrc);
+    setFailed(false);
+  }
+
+  if (mediaSrc && !failed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- served by our cached Graph API post media proxy
+      <img
+        src={mediaSrc}
+        alt=""
+        referrerPolicy="no-referrer"
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="h-10 w-16 shrink-0 rounded-lg bg-slate-100 object-cover dark:bg-slate-800"
+      />
+    );
+  }
+
+  const Icon = post.contentType === "image" ? ImageIcon : post.contentType === "video" ? VideoIcon : DocumentIcon;
+  return (
+    <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg bg-[#F3F6FB] text-[#8AA0BE] dark:bg-slate-800">
+      <Icon className="h-4 w-4" />
+    </span>
   );
 }
 
@@ -610,12 +666,7 @@ function TopPosts({ posts, onSelect }: { posts: AggregatedPost[]; onSelect: (pos
             <li key={post.id}>
               <button type="button" onClick={() => onSelect(post)} className="flex w-full items-center gap-2.5 py-2.5 text-left hover:bg-[#FAFBFE] dark:hover:bg-white/[0.025]">
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${index === 0 ? "bg-amber-100 text-amber-700" : "bg-[#EEF3FA] text-[#52627A] dark:bg-slate-800 dark:text-slate-300"}`}>{index + 1}</span>
-                {post.thumbnailUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- image URL is supplied dynamically by the Facebook Graph API
-                  <img src={post.thumbnailUrl} alt="" referrerPolicy="no-referrer" className="h-10 w-16 shrink-0 rounded-lg object-cover" />
-                ) : (
-                  <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg bg-[#F3F6FB] text-[#8AA0BE] dark:bg-slate-800"><DocumentIcon className="h-4 w-4" /></span>
-                )}
+                <TopPostThumb post={post} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[11px] font-semibold text-[#263956] dark:text-slate-200">{post.message || post.pageName}</span>
                   <span className="mt-0.5 block text-[9px] text-[#8290A8]">{formatDate(post.createdTime, false, t)}</span>
@@ -817,10 +868,10 @@ export function PostExplorer({
 }) {
   const t = useTranslations("posts.postExplorer");
   const [activeTab, setActiveTab] = useState<TabValue>("all");
-  const [pageId, setPageId] = useState("all");
-  const [typeFilter, setTypeFilter] = useState<TabValue>("all");
-  const [sort, setSort] = useState<SortValue>("newest");
-  const [interactionFilter, setInteractionFilter] = useState<InteractionFilter>(EMPTY_INTERACTION_FILTER);
+  const [pageId, setPageId] = useUrlFilterState("page", "all", textFilterCodec);
+  const [typeFilter, setTypeFilter] = useUrlFilterState<TabValue>("type", "all", POST_TYPE_CODEC);
+  const [sort, setSort] = useUrlFilterState<SortValue>("sort", "newest", POST_SORT_CODEC);
+  const [interactionFilter, setInteractionFilter] = useUrlFilterState("interaction", EMPTY_INTERACTION_FILTER, POST_INTERACTION_CODEC);
   const [draftInteractionFilter, setDraftInteractionFilter] = useState<InteractionFilter>(EMPTY_INTERACTION_FILTER);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);

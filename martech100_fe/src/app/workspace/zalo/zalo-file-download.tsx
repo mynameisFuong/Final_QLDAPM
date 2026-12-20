@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useRef, useState } from "react";
 import { getToken } from "@/lib/auth-token-store";
 
@@ -13,6 +15,7 @@ export function ZaloFileDownload({
   /** The file's Zalo CDN url, when the message carries one. */
   href?: string | null;
 }) {
+  const t = useTranslations("inbox.zalo.media");
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +32,7 @@ export function ZaloFileDownload({
       );
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.error || "Không tải được tệp.");
+        throw new Error(data?.error || t("downloadError"));
       }
       const header = response.headers.get("content-disposition");
       let name = filename;
@@ -52,7 +55,7 @@ export function ZaloFileDownload({
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "Không tải được tệp.",
+        caught instanceof Error ? caught.message : t("downloadError"),
       );
     } finally {
       lock.current = false;
@@ -71,7 +74,7 @@ export function ZaloFileDownload({
         rel="noopener noreferrer"
         className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs underline underline-offset-2"
       >
-        Tải xuống
+        {t("download")}
       </a>
     );
   }
@@ -84,7 +87,7 @@ export function ZaloFileDownload({
         onClick={() => void download()}
         className="min-h-11 rounded-lg px-2 text-xs underline underline-offset-2 disabled:opacity-50"
       >
-        {busy ? "Đang tải…" : "Tải xuống"}
+        {busy ? t("loading") : t("download")}
       </button>
       {error && (
         <span

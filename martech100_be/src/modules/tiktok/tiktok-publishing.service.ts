@@ -214,6 +214,7 @@ export class TikTokPublishingService {
     failReason: string | null;
     createdAt: Date;
     privacyLevel: string;
+    title?: string;
   }) {
     return {
       id: job.id,
@@ -226,6 +227,7 @@ export class TikTokPublishingService {
       status: job.status,
       failReason: job.failReason,
       privacyLevel: job.privacyLevel,
+      title: job.title,
       createdAt: job.createdAt.toISOString(),
     };
   }

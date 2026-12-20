@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useEffect, useState } from "react";
 import { useToolAction, useToolResource } from "./zalo-tools-api";
 import {
@@ -55,6 +57,7 @@ export function ZaloPollTools({
   ownUserId?: string | null;
   canManage: boolean;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState<string | null>(null);
   const resource = useToolResource<Page<Poll>>(
@@ -81,11 +84,9 @@ export function ZaloPollTools({
         className={toolButton}
         onClick={resource.refresh}
         disabled={resource.loading || action.pending}
-      >
-        Tải lại bình chọn
-      </button>
+      >{tz("reloadPolls")}</button>
       <form
-        className="grid gap-3 rounded-lg border border-slate-600 p-3"
+        className="grid gap-3 rounded-lg border border-[#DCE4F0] p-3 dark:border-[rgba(120,160,220,0.2)]"
         onSubmit={async (event) => {
           event.preventDefault();
           if (expiresAt && !validateFutureDate(event.currentTarget, expiresAt))
@@ -109,7 +110,7 @@ export function ZaloPollTools({
           }
         }}
       >
-        <ToolField label="Câu hỏi bình chọn">
+        <ToolField label={tz("pollQuestion")}>
           <input
             className={toolInput}
             required
@@ -119,7 +120,7 @@ export function ZaloPollTools({
             disabled={action.pending}
           />
         </ToolField>
-        <ToolField label="Lựa chọn (mỗi dòng một lựa chọn, 2–20 dòng)">
+        <ToolField label={tz("optionsOnePerLine220Lines")}>
           <textarea
             className={toolInput}
             required
@@ -136,38 +137,30 @@ export function ZaloPollTools({
               checked={multi}
               onChange={(event) => setMulti(event.target.checked)}
               disabled={action.pending}
-            />{" "}
-            Chọn nhiều đáp án
-          </label>
+            />{" "}{tz("allowMultipleAnswers")}</label>
           <label>
             <input
               type="checkbox"
               checked={allowAdd}
               onChange={(event) => setAllowAdd(event.target.checked)}
               disabled={action.pending}
-            />{" "}
-            Cho phép thêm lựa chọn
-          </label>
+            />{" "}{tz("allowAdditionalOptions")}</label>
           <label>
             <input
               type="checkbox"
               checked={anonymous}
               onChange={(event) => setAnonymous(event.target.checked)}
               disabled={action.pending}
-            />{" "}
-            Bình chọn ẩn danh
-          </label>
+            />{" "}{tz("anonymousPoll")}</label>
           <label>
             <input
               type="checkbox"
               checked={hideResults}
               onChange={(event) => setHideResults(event.target.checked)}
               disabled={action.pending}
-            />{" "}
-            Ẩn kết quả trước khi bỏ phiếu
-          </label>
+            />{" "}{tz("hideResultsUntilVoting")}</label>
         </div>
-        <ToolField label="Hạn bình chọn (không bắt buộc)">
+        <ToolField label={tz("pollDeadlineOptional")}>
           <input
             className={toolInput}
             type="datetime-local"
@@ -188,9 +181,7 @@ export function ZaloPollTools({
             lines(options).length > 20 ||
             lines(options).some((item) => item.length > 200)
           }
-        >
-          Tạo bình chọn
-        </button>
+        >{tz("createPoll")}</button>
       </form>
       {resource.data?.items.map((poll) => (
         <PollCard
@@ -199,13 +190,13 @@ export function ZaloPollTools({
           conversationId={conversationId}
           canClose={poll.creatorId === ownUserId || canManage}
           onChanged={() => {
-            setNotice("Zalo đã xác nhận thao tác. Đang tải lại kết quả.");
+            setNotice(tz("zaloConfirmedTheActionReloadingResults"));
             resource.refresh();
           }}
         />
       ))}
       {resource.data?.items.length === 0 && (
-        <p className="text-sm">Không có bình chọn ở trang này.</p>
+        <p className="text-sm">{tz("noPollsOnThisPage")}</p>
       )}
       <ToolPagination
         page={page}
@@ -228,6 +219,7 @@ function PollCard({
   canClose: boolean;
   onChanged: () => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const action = useToolAction(conversationId);
   const [choices, setChoices] = useState(
     poll.options
@@ -263,14 +255,14 @@ function PollCard({
       onChanged();
   };
   return (
-    <article className="grid gap-3 rounded-lg border border-slate-600 p-3">
+    <article className="grid gap-3 rounded-lg border border-[#DCE4F0] p-3 dark:border-[rgba(120,160,220,0.2)]">
       <h3 className="font-semibold">
         {poll.question}
-        {closed ? " · Đã đóng" : ""}
+        {closed ? tz("closed") : ""}
       </h3>
       <ToolFeedback action={action} />
       {!poll.resultsVisible && (
-        <p className="text-sm">Kết quả đang được ẩn theo cài đặt bình chọn.</p>
+        <p className="text-sm">{tz("resultsAreHiddenByThePollSettings")}</p>
       )}
       {poll.options.map((option) => (
         <label
@@ -293,7 +285,7 @@ function PollCard({
             }
           />
           {option.content}
-          {option.votes !== null ? ` · ${option.votes} phiếu` : ""}
+          {option.votes !== null ? tz("votes", { value1: option.votes }) : ""}
         </label>
       ))}
       {!closed && (
@@ -303,9 +295,7 @@ function PollCard({
             className={toolButton}
             disabled={action.pending || !choices.length}
             onClick={() => void mutate("votes", { optionIds: choices })}
-          >
-            Bỏ phiếu
-          </button>
+          >{tz("vote")}</button>
           {poll.allowAddNewOption && (
             <form
               className="grid gap-2"
@@ -314,7 +304,7 @@ function PollCard({
                 void mutate("options", { options: lines(extra) });
               }}
             >
-              <ToolField label="Thêm lựa chọn (mỗi dòng một lựa chọn)">
+              <ToolField label={tz("additionalOptionsOnePerLine")}>
                 <textarea
                   className={toolInput}
                   value={extra}
@@ -331,40 +321,32 @@ function PollCard({
                   lines(extra).length > 20 ||
                   lines(extra).some((item) => item.length > 200)
                 }
-              >
-                Thêm lựa chọn
-              </button>
+              >{tz("addOptions")}</button>
             </form>
           )}
           {canClose &&
             (confirmClose ? (
               <div className="flex flex-wrap gap-2">
-                <span className="w-full text-sm">Đóng bình chọn này?</span>
+                <span className="w-full text-sm">{tz("closeThisPoll")}</span>
                 <button
                   type="button"
                   className={toolButton}
                   disabled={action.pending}
                   onClick={() => void mutate("close", {})}
-                >
-                  Xác nhận đóng
-                </button>
+                >{tz("confirmClosure")}</button>
                 <button
                   type="button"
                   className={toolButton}
                   disabled={action.pending}
                   onClick={() => setConfirmClose(false)}
-                >
-                  Hủy
-                </button>
+                >{tz("cancel")}</button>
               </div>
             ) : (
               <button
                 type="button"
                 className={toolButton}
                 onClick={() => setConfirmClose(true)}
-              >
-                Đóng bình chọn
-              </button>
+              >{tz("closePoll")}</button>
             ))}
         </>
       )}
@@ -381,6 +363,7 @@ export function ZaloReminderTools({
   ownUserId?: string | null;
   canManage: boolean;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState<string | null>(null);
   const resource = useToolResource<Page<Reminder>>(
@@ -402,15 +385,13 @@ export function ZaloReminderTools({
         className={toolButton}
         onClick={resource.refresh}
         disabled={resource.loading || action.pending}
-      >
-        Tải lại nhắc hẹn
-      </button>
+      >{tz("reloadReminders")}</button>
       <ReminderForm
         key={editing?.reminderId ?? "new"}
         conversationId={conversationId}
         reminder={editing}
         onSaved={() => {
-          setNotice("Zalo đã xác nhận nhắc hẹn.");
+          setNotice(tz("zaloConfirmedTheReminder"));
           setEditing(null);
           resource.refresh();
         }}
@@ -419,7 +400,7 @@ export function ZaloReminderTools({
       {resource.data?.items.map((reminder) => (
         <article
           key={reminder.reminderId}
-          className="grid gap-2 rounded-lg border border-slate-600 p-3"
+          className="grid gap-2 rounded-lg border border-[#DCE4F0] p-3 dark:border-[rgba(120,160,220,0.2)]"
         >
           <h3 className="font-semibold">
             {reminder.emoji} {reminder.title}
@@ -427,10 +408,9 @@ export function ZaloReminderTools({
           <p className="text-sm">
             {new Date(reminder.startsAt).toLocaleString("vi-VN", {
               timeZone: "Asia/Ho_Chi_Minh",
-            })}{" "}
-            (giờ Việt Nam) ·{" "}
+            })}{" "}{tz("vietnamTime")}{" "}
             {
-              ["Không lặp", "Hằng ngày", "Hằng tuần", "Hằng tháng"][
+              [tz("doesNotRepeat"), tz("daily"), tz("weekly"), tz("monthly")][
                 reminder.repeat
               ]
             }
@@ -446,21 +426,17 @@ export function ZaloReminderTools({
                     setEditing(reminder);
                     setCancelId(null);
                   }}
-                >
-                  Sửa nhắc hẹn
-                </button>
+                >{tz("editReminder")}</button>
               )}
               <button
                 type="button"
                 className={toolButton}
                 disabled={action.pending}
                 onClick={() => setCancelId(reminder.reminderId)}
-              >
-                Hủy nhắc hẹn
-              </button>
+              >{tz("cancelReminder")}</button>
               {cancelId === reminder.reminderId && (
                 <div className="w-full space-y-2">
-                  <p className="text-sm">Xác nhận hủy “{reminder.title}”?</p>
+                  <p className="text-sm">{tz("confirmCancellationOf")} {reminder.title}”?</p>
                   <button
                     type="button"
                     className={toolButton}
@@ -476,17 +452,13 @@ export function ZaloReminderTools({
                         resource.refresh();
                       }
                     }}
-                  >
-                    Xác nhận hủy
-                  </button>
+                  >{tz("confirmCancellation")}</button>
                   <button
                     type="button"
                     className={toolButton}
                     disabled={action.pending}
                     onClick={() => setCancelId(null)}
-                  >
-                    Quay lại
-                  </button>
+                  >{tz("back")}</button>
                 </div>
               )}
             </div>
@@ -494,7 +466,7 @@ export function ZaloReminderTools({
         </article>
       ))}
       {resource.data?.items.length === 0 && (
-        <p className="text-sm">Không có nhắc hẹn ở trang này.</p>
+        <p className="text-sm">{tz("noRemindersOnThisPage")}</p>
       )}
       <ToolPagination
         page={page}
@@ -517,6 +489,7 @@ function ReminderForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const action = useToolAction(conversationId);
   const [title, setTitle] = useState(reminder?.title ?? "");
   const [startsAt, setStartsAt] = useState(() => {
@@ -530,7 +503,7 @@ function ReminderForm({
   const [emoji, setEmoji] = useState(reminder?.emoji ?? "");
   return (
     <form
-      className="grid gap-3 rounded-lg border border-slate-600 p-3"
+      className="grid gap-3 rounded-lg border border-[#DCE4F0] p-3 dark:border-[rgba(120,160,220,0.2)]"
       onSubmit={async (event) => {
         event.preventDefault();
         if (!validateFutureDate(event.currentTarget, startsAt)) return;
@@ -555,7 +528,7 @@ function ReminderForm({
     >
       <ToolFeedback action={action} />
       <ToolField
-        label={reminder ? "Sửa tiêu đề nhắc hẹn" : "Tiêu đề nhắc hẹn mới"}
+        label={reminder ? tz("editReminderTitle") : tz("newReminderTitle")}
       >
         <input
           className={toolInput}
@@ -566,7 +539,7 @@ function ReminderForm({
           disabled={action.pending}
         />
       </ToolField>
-      <ToolField label="Thời gian (múi giờ thiết bị)">
+      <ToolField label={tz("timeDeviceTimeZone")}>
         <input
           className={toolInput}
           type="datetime-local"
@@ -579,14 +552,14 @@ function ReminderForm({
           disabled={action.pending}
         />
       </ToolField>
-      <ToolField label="Lặp lại">
+      <ToolField label={tz("repeat")}>
         <select
           className={toolInput}
           value={repeat}
           onChange={(event) => setRepeat(Number(event.target.value))}
           disabled={action.pending}
         >
-          {["Không lặp", "Hằng ngày", "Hằng tuần", "Hằng tháng"].map(
+          {[tz("doesNotRepeat"), tz("daily"), tz("weekly"), tz("monthly")].map(
             (label, index) => (
               <option key={index} value={index}>
                 {label}
@@ -595,7 +568,7 @@ function ReminderForm({
           )}
         </select>
       </ToolField>
-      <ToolField label="Biểu tượng (không bắt buộc)">
+      <ToolField label={tz("iconOptional")}>
         <input
           className={toolInput}
           value={emoji}
@@ -608,7 +581,7 @@ function ReminderForm({
         className={toolButton}
         disabled={action.pending || !title.trim() || !startsAt}
       >
-        {reminder ? "Lưu nhắc hẹn" : "Tạo nhắc hẹn"}
+        {reminder ? tz("saveReminder") : tz("createReminder")}
       </button>
       {reminder && (
         <button
@@ -616,9 +589,7 @@ function ReminderForm({
           className={toolButton}
           disabled={action.pending}
           onClick={onCancel}
-        >
-          Hủy chỉnh sửa
-        </button>
+        >{tz("cancelEditing")}</button>
       )}
     </form>
   );

@@ -82,7 +82,7 @@ export function BulkCampaignSetup({
 }: Props) {
   const { state, choose, clear } = planState;
   const [name, setName] = useState("");
-  const [interval, setIntervalValue] = useState("15");
+  const [interval, setIntervalValue] = useState("30");
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const template = useWorkbookDownload();
@@ -204,7 +204,14 @@ export function BulkCampaignSetup({
           />
         </label>
         {state.status !== "idle" && !disabled && (
-          <button type="button" onClick={clear} className={styles.removeFile}>
+          <button
+            type="button"
+            onClick={() => {
+              setFileError(null);
+              clear();
+            }}
+            className={styles.removeFile}
+          >
             <X size={13} /> Bỏ tệp đã chọn
           </button>
         )}
@@ -263,7 +270,9 @@ export function BulkCampaignSetup({
                 required
               />
               <span className={styles.help}>
-                Từ 10 đến 3.600 giây; mặc định 15 giây.
+                Từ 10 đến 3.600 giây; mặc định 30 giây. Hệ thống tự giãn ngẫu
+                nhiên, nghỉ 3 phút mỗi 15 khách và giữ ngưỡng an toàn tìm SĐT
+                theo chính sách Zalo.
               </span>
             </label>
           </div>

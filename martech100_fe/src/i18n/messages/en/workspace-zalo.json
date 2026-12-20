@@ -263,7 +263,7 @@
     "createGroup": "Create group",
     "noCreateGroupEndpointTitle": "The backend has no create-group endpoint yet",
     "searchConversationSr": "Search personal or group conversations",
-    "searchConversationPlaceholder": "Search conversations or groups",
+    "searchConversationPlaceholder": "Search conversations, groups, or Zalo account names",
     "clearSearchAria": "Clear search",
     "unavailableReadOnlyTitle": "Cannot perform actions while viewing another agent's inbox",
     "findPeopleShortcutTitle": "Find people / Add friend · Ctrl+Shift+F",

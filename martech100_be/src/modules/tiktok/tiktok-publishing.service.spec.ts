@@ -257,4 +257,28 @@ describe('TikTok direct publishing', () => {
       'không khớp',
     );
   });
+  it('returns the saved caption for preparing a failed-channel retry without exposing upload credentials', async () => {
+    prisma.tikTokPublishJob.findMany = jest.fn().mockResolvedValue([
+      {
+        id: 'failed-job',
+        publishId: 'publish-a',
+        fileName: 'video.mp4',
+        fileSize: 100n,
+        chunkSize: 100,
+        totalChunks: 1,
+        bytesUploaded: 100n,
+        status: 'FAILED',
+        failReason: 'provider rejected',
+        createdAt: new Date(),
+        privacyLevel: 'SELF_ONLY',
+        title: 'Original caption',
+        uploadUrl: 'signed-secret',
+        account: { openId: 'open-a', displayName: 'Channel A' },
+      },
+    ]);
+    const [job] = await service.jobs();
+    expect(job.title).toBe('Original caption');
+    expect(job.account.openId).toBe('open-a');
+    expect(job).not.toHaveProperty('uploadUrl');
+  });
 });

@@ -14,9 +14,13 @@ test('explicit disconnected state cannot be overridden by a stale status', () =>
   assert.equal(resolveZaloConnected({ connected: false, status: 'connected' }), false);
 });
 test('unknown, absent and offline statuses never imply a connected account', () => {
-  for (const account of [{}, { status: null }, { status: 'disconnected' }, { status: 'reconnecting' }]) {
+  for (const account of [{}, { status: null }, { status: 'disconnected' }, { status: 'offline' }, { status: 'unknown' }]) {
     assert.equal(resolveZaloConnected(account), false);
   }
+});
+test('chat controls stay available while the socket reconnects unless explicitly disconnected', () => {
+  assert.equal(resolveZaloConnected({ status: 'reconnecting' }), true);
+  assert.equal(resolveZaloConnected({ connected: false, status: 'reconnecting' }), false);
 });
 test('the account-list boolean remains supported', () => {
   assert.equal(resolveZaloConnected({ connected: true }), true);

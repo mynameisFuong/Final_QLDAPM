@@ -6,6 +6,9 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsIn,
+  Matches,
+  MinLength,
   IsOptional,
   IsString,
   IsUUID,
@@ -14,7 +17,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { BULK_MAX_LANES } from './zalo-bulk.types';
+import { BULK_DEFAULT_INTERVAL_MS, BULK_MAX_LANES } from './zalo-bulk.types';
 
 const toAccountIds = ({ value }: { value: unknown }) => {
   if (Array.isArray(value) || typeof value !== 'string') return value;
@@ -75,7 +78,7 @@ export class ImportZaloBulkDto {
   @IsInt()
   @Min(10_000)
   @Max(3_600_000)
-  intervalMs: number = 15_000;
+  intervalMs: number = BULK_DEFAULT_INTERVAL_MS;
 
   @IsOptional()
   @IsString()
@@ -84,6 +87,10 @@ export class ImportZaloBulkDto {
 }
 
 export class ScheduleBulkDto {
+  @IsOptional()
+  @IsUUID('4')
+  approvalId?: string;
+
   @IsString()
   @MaxLength(40)
   scheduledAt: string;
@@ -111,4 +118,35 @@ export class BulkRecipientsDto extends BulkPageDto {
   )
   @IsBoolean()
   includeMessages: boolean = true;
+}
+
+export class BulkApprovalIntentDto {
+  @IsUUID('4')
+  orgId: string;
+
+  @IsIn(['schedule', 'cancel'])
+  action: 'schedule' | 'cancel';
+
+  @ValidateIf(
+    (dto) => dto.action === 'schedule' || dto.scheduledAt !== undefined,
+  )
+  @IsString()
+  @MaxLength(40)
+  scheduledAt?: string;
+}
+
+export class CreateBulkApprovalDto extends BulkApprovalIntentDto {
+  @Matches(/^[a-f0-9]{64}$/)
+  snapshot: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(256)
+  password: string;
+}
+
+export class CancelBulkDto {
+  @IsOptional()
+  @IsUUID('4')
+  approvalId?: string;
 }

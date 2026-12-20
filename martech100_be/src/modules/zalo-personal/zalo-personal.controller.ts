@@ -114,6 +114,52 @@ export class ZaloPersonalController {
     );
   }
 
+  @Get('accounts/:accountId/friend-requests/received')
+  listReceivedFriendRequests(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+  ) {
+    return this.zaloPersonal.listReceivedFriendRequests(user.id, accountId);
+  }
+
+  @Post('accounts/:accountId/contacts/:contactUserId/friend-request/accept')
+  @HttpCode(HttpStatus.OK)
+  acceptFriendRequest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Param('contactUserId') contactUserId: string,
+  ) {
+    return this.zaloPersonal.acceptFriendRequest(
+      user.id,
+      accountId,
+      contactUserId,
+    );
+  }
+
+  @Post('accounts/:accountId/contacts/:contactUserId/friend-request/reject')
+  @HttpCode(HttpStatus.OK)
+  rejectFriendRequest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Param('contactUserId') contactUserId: string,
+  ) {
+    return this.zaloPersonal.rejectFriendRequest(
+      user.id,
+      accountId,
+      contactUserId,
+    );
+  }
+
+  @Delete('accounts/:accountId/friends/:contactUserId')
+  @HttpCode(HttpStatus.OK)
+  removeFriend(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Param('contactUserId') contactUserId: string,
+  ) {
+    return this.zaloPersonal.removeFriend(user.id, accountId, contactUserId);
+  }
+
   @Post('connect')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ZaloPersonalThrottlerGuard)

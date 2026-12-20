@@ -1,3 +1,4 @@
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
 import {
   BadRequestException,
   Controller,
@@ -25,7 +26,6 @@ import {
   IsISO8601,
   IsOptional,
   IsString,
-  IsUrl,
   Matches,
   Max,
   MaxLength,
@@ -78,9 +78,23 @@ class AllVideosQuery extends VideosQuery {
   @IsOptional() @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) to?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) minViews?: number;
   @IsOptional()
-  @IsIn(['newest', 'oldest', 'views', 'likes', 'comments', 'shares'])
-  sort: 'newest' | 'oldest' | 'views' | 'likes' | 'comments' | 'shares' =
-    'newest';
+  @IsIn([
+    'newest',
+    'oldest',
+    'views',
+    'engagement',
+    'likes',
+    'comments',
+    'shares',
+  ])
+  sort:
+    | 'newest'
+    | 'oldest'
+    | 'views'
+    | 'engagement'
+    | 'likes'
+    | 'comments'
+    | 'shares' = 'newest';
 }
 class CallbackQuery {
   @IsString() @MaxLength(256) state: string;
@@ -105,7 +119,7 @@ type BulkSyncJob = {
 };
 class ConnectPublicChannelBody {
   @IsString()
-  @IsUrl({ protocols: ['https'], require_protocol: true })
+  @MinLength(1)
   @MaxLength(2048)
   channelUrl: string;
 }
@@ -296,7 +310,9 @@ export class TikTokController {
     return this.publishing.refreshStatus(jobId, user);
   }
 
-  @Get('accounts') async accounts(
+  @McpScope('tiktok:read')
+  @Get('accounts')
+  async accounts(
     @CurrentUser() user: AuthenticatedUser,
     @Query('adminId') adminId?: string,
   ) {
@@ -356,7 +372,9 @@ export class TikTokController {
   ) {
     return this.sync.disconnect(openId, user);
   }
-  @Get('accounts/:openId/videos') videos(
+  @McpScope('tiktok:read')
+  @Get('accounts/:openId/videos')
+  videos(
     @CurrentUser() user: AuthenticatedUser,
     @Param('openId') openId: string,
     @Query() query: VideosQuery,
@@ -506,6 +524,12 @@ export class TikTokController {
       upstream.body as Parameters<typeof Readable.fromWeb>[0],
     ).pipe(response);
   }
+  @McpScope('tiktok:read')
+  @Get('hub-summary')
+  hubSummary(@CurrentUser() user: AuthenticatedUser) {
+    return this.query.getHubSummary(user);
+  }
+
   @Get('marketing') marketing(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: MarketingQuery,
@@ -530,7 +554,9 @@ export class TikTokController {
       query.adminId,
     );
   }
-  @Get('accounts/:openId/videos/:videoId/comments') async listComments(
+  @McpScope('tiktok:read')
+  @Get('accounts/:openId/videos/:videoId/comments')
+  async listComments(
     @CurrentUser() user: AuthenticatedUser,
     @Param('openId') openId: string,
     @Param('videoId') videoId: string,

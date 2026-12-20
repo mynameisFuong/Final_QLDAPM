@@ -11,5 +11,37 @@
     "workspaceTitle": "{name} Workspace",
     "description": "Không gian {name} đang được hoàn thiện. Bạn có thể quay lại Platform Hub để chọn kênh khác.",
     "backToHub": "← Quay lại Platform Hub"
+  },
+  "video": {
+    "nav": {
+      "reports": "Báo cáo",
+      "growth": "So sánh kênh",
+      "videos": "Video",
+      "upload": "Đăng video",
+      "comments": "Bình luận",
+      "accounts": "Tài khoản"
+    },
+    "period": {
+      "label": "Khoảng thời gian",
+      "all": "Tất cả thời gian",
+      "days7": "7 ngày qua",
+      "days30": "30 ngày qua",
+      "days90": "90 ngày qua",
+      "custom": "Tùy chọn ngày",
+      "from": "Từ ngày",
+      "to": "Đến ngày"
+    },
+    "view": {
+      "label": "Kiểu hiển thị",
+      "grid": "Lưới",
+      "list": "Danh sách"
+    },
+    "channel": {
+      "oauth": "Quản trị (OAuth)",
+      "public": "Theo dõi công khai",
+      "synced": "Đồng bộ {date}",
+      "neverSynced": "Chưa đồng bộ",
+      "admin": "Quản trị: {name}"
+    }
   }
 }

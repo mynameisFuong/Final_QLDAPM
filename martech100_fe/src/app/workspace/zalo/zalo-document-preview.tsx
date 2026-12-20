@@ -1,11 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 type Content = { paragraphs: string[] } | { rows: string[][]; sheet: string };
 const MAX_XML_BYTES = 2 * 1024 * 1024;
 
-function checkSpreadsheetArchive(buffer: ArrayBuffer) {
+type MediaTranslator = ReturnType<typeof useTranslations<"inbox.zalo.media">>;
+
+function checkSpreadsheetArchive(buffer: ArrayBuffer, t: MediaTranslator) {
   const bytes = new Uint8Array(buffer),
     view = new DataView(buffer);
   for (
@@ -20,11 +23,11 @@ function checkSpreadsheetArchive(buffer: ArrayBuffer) {
       total = 0;
     for (let i = 0; i < count; i++) {
       if (offset + 46 > end || view.getUint32(offset, true) !== 0x02014b50)
-        throw new Error("Cấu trúc bảng tính không hợp lệ.");
+        throw new Error(t("invalidSpreadsheet"));
       total += view.getUint32(offset + 24, true);
       if (total > 32 * 1024 * 1024 || view.getUint16(offset + 8, true) & 1)
         throw new Error(
-          "Bảng tính nén quá lớn hoặc được mã hóa; hãy mở tệp gốc.",
+          t("compressedSpreadsheet"),
         );
       offset +=
         46 +
@@ -35,11 +38,11 @@ function checkSpreadsheetArchive(buffer: ArrayBuffer) {
     if (offset === end) return;
     break;
   }
-  throw new Error("Không hỗ trợ xem trước bảng tính này.");
+  throw new Error(t("unsupportedSpreadsheet"));
 }
 
 /** Read only the required DOCX entry. Never extract paths or insert HTML. */
-async function wordText(file: File): Promise<string[]> {
+async function wordText(file: File, t: MediaTranslator): Promise<string[]> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const view = new DataView(bytes.buffer);
   let directory = -1,
@@ -52,7 +55,7 @@ async function wordText(file: File): Promise<string[]> {
     }
   }
   if (directory < 0 || entries > 10000)
-    throw new Error("Tệp Word không hợp lệ.");
+    throw new Error(t("invalidWord"));
   for (let i = 0, offset = directory; i < entries; i++) {
     if (
       offset + 46 > bytes.length ||
@@ -98,7 +101,7 @@ async function wordText(file: File): Promise<string[]> {
             : blob.stream();
       } catch {
         throw new Error(
-          "Trình duyệt này chưa hỗ trợ xem nội dung Word. Bạn vẫn có thể mở hoặc gửi tệp gốc.",
+          t("browserWord"),
         );
       }
       const reader = stream.getReader();
@@ -110,7 +113,7 @@ async function wordText(file: File): Promise<string[]> {
           if (done) break;
           length += value.length;
           if (length > MAX_XML_BYTES)
-            throw new Error("Nội dung Word quá lớn để xem trước.");
+            throw new Error(t("wordTooLarge"));
           chunks.push(value);
         }
       } finally {
@@ -128,7 +131,7 @@ async function wordText(file: File): Promise<string[]> {
         "application/xml",
       );
       if (xml.querySelector("parsererror") || xml.doctype)
-        throw new Error("Không đọc được nội dung Word.");
+        throw new Error(t("unreadableWord"));
       return Array.from(xml.getElementsByTagNameNS("*", "p"))
         .slice(0, 200)
         .map((paragraph) =>
@@ -140,11 +143,12 @@ async function wordText(file: File): Promise<string[]> {
     offset = next;
   }
   throw new Error(
-    "Không hỗ trợ xem trước cấu trúc Word này. Bạn vẫn có thể gửi tệp gốc.",
+    t("unsupportedWord"),
   );
 }
 
 export default function ZaloDocumentPreview({ file }: { file: File }) {
+  const t = useTranslations("inbox.zalo.media");
   const [content, setContent] = useState<Content | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -152,10 +156,10 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
     const read = async (): Promise<Content> => {
       if (file.size > 8 * 1024 * 1024)
         throw new Error(
-          "Tệp trên 8 MB: chỉ hiển thị thông tin để giữ trình duyệt mượt. Tệp gốc vẫn được giữ.",
+          t("largeFile"),
         );
       const extension = file.name.split(".").pop()?.toLowerCase();
-      if (extension === "docx") return { paragraphs: await wordText(file) };
+      if (extension === "docx") return { paragraphs: await wordText(file, t) };
       if (extension === "txt")
         return {
           paragraphs: (await file.slice(0, 128 * 1024).text())
@@ -164,7 +168,7 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
         };
       if (extension === "xls" || extension === "xlsx") {
         const buffer = await file.arrayBuffer();
-        if (extension === "xlsx") checkSpreadsheetArchive(buffer);
+        if (extension === "xlsx") checkSpreadsheetArchive(buffer, t);
         const XLSX = await import("xlsx");
         const workbook = XLSX.read(buffer, {
           type: "array",
@@ -176,7 +180,7 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
           bookVBA: false,
         });
         const sheet = workbook.SheetNames[0];
-        if (!sheet) throw new Error("Bảng tính không có trang dữ liệu.");
+        if (!sheet) throw new Error(t("emptySpreadsheet"));
         const worksheet = workbook.Sheets[sheet];
         const bounds = XLSX.utils.decode_range(worksheet["!ref"] ?? "A1");
         bounds.e.r = Math.min(bounds.e.r, bounds.s.r + 39);
@@ -193,7 +197,7 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
         return { rows, sheet };
       }
       throw new Error(
-        "Trình duyệt không hỗ trợ xem nội dung định dạng này. Bạn có thể mở tệp gốc trên thiết bị trước khi gửi.",
+        t("unsupportedFormat"),
       );
     };
     read()
@@ -205,34 +209,34 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
           setError(
             caught instanceof Error
               ? caught.message
-              : "Không xem trước được tệp.",
+              : t("previewError"),
           );
       });
     return () => {
       active = false;
     };
-  }, [file]);
+  }, [file, t]);
   if (error)
     return (
       <p
         role="status"
-        className="rounded-xl bg-slate-100 p-4 text-sm leading-6 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+        className="rounded-xl bg-[#F4F7FC] p-4 text-sm leading-6 text-[#52627A] dark:bg-[#111F35] dark:text-[#A3B1C6]"
       >
         {error}
       </p>
     );
   if (!content)
     return (
-      <p role="status" className="p-6 text-center text-sm text-slate-400">
-        Đang đọc bản xem trước trên thiết bị…
+      <p role="status" className="p-6 text-center text-sm text-[#8290A8] dark:text-[#6B7A91]">
+        {t("readingPreview")}
       </p>
     );
   return (
-    <div className="max-h-[45dvh] overflow-auto rounded-xl border border-slate-200 bg-white text-slate-900 dark:border-slate-700">
+    <div className="max-h-[45dvh] overflow-auto rounded-xl border border-[#E3E9F3] bg-white text-[#17243D] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0B1628] dark:text-[#E6EDF7]">
       {"rows" in content ? (
         <>
-          <p className="sticky left-0 p-3 text-xs text-slate-500">
-            {content.sheet} · Tối đa 40 hàng × 10 cột · Không chạy công thức
+          <p className="sticky left-0 p-3 text-xs text-[#52627A] dark:text-[#A3B1C6]">
+            {content.sheet} · {t("sheetLimits")}
           </p>
           <table className="w-full border-collapse text-xs">
             <tbody>
@@ -241,7 +245,7 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
                   {row.map((cell, j) => (
                     <td
                       key={j}
-                      className="max-w-64 break-words border border-slate-200 px-3 py-2 align-top"
+                      className="max-w-64 break-words border border-[#E3E9F3] px-3 py-2 align-top dark:border-[rgba(120,160,220,0.14)]"
                     >
                       {cell}
                     </td>
@@ -258,8 +262,8 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
               {line || "\u00a0"}
             </p>
           ))}
-          <p className="text-xs text-slate-400">
-            Bản xem trước nội dung rút gọn. Tệp gốc được giữ nguyên.
+          <p className="text-xs text-[#8290A8] dark:text-[#6B7A91]">
+            {t("partialPreview")}
           </p>
         </article>
       )}

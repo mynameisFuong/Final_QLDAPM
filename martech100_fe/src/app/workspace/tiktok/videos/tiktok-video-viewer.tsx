@@ -151,7 +151,7 @@ function CommentPanel({ video, onClose }: { video: ViewerTikTokVideo; onClose: (
         {data?.hasMore && <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="my-4 h-10 w-full rounded-xl border border-white/15 text-sm font-semibold text-white/75 hover:bg-white/5 disabled:opacity-50">{loadingMore ? t("loadingMore") : t("loadMoreComments")}</button>}
       </div>
       <footer className="shrink-0 border-t border-white/10 p-4">
-        <Link href={`/workspace/tiktok/accounts/${encodeURIComponent(video.account.openId)}/videos/${encodeURIComponent(video.id)}/comments`} className="flex h-11 items-center justify-center gap-2 rounded-full bg-white/10 text-sm font-semibold hover:bg-white/15"><CommentIcon className="h-4 w-4" />{t("manageComments")}</Link>
+        <Link href={`/workspace/tiktok/comments?${new URLSearchParams({ channel: video.account.openId, video: video.id })}`} className="flex h-11 items-center justify-center gap-2 rounded-full bg-white/10 text-sm font-semibold hover:bg-white/15"><CommentIcon className="h-4 w-4" />{t("manageComments")}</Link>
       </footer>
     </aside>
   );

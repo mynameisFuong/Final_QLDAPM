@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useRef } from "react";
 import styles from "./zalo-inbox.module.css";
 import {
@@ -38,6 +40,7 @@ const TOOLS = [
 ] as const;
 
 export function ZaloComposerTools(props: ComposerToolsProps) {
+  const tz = useTranslations("inbox.zaloTools");
   const popupAnchor = useRef<HTMLButtonElement>(null);
   const { draft, onDraftChange, composerRef } = props;
   const {
@@ -70,7 +73,7 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
     capture,
   } = useZaloComposerTools(props);
   const buttonClass =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 dark:hover:bg-slate-800";
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 dark:hover:bg-[#111F35]";
   const chooseTool = (value: (typeof TOOLS)[number][0]) => {
     if (value === "capture") { setMode("more"); void capture(); }
     else open(value);
@@ -86,8 +89,8 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
       <button
         type="button"
         className={`${styles.toolButton} relative`}
-        title="Công cụ nhắn tin"
-        aria-label="Thêm công cụ soạn tin"
+        title={tz("messagingTools")}
+        aria-label={tz("moreComposerTools")}
         aria-expanded={mode === "more"}
         onClick={event => { popupAnchor.current = event.currentTarget; open("more"); }}
       >
@@ -109,10 +112,10 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
         >
           <div data-zalo-composer-tools>
             <div className="mb-3 flex items-center justify-between">
-              <strong className="text-sm">{TOOLS.find(([value]) => value === mode)?.[1] ?? "Thao tác khác"}</strong>
+              <strong className="text-sm">{TOOLS.find(([value]) => value === mode)?.[1] ?? tz("moreActions")}</strong>
               <button
                 type="button"
-                aria-label="Đóng công cụ"
+                aria-label={tz("closeTools")}
                 className={buttonClass}
                 onClick={() => setMode(null)}
               >
@@ -128,8 +131,8 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
             {mode === "sticker" && (
               <>
                 <input
-                  aria-label="Tìm sticker Zalo"
-                  placeholder="Tìm sticker: xin chào, cảm ơn…"
+                  aria-label={tz("findZaloStickers")}
+                  placeholder={tz("searchStickersHelloThankYou")}
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value);
@@ -137,12 +140,10 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
                     setSelected(null);
                     setLoading(false);
                   }}
-                  className="mb-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-base outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-950"
+                  className="mb-2 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F7FC] p-3 text-base text-[#17243D] outline-none focus:border-blue-400 dark:border-[rgba(120,160,220,0.18)] dark:bg-[#111F35] dark:text-[#E6EDF7]"
                 />
                 {loading && (
-                  <p role="status" className="text-xs">
-                    Đang tìm sticker…
-                  </p>
+                  <p role="status" className="text-xs">{tz("findingStickers")}</p>
                 )}
                 <div className="grid max-h-52 grid-cols-4 gap-2 overflow-y-auto">
                   {stickers.map((item) => (
@@ -182,18 +183,14 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
                       type: selected.type,
                     })
                   }
-                >
-                  Xác nhận gửi sticker
-                </button>
+                >{tz("confirmStickerSend")}</button>
               </>
             )}
             {mode === "card" && (
               <>
                 {features.contactCard?.supported ? (
                   <>
-                    <label className="block text-xs">
-                      UID Zalo của danh thiếp
-                      <input
+                    <label className="block text-xs">{tz("zaloUidOnTheContactCard")}<input
                         inputMode="numeric"
                         value={contact}
                         onChange={(event) => setContact(event.target.value)}
@@ -207,14 +204,10 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
                       onClick={() =>
                         void send("contact-card", { contactUserId: contact })
                       }
-                    >
-                      Xác nhận gửi danh thiếp
-                    </button>
+                    >{tz("confirmContactCardSend")}</button>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-500">
-                    Backend hiện tại chưa công bố API gửi danh thiếp.
-                  </p>
+                  <p className="text-xs text-[#52627A] dark:text-[#A3B1C6]">{tz("theServerDoesNotSupportSendingContactCards")}</p>
                 )}
               </>
             )}
@@ -222,23 +215,20 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
               <>
                 {features.richText?.supported ? (
                   <>
-                    <p className="text-xs text-slate-500">
-                      Bôi đen nội dung trước khi mở công cụ. Không chọn vùng sẽ
-                      định dạng cả tin.
-                    </p>
+                    <p className="text-xs text-[#52627A] dark:text-[#A3B1C6]">{tz("selectTextBeforeOpeningTheToolWithNo")}</p>
                     <select
-                      aria-label="Kiểu định dạng"
+                      aria-label={tz("textFormat")}
                       value={style}
                       onChange={(event) => setStyle(event.target.value)}
-                      className="my-2 min-h-11 w-full rounded-lg border bg-transparent px-2"
+                      className="my-2 min-h-11 w-full rounded-lg border border-[#DCE4F0] bg-transparent px-2 dark:border-[rgba(120,160,220,0.2)]"
                     >
                       {[
-                        ["b", "Đậm"],
-                        ["i", "Nghiêng"],
-                        ["u", "Gạch chân"],
-                        ["s", "Gạch ngang"],
-                        ["c_db342e", "Màu đỏ"],
-                        ["lst_1", "Danh sách"],
+                        ["b", tz("bold")],
+                        ["i", tz("italic")],
+                        ["u", tz("underline")],
+                        ["s", tz("strikethrough")],
+                        ["c_db342e", tz("red")],
+                        ["lst_1", tz("list")],
                       ].map(([value, label]) => (
                         <option key={value} value={value}>
                           {label}
@@ -246,7 +236,7 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
                       ))}
                     </select>
                     <p
-                      className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-slate-100 p-2 text-sm dark:bg-slate-800"
+                      className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-[#F4F7FC] p-2 text-sm dark:bg-[#111F35]"
                       style={{
                         fontWeight: style === "b" ? 700 : undefined,
                         fontStyle: style === "i" ? "italic" : undefined,
@@ -259,7 +249,7 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
                         color: style === "c_db342e" ? "#db342e" : undefined,
                       }}
                     >
-                      {draft || "Chưa có nội dung."}
+                      {draft || tz("noContentYet")}
                     </p>
                     <button
                       type="button"
@@ -281,14 +271,10 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
                           draft,
                         )
                       }
-                    >
-                      Xác nhận gửi tin định dạng
-                    </button>
+                    >{tz("confirmFormattedMessage")}</button>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-500">
-                    Backend hiện tại chưa hỗ trợ API định dạng văn bản.
-                  </p>
+                  <p className="text-xs text-[#52627A] dark:text-[#A3B1C6]">{tz("theServerDoesNotSupportFormattedText")}</p>
                 )}
               </>
             )}
@@ -308,15 +294,13 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
                         setMode(null);
                         composerRef.current?.focus();
                       }}
-                      className="block w-full rounded-lg border border-slate-200 p-3 text-left hover:border-blue-400 disabled:opacity-40 dark:border-slate-700"
+                      className="block w-full rounded-lg border border-[#E3E9F3] p-3 text-left hover:border-blue-400 disabled:opacity-40 dark:border-[rgba(120,160,220,0.16)] dark:hover:bg-[#111F35]"
                     >
                       <strong className="text-xs">{item.label}</strong>
-                      <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-500">
+                      <p className="mt-1 whitespace-pre-wrap break-words text-xs text-[#52627A] dark:text-[#A3B1C6]">
                         {item.text}
                       </p>
-                      <span className="text-xs text-blue-600">
-                        Chèn vào bản nháp
-                      </span>
+                      <span className="text-xs text-blue-600 dark:text-[#7CC0FF]">{tz("insertIntoDraft")}</span>
                     </button>
                   ))}
               </div>
@@ -324,7 +308,7 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
             {notice && (
               <p
                 role="status"
-                className="mt-2 break-words rounded-lg bg-slate-100 p-2 text-xs dark:bg-slate-800"
+                className="mt-2 break-words rounded-lg bg-[#F4F7FC] p-2 text-xs dark:bg-[#111F35]"
               >
                 {notice}
               </p>
@@ -337,8 +321,8 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
                 className="mt-2 min-h-11 text-xs text-blue-600"
               >
                 {checking
-                  ? "Đang kiểm tra…"
-                  : "Kiểm tra trạng thái · Không gửi lại"}
+                  ? tz("checking")
+                  : tz("checkStatusWithoutResending")}
               </button>
             )}
           </div>

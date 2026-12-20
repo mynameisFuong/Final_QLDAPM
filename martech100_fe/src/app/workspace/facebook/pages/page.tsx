@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
@@ -40,7 +41,7 @@ export default function FacebookPagesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useUrlFilterState("q", "", textFilterCodec);
   const [postsSummary, setPostsSummary] = useState<PostsSummary | null>(null);
   const [resyncing, setResyncing] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);

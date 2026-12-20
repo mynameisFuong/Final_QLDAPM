@@ -1,4 +1,73 @@
 {
+  "connections": {
+    "facebookConnection": "Facebook connection",
+    "facebookAccess": "Page access",
+    "backToList": "Back to connections",
+    "title": "Social connections",
+    "subtitle": "View and manage Zalo, Facebook, TikTok, and YouTube connections.",
+    "loading": "Loading connections…",
+    "login": "Sign in to view connections",
+    "filter": "Filter by platform",
+    "all": "All",
+    "refresh": "Refresh",
+    "attention": "Needs attention",
+    "checking": "Checking connections…",
+    "attentionIncomplete": "Some connections could not be checked.",
+    "attentionEmpty": "No connections need attention.",
+    "other": "Other connections",
+    "noOther": "No other connections.",
+    "empty": "This list has no connections yet.",
+    "failed": "Could not load connections from {platforms}.",
+    "retryFailed": "Retry",
+    "managePlatforms": "Manage by platform",
+    "setupPlatform": "Set up {name}",
+    "manage": "Manage",
+    "manageItem": "Manage {name}",
+    "searchPlaceholder": "Search by account, Page, or channel name…",
+    "noSearchMatch": "No connections match your search.",
+    "attentionHealthy": "All connections look healthy — nothing needs attention.",
+    "fixNow": "Fix now",
+    "managingPlatform": "Managing {name}",
+    "quickSetupTitle": "Set up & manage by platform",
+    "quickSetupSubtitle": "Choose a platform to link accounts, scan QR, manage permissions, or sync data.",
+    "platformCount": "{count} connections",
+    "stats": {
+      "total": "Total connections",
+      "active": "Active",
+      "attention": "Needs attention",
+      "other": "Tracking & other"
+    },
+    "platformTagline": {
+      "zalo": "Personal QR nicks & Zalo OAuth",
+      "facebook": "Facebook OAuth, Pages & permissions",
+      "tiktok": "OAuth, Business OAuth, msToken & public channels",
+      "youtube": "Google OAuth & public channel tracking"
+    },
+    "kind": {
+      "zaloPersonal": "Personal Zalo",
+      "zaloOAuth": "Zalo OAuth",
+      "facebookPage": "Facebook Page",
+      "tiktokAccount": "TikTok account",
+      "youtubeChannel": "YouTube channel"
+    },
+    "status": {
+      "connected": "Connected",
+      "reconnecting": "Reconnecting",
+      "needsReconnect": "Reconnect required",
+      "checking": "Connecting",
+      "unknown": "Unable to verify",
+      "expired": "Session expired",
+      "noAccess": "Access required",
+      "publicTracking": "Public tracking"
+    },
+    "pagination": {
+      "showing": "Showing {start}–{end} of {total}",
+      "perPage": "Show",
+      "prev": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}"
+    }
+  },
   "hub": {
     "title": "Choose a platform to get started",
     "subtitle": "Manage all your marketing channels in one system",
@@ -17,6 +86,7 @@
     "openWorkspace": "Open {name} Workspace",
     "connected": "Connected",
     "disconnected": "Not connected",
+    "unavailable": "Could not load data",
     "loading": "Loading...",
     "comingSoon": "Coming soon"
   },
@@ -34,6 +104,7 @@
   },
   "sidebar": {
     "nav": {
+      "connections": "Social connections",
       "platforms": "Platforms",
       "notifications": "Notifications",
       "app": "App",

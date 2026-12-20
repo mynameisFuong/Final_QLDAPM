@@ -1,3 +1,4 @@
+import { getClientAttributionHeaders } from "@/lib/client-ip";
 import { NextResponse, type NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const response = await fetch(`${base.replace(/\/$/, "")}/${prefix}/tiktok/posts/${encodeURIComponent(jobId)}/chunks/${encodeURIComponent(index)}`, {
       method: "PUT", body: bytes, cache: "no-store", signal: AbortSignal.timeout(120_000),
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream", "Content-Length": String(bytes.byteLength) },
+      headers: { ...getClientAttributionHeaders(request.headers), Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream", "Content-Length": String(bytes.byteLength) },
     });
     return NextResponse.json(await response.json().catch(() => ({ error: "Backend không trả kết quả tải video." })), { status: response.status });
   } catch {

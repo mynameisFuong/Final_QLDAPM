@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Header,
   Headers,
@@ -15,9 +16,11 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { localDemoDatabaseEnabled } from '../../common/local-demo-database';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -29,6 +32,9 @@ import {
   BulkPageDto,
   BulkRecipientsDto,
   ScheduleBulkDto,
+  CancelBulkDto,
+  BulkApprovalIntentDto,
+  CreateBulkApprovalDto,
 } from './zalo-bulk.dto';
 import { ZaloBulkService } from './zalo-bulk.service';
 import { BulkSchemaInterceptor } from './zalo-bulk-schema';
@@ -54,8 +60,32 @@ export class ZaloBulkController {
   ) {}
 
   @Get('accounts')
-  accounts(@CurrentUser() user: AuthenticatedUser) {
-    return this.personal.listAccounts(user.id);
+  async accounts(@CurrentUser() user: AuthenticatedUser) {
+    const result = await this.personal.listAccounts(user.id);
+    const demos = new Set(
+      (await this.bulk.localDemoAccounts(user.id)).map((account) => account.id),
+    );
+    return {
+      ...result,
+      accounts: result.accounts
+        .filter(
+          (account) =>
+            !localDemoDatabaseEnabled('ZALO_BULK_LOCAL_DEMO') ||
+            demos.has(account.accountId),
+        )
+        .map((account) =>
+          demos.has(account.accountId)
+            ? {
+                ...account,
+                connected: true,
+                usable: true,
+                status: 'connected',
+                authRequired: false,
+                demo: true,
+              }
+            : account,
+        ),
+    };
   }
 
   @Get('template')
@@ -125,6 +155,35 @@ export class ZaloBulkController {
     return this.bulk.start(user.id, id, 'DRAFT');
   }
 
+  @Post(':id/approval-preview')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 15, ttl: 60_000 } })
+  approvalPreview(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: BulkApprovalIntentDto,
+  ) {
+    return this.bulk.previewApproval(user.id, id, dto);
+  }
+
+  @Post(':id/approvals')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  approve(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateBulkApprovalDto,
+  ) {
+    return this.bulk.createApproval(user.id, id, dto);
+  }
+
+  private delegatedApproval(user: AuthenticatedUser, approvalId?: string) {
+    if (!user.delegated) return undefined;
+    if (!approvalId || !user.delegated.orgId)
+      throw new ForbiddenException({ error: 'BULK_APPROVAL_REQUIRED' });
+    return { id: approvalId, orgId: user.delegated.orgId };
+  }
+
+  @McpScope('campaigns:write')
   @Post(':id/schedule')
   @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
@@ -133,7 +192,14 @@ export class ZaloBulkController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ScheduleBulkDto,
   ) {
-    return this.bulk.schedule(user.id, id, dto.scheduledAt);
+    return user.delegated
+      ? this.bulk.schedule(
+          user.id,
+          id,
+          dto.scheduledAt,
+          this.delegatedApproval(user, dto.approvalId),
+        )
+      : this.bulk.schedule(user.id, id, dto.scheduledAt);
   }
 
   @Post(':id/unschedule')
@@ -165,14 +231,22 @@ export class ZaloBulkController {
     return this.bulk.pause(user.id, id);
   }
 
+  @McpScope('campaigns:write')
   @Post(':id/cancel')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @HttpCode(200)
   cancel(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto?: CancelBulkDto,
   ) {
-    return this.bulk.cancel(user.id, id);
+    return user.delegated
+      ? this.bulk.cancel(
+          user.id,
+          id,
+          this.delegatedApproval(user, dto?.approvalId),
+        )
+      : this.bulk.cancel(user.id, id);
   }
 
   @Get(':id/recipients')

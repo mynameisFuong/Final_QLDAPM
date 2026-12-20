@@ -17,7 +17,7 @@ const reasonLabels: Record<string, string> = {
   PROVIDER_PROTECTION: "Zalo đang bảo vệ tài khoản. Chiến dịch tự tạm dừng.",
   PROVIDER_AUTH_OR_RESTRICTION: "Nick Zalo bị hạn chế hoặc hết phiên.",
   PROVIDER_TIMEOUT: "Zalo phản hồi quá chậm.",
-  PROVIDER_UNKNOWN_ERROR: "Không thể xác minh số điện thoại với Zalo.",
+  PROVIDER_UNKNOWN_ERROR: "Zalo trả về lỗi chưa xác định.",
   ACCOUNT_OFFLINE: "Nick Zalo đang mất kết nối.",
   ZALO_SESSION_OFFLINE: "Nick Zalo đang mất kết nối.",
   ZALO_RECONNECTING: "Nick Zalo đang kết nối lại.",
@@ -37,6 +37,23 @@ const reasonLabels: Record<string, string> = {
   DUPLICATE_ZALO_USER: "Hai số điện thoại trùng một tài khoản Zalo.",
   OWNER_NO_LONGER_ADMIN: "Tài khoản không còn quyền quản trị.",
   INTERNAL_WORKER_ERROR: "Lỗi nội bộ, chiến dịch đã tạm dừng.",
+  STRANGER_MESSAGE_BLOCKED:
+    "Nick Zalo đang bị chặn/cấm nhắn tin người lạ. Hãy đổi nick khác hoặc chờ Zalo gỡ hạn chế.",
+  LOOKUP_HOURLY_LIMIT:
+    "Zalo giới hạn tìm SĐT trong 1 giờ (mã 312). Hệ thống tự nghỉ 65 phút rồi tiếp tục.",
+  LOOKUP_DAILY_LIMIT:
+    "Nick đã hết lượt tìm SĐT trong ngày của Zalo (mã 313). Hãy đổi nick khác hoặc chạy tiếp ngày mai.",
+  SOFT_LOOKUP_HOURLY_LIMIT:
+    "Đã chạm ngưỡng an toàn tìm SĐT/giờ. Tự động nghỉ rồi chạy tiếp để bảo vệ nick.",
+  SOFT_LOOKUP_DAILY_LIMIT:
+    "Đã chạm ngưỡng an toàn tìm SĐT/ngày. Tự động nghỉ sang chu kỳ sau để bảo vệ nick.",
+  BATCH_COOLDOWN:
+    "Đang nghỉ giải lao giữa đợt để tránh giới hạn chống spam của Zalo.",
+  RECIPIENT_ACCOUNT_BLOCKED:
+    "Tài khoản Zalo của khách đã bị khóa do vi phạm chính sách.",
+  SCHEDULE_PAUSED: "Chiến dịch đang hẹn giờ đã được tạm dừng.",
+  INBOX_PERSISTENCE_FAILED:
+    "Zalo đã nhận tin nhưng đồng bộ vào hộp thư bị lỗi.",
 };
 
 const campaignWideReasons = new Set([
@@ -45,6 +62,14 @@ const campaignWideReasons = new Set([
   "PROVIDER_RATE_LIMITED",
   "PROVIDER_PROTECTION",
   "PROVIDER_AUTH_OR_RESTRICTION",
+  "STRANGER_MESSAGE_BLOCKED",
+  "LOOKUP_HOURLY_LIMIT",
+  "LOOKUP_DAILY_LIMIT",
+  "SOFT_LOOKUP_HOURLY_LIMIT",
+  "SOFT_LOOKUP_DAILY_LIMIT",
+  "BATCH_COOLDOWN",
+  "SCHEDULE_PAUSED",
+  "INBOX_PERSISTENCE_FAILED",
   "ACCOUNT_OFFLINE",
   "ACCOUNT_STATUS_TIMEOUT",
   "ZALO_SESSION_OFFLINE",
@@ -76,5 +101,18 @@ export const isCampaignWideReason = (code: string | null | undefined) =>
 
 export const isFailedStatus = (status: string) => failedStatuses.has(status);
 
-export const reasonLabel = (code: string | null | undefined) =>
-  code ? (reasonLabels[code] ?? code) : "";
+export const reasonLabel = (
+  code: string | null | undefined,
+  status?: string | null,
+) => {
+  if (!code) return "";
+  if (code === "PROVIDER_UNKNOWN_ERROR") {
+    if (status === "UNVERIFIED") {
+      return "Không thể xác minh số điện thoại với Zalo.";
+    }
+    if (status === "UNKNOWN_ERROR") {
+      return "Không thể gửi tin nhắn qua Zalo (lỗi chưa xác định).";
+    }
+  }
+  return reasonLabels[code] ?? code;
+};

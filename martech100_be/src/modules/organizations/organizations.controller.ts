@@ -17,6 +17,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
 import { ListOlderZaloMessagesDto } from '../zalo-inbox/dto/list-older-zalo-messages.dto';
 import { ListZaloConversationsDto } from '../zalo-inbox/dto/list-zalo-conversations.dto';
+import { UnreadZaloConversationDto } from '../zalo-inbox/dto/update-zalo-conversation-settings.dto';
 import { PinZaloConversationDto } from '../zalo-inbox/dto/pin-zalo-conversation.dto';
 import { ReactToZaloMessageDto } from '../zalo-inbox/dto/react-to-zalo-message.dto';
 import { SendZaloMessageDto } from '../zalo-inbox/dto/send-zalo-message.dto';
@@ -39,6 +40,8 @@ import { ReviewJoinRequestDto } from './dto/review-join-request.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
 import { OrganizationsService } from './organizations.service';
 import { I18nContext } from 'nestjs-i18n';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
+import { selectedMcpOrg } from '../../common/mcp-org';
 
 /**
  * The whole upload is buffered in memory before being handed to zca-js, so
@@ -75,9 +78,14 @@ export class OrganizationsController {
   }
 
   /** Every organization the caller belongs to — a user may belong to several. */
+  @McpScope('account:read')
   @Get('me')
-  listMine(@CurrentUser() user: AuthenticatedUser) {
-    return this.organizations.listMine(user.id);
+  async listMine(@CurrentUser() user: AuthenticatedUser) {
+    const orgId = selectedMcpOrg(user);
+    const memberships = await this.organizations.listMine(user.id);
+    return orgId === undefined
+      ? memberships
+      : memberships.filter((row) => row.organization.id === orgId);
   }
 
   @Post('join-requests')
@@ -315,6 +323,23 @@ export class OrganizationsController {
       user.id,
       targetUserId,
       tagId,
+    );
+  }
+
+  @Patch(':id/members/:userId/zalo/conversations/:conversationId/unread')
+  setMemberConversationUnread(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') orgId: string,
+    @Param('userId') targetUserId: string,
+    @Param('conversationId', ParseUUIDPipe) conversationId: string,
+    @Body() dto: UnreadZaloConversationDto,
+  ) {
+    return this.organizations.setMemberConversationUnread(
+      orgId,
+      user.id,
+      targetUserId,
+      conversationId,
+      dto.unread,
     );
   }
 

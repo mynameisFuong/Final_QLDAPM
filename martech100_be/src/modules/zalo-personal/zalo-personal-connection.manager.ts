@@ -49,8 +49,10 @@ import {
   ZaloPersonalConversationProfile,
   ZaloPersonalConversationSettings,
   ZaloPersonalContact,
+  ZaloPersonalDeleteChatLastMessage,
   ZaloPersonalFriendRequestOutcome,
   ZaloPersonalFriendRequestStatus,
+  ZaloPersonalReceivedFriendRequest,
   ZaloPersonalGroupMember,
   ZaloPersonalGroupSummary,
   ZaloPersonalHistoryPage,
@@ -684,6 +686,93 @@ export class ZaloPersonalConnectionManager {
     }
   }
 
+  /**
+   * Lists pending incoming friend requests via Zalo's `getFriendRecommendations`
+   * endpoint (`recommType === 2` corresponds to `ReceivedFriendRequest`).
+   */
+  async listReceivedFriendRequests(
+    connectionId: string,
+  ): Promise<ZaloPersonalReceivedFriendRequest[]> {
+    const api = await this.connectedApi(connectionId);
+    const response = await api.getFriendRecommendations();
+    const items = Array.isArray(response?.recommItems)
+      ? response.recommItems
+      : [];
+
+    const requests: Array<
+      ZaloPersonalReceivedFriendRequest & { sortTime: number }
+    > = [];
+
+    for (const item of items) {
+      const info = item?.dataInfo;
+      if (!info || info.recommType !== 2 || !info.userId) continue;
+      const rawTime = Number(info.recommTime);
+      const timeMs =
+        Number.isFinite(rawTime) && rawTime > 0
+          ? rawTime > 1e12
+            ? rawTime
+            : rawTime * 1000
+          : 0;
+      const messageText =
+        info.recommInfo?.message?.trim() ||
+        info.recommInfo?.customText?.trim() ||
+        null;
+
+      requests.push({
+        userId: String(info.userId),
+        displayName:
+          info.displayName?.trim() ||
+          info.zaloName?.trim() ||
+          String(info.userId),
+        zaloName: info.zaloName?.trim() || null,
+        avatarUrl: info.avatar?.trim() || null,
+        phoneNumber: info.phoneNumber?.trim() || null,
+        message: messageText,
+        sentAt: timeMs > 0 ? new Date(timeMs).toISOString() : null,
+        seen: Boolean(info.isSeenFriendReq),
+        sortTime: timeMs,
+      });
+    }
+
+    requests.sort((a, b) => b.sortTime - a.sortTime);
+    return requests.map(({ sortTime: _sortTime, ...rest }) => rest);
+  }
+
+  async acceptFriendRequest(
+    connectionId: string,
+    userId: string,
+  ): Promise<void> {
+    const api = await this.connectedApi(connectionId);
+    await api.acceptFriendRequest(userId);
+  }
+
+  async rejectFriendRequest(
+    connectionId: string,
+    userId: string,
+  ): Promise<void> {
+    const api = await this.connectedApi(connectionId);
+    await api.rejectFriendRequest(userId);
+  }
+
+  async removeFriend(connectionId: string, userId: string): Promise<void> {
+    const api = await this.connectedApi(connectionId);
+    await api.removeFriend(userId);
+  }
+
+  async deleteChat(
+    connectionId: string,
+    threadId: string,
+    threadType: ZaloThreadKind,
+    lastMessage: ZaloPersonalDeleteChatLastMessage,
+  ): Promise<void> {
+    const api = await this.connectedApi(connectionId);
+    await api.deleteChat(
+      lastMessage,
+      threadId,
+      threadType === 'GROUP' ? ThreadType.Group : ThreadType.User,
+    );
+  }
+
   async addGroupMembers(
     connectionId: string,
     groupId: string,
@@ -850,16 +939,34 @@ export class ZaloPersonalConnectionManager {
           avatarUrl: group.fullAvt || group.avt || null,
         };
       }
-      const profile = (await runtime.api.getUserInfo(threadId))
-        .changed_profiles?.[threadId];
-      if (!profile) return null;
+      const info = await runtime.api.getUserInfo(threadId);
+      const profile = this.pickProfileEntry(info?.changed_profiles, threadId);
+      let avatarUrl = profile?.avatar || null;
+      if (!avatarUrl && typeof runtime.api.getFullAvatar === 'function') {
+        const full = await runtime.api.getFullAvatar(threadId).catch(() => null);
+        avatarUrl = full?.full_avatar || null;
+      }
+      const displayName = profile?.displayName || profile?.zaloName || null;
+      if (!displayName && !avatarUrl) return null;
       return {
-        displayName: profile.displayName || profile.zaloName || null,
-        avatarUrl: profile.avatar || null,
+        displayName,
+        avatarUrl,
       };
     } catch {
       return null;
     }
+  }
+
+  private pickProfileEntry<T>(
+    map: Record<string, T> | undefined,
+    threadId: string,
+  ): T | undefined {
+    if (!map) return undefined;
+    const direct = map[threadId] ?? map[`${threadId}_0`];
+    if (direct) return direct;
+    const prefix = `${threadId}_`;
+    const matchedKey = Object.keys(map).find((key) => key.startsWith(prefix));
+    return matchedKey ? map[matchedKey] : undefined;
   }
 
   async fetchConversationProfile(
@@ -954,9 +1061,9 @@ export class ZaloPersonalConnectionManager {
       api.getFriendRequestStatus(threadId).catch(() => null),
       api.getFullAvatar(threadId).catch(() => null),
     ]);
-    const profile = info.changed_profiles?.[threadId];
-    const unchanged = info.unchanged_profiles?.[threadId];
-    if (!profile && !unchanged) return null;
+    const profile = this.pickProfileEntry(info?.changed_profiles, threadId);
+    const unchanged = this.pickProfileEntry(info?.unchanged_profiles, threadId);
+    if (!profile && !unchanged && !fullAvatar?.full_avatar) return null;
     const alias = aliasRows.find((item) => item.threadId === threadId)?.alias;
     return {
       threadType,
@@ -1116,7 +1223,25 @@ export class ZaloPersonalConnectionManager {
         I18nContext.current()!.t('zalo.canOnlyLeaveGroup'),
       );
     }
-    await (await this.connectedApi(connectionId)).leaveGroup(threadId);
+    try {
+      await (await this.connectedApi(connectionId)).leaveGroup(threadId);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      if (error instanceof ZaloApiError && error.code === 166) return;
+      if (error instanceof ZaloApiError) {
+        throw new BadGatewayException({
+          code: 'ZALO_LEAVE_GROUP_FAILED',
+          providerCode: error.code,
+          message:
+            error.message ||
+            'Không thể rời nhóm trên Zalo. Nếu bạn là trưởng nhóm, hãy chuyển quyền trưởng nhóm trước khi rời.',
+        });
+      }
+      throw new BadGatewayException({
+        code: 'ZALO_LEAVE_GROUP_FAILED',
+        message: 'Không thể rời nhóm trên Zalo. Vui lòng thử lại.',
+      });
+    }
   }
 
   async searchStickers(

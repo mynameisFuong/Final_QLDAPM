@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import { DashboardShell } from "@/app/components/dashboard-shell";
-import { ImageIcon, PagesIcon, VideoIcon } from "@/app/workspace/components/icons";
+import { ImageIcon, VideoIcon } from "@/app/workspace/components/icons";
+import { FacebookPageAvatar } from "@/app/workspace/facebook/facebook-page-avatar";
 import type { AvailablePage } from "@/services/pageAccessService";
 import { apiFetch, ApiError } from "@/lib/api-client";
 
@@ -35,7 +36,7 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlFilterState("q", "", textFilterCodec);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PostResult | null>(null);
@@ -160,7 +161,7 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
             className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/20 dark:text-rose-300"
           >
             {loadError}{" "}
-            <Link href="/workspace/facebook/settings" className="font-semibold underline">
+            <Link href="/platforms/connections?platform=facebook&manage=facebook" className="font-semibold underline">
               Kiểm tra kết nối Facebook
             </Link>
           </div>
@@ -242,11 +243,12 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
                       onChange={(event) => toggle(page.internalPageId, event.target.checked)}
                       className="h-4 w-4 accent-blue-600"
                     />
-                    {page.pictureUrl ? (
-                      <Image src={page.pictureUrl} alt="" width={28} height={28} className="h-7 w-7 rounded-full" unoptimized />
-                    ) : (
-                      <PagesIcon className="h-7 w-7 text-slate-400" />
-                    )}
+                    <FacebookPageAvatar
+                      pageId={page.facebookPageId || page.internalPageId}
+                      name={page.name}
+                      pictureUrl={page.pictureUrl}
+                      className="h-7 w-7 text-[11px]"
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-slate-800 dark:text-white">{page.name}</span>
                       {!canPost && (

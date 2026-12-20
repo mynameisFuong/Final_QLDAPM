@@ -1,3 +1,4 @@
+import { CrmAccessModule } from '../crm/crm-access.module';
 import { Module } from '@nestjs/common';
 import { TokenEncryptionService } from '../../common/crypto/token-encryption.service';
 import { FacebookModule } from '../facebook/facebook.module';
@@ -11,7 +12,7 @@ import { InsightsController } from './insights.controller';
 import { InsightsCron } from './insights.cron';
 
 @Module({
-  imports: [FbGraphModule, FacebookModule, FbTokenModule],
+  imports: [CrmAccessModule, FbGraphModule, FacebookModule, FbTokenModule],
   controllers: [InsightsController],
   providers: [
     InsightsMetricRegistry,

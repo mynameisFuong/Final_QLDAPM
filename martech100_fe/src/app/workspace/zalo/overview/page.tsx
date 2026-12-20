@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ComponentType, type ReactNode } from "react";
+import { useUrlFilterState, textFilterCodec, choiceFilterCodec, jsonFilterCodec } from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
@@ -49,12 +50,15 @@ function Panel({ title, description, icon: IconComponent, tone = "blue", action,
   </section>;
 }
 
+const ZALO_OVERVIEW_PERIOD_CODEC = choiceFilterCodec<Period>(["day", "week", "month", "custom"]);
+const ZALO_OVERVIEW_RANGE_CODEC = jsonFilterCodec<DateRange>();
+
 export default function ZaloOverviewPage() {
   const t = useTranslations("workspaceZaloDashboard.overview");
   const labels: Record<Period, string> = { day: t("periodDay"), week: t("periodWeek"), month: t("periodMonth"), custom: t("periodCustom") };
-  const [query, setQuery] = useState("");
-  const [period, setPeriod] = useState<Period>("week");
-  const [range, setRange] = useState<DateRange>(() => presetRange("week"));
+  const [query, setQuery] = useUrlFilterState("q", "", textFilterCodec);
+  const [period, setPeriod] = useUrlFilterState<Period>("period", "week", ZALO_OVERVIEW_PERIOD_CODEC);
+  const [range, setRange] = useUrlFilterState<DateRange>("range", presetRange("week"), ZALO_OVERVIEW_RANGE_CODEC);
   const [draft, setDraft] = useState(range);
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [data, setData] = useState<OverviewResult | null>(null);

@@ -52,6 +52,7 @@ const PENDING_STATUSES: ZaloPersonalConnectionStatus[] = [
 ];
 const PROFILE_CACHE_TTL_MS = 5 * 60_000;
 const PROFILE_REQUEST_TIMEOUT_MS = 8_000;
+const ACCOUNT_STATUS_TIMEOUT_MS = 5_000;
 const PROFILE_RATE_LIMIT_BACKOFF_MS = [250, 750] as const;
 // Terminal expired credentials are never restored automatically.
 const LIVE_STATUSES: ZaloPersonalConnectionStatus[] = [
@@ -74,6 +75,7 @@ export interface ZaloPersonalAccount {
   usable: boolean;
   status: PublicStatus;
   authRequired?: boolean;
+  statusCheckError?: 'TIMEOUT' | 'UNAVAILABLE';
   displayName: string | null;
   avatarUrl: string | null;
   externalUserId: string | null;
@@ -160,6 +162,10 @@ type AccountRow = Prisma.ZaloPersonalConnectionGetPayload<{
 export class ZaloPersonalService {
   private readonly logger = new Logger(ZaloPersonalService.name);
   private readonly maxAccounts: number;
+  private readonly accountStatusRequests = new Map<
+    string,
+    Promise<AccountRow>
+  >();
   private readonly qrRequests = new Map<
     string,
     {
@@ -194,7 +200,10 @@ export class ZaloPersonalService {
    * the user has explicitly disconnected (or an abandoned QR attempt that
    * never became one) no longer belongs on the integration card.
    */
-  async listAccounts(userId: string): Promise<{
+  async listAccounts(
+    userId: string,
+    options?: { nonBlocking?: boolean },
+  ): Promise<{
     accounts: ZaloPersonalAccount[];
     limit: number;
   }> {
@@ -204,11 +213,64 @@ export class ZaloPersonalService {
       orderBy: [{ connectedAt: 'desc' }, { createdAt: 'desc' }],
     });
 
-    const accounts: ZaloPersonalAccount[] = [];
-    for (const row of rows) {
-      accounts.push(this.toAccount(await this.reconcile(userId, row)));
-    }
+    // A recovering session must not block or fail the other linked nicks.
+    const accounts = await Promise.all(
+      rows.map((row) =>
+        this.listAccountStatus(
+          userId,
+          row,
+          options?.nonBlocking ? 2_000 : ACCOUNT_STATUS_TIMEOUT_MS,
+        ),
+      ),
+    );
     return { accounts, limit: this.maxAccounts };
+  }
+
+  private async listAccountStatus(
+    userId: string,
+    row: AccountRow,
+    timeoutMs: number,
+  ): Promise<ZaloPersonalAccount> {
+    const key = `${userId}:${row.id}`;
+    let request = this.accountStatusRequests.get(key);
+    if (!request) {
+      request = this.reconcile(userId, row);
+      this.accountStatusRequests.set(key, request);
+      const clear = () => {
+        if (this.accountStatusRequests.get(key) === request)
+          this.accountStatusRequests.delete(key);
+      };
+      void request.then(clear, clear);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = Symbol('status-timeout');
+    try {
+      const current = await Promise.race([
+        request,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(timeout), timeoutMs);
+        }),
+      ]);
+      return this.toAccount(current);
+    } catch (error) {
+      const code = error === timeout ? 'TIMEOUT' : 'UNAVAILABLE';
+      this.logger.warn(`Zalo account status check ${code}: ${row.id}`);
+      // This is a failed status check, not evidence of a dead session. Do not
+      // persist a disconnect, discard credentials or advertise readiness.
+      return {
+        ...this.toAccount({
+          ...row,
+          status: LIVE_STATUSES.includes(row.status)
+            ? 'RECONNECTING'
+            : row.status,
+        }),
+        connected: false,
+        usable: false,
+        statusCheckError: code,
+      };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   async getAccount(
@@ -433,6 +495,72 @@ export class ZaloPersonalService {
       message,
     );
     return { sent: true, userId: contactUserId };
+  }
+
+  async listReceivedFriendRequests(userId: string, accountId: string) {
+    const account = await this.requireOwnedConnectedAccount(userId, accountId);
+    const requests =
+      (await this.connector.listReceivedFriendRequests?.(
+        account.connectionId,
+      )) ?? [];
+    return { requests };
+  }
+
+  async acceptFriendRequest(
+    userId: string,
+    accountId: string,
+    contactUserId: string,
+  ): Promise<{ accepted: true; userId: string }> {
+    this.assertZaloUserId(contactUserId);
+    const account = await this.requireOwnedConnectedAccount(userId, accountId);
+    if (!this.connector.acceptFriendRequest) {
+      throw new BadGatewayException(
+        'Zalo Personal connector does not support accepting friend requests.',
+      );
+    }
+    await this.connector.acceptFriendRequest(
+      account.connectionId,
+      contactUserId,
+    );
+    return { accepted: true, userId: contactUserId };
+  }
+
+  async rejectFriendRequest(
+    userId: string,
+    accountId: string,
+    contactUserId: string,
+  ): Promise<{ rejected: true; userId: string }> {
+    this.assertZaloUserId(contactUserId);
+    const account = await this.requireOwnedConnectedAccount(userId, accountId);
+    if (!this.connector.rejectFriendRequest) {
+      throw new BadGatewayException(
+        'Zalo Personal connector does not support rejecting friend requests.',
+      );
+    }
+    await this.connector.rejectFriendRequest(
+      account.connectionId,
+      contactUserId,
+    );
+    return { rejected: true, userId: contactUserId };
+  }
+
+  async removeFriend(
+    userId: string,
+    accountId: string,
+    contactUserId: string,
+  ): Promise<{ removed: true; userId: string }> {
+    this.assertZaloUserId(contactUserId);
+    const account = await this.requireOwnedConnectedAccount(userId, accountId);
+    if (!this.connector.removeFriend) {
+      throw new BadGatewayException(
+        'Zalo Personal connector does not support removing friends.',
+      );
+    }
+    await this.connector.removeFriend(account.connectionId, contactUserId);
+    await this.prisma.zaloFriend.deleteMany({
+      where: { accountId, zaloUserId: contactUserId },
+    });
+    return { removed: true, userId: contactUserId };
   }
 
   /**

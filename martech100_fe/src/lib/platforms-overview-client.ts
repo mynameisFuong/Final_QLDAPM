@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/api-client";
 import { getToken } from "@/lib/auth-token-store";
 import type {
   PlatformOverviewData,
+  PlatformId,
   RecentActivityItem,
 } from "@/app/platforms/platforms.config";
 
@@ -29,16 +30,8 @@ type ConnectedPagesCount = { count: number };
 type FacebookOverview = { totals?: { comments?: number } };
 type PostsSummary = { total?: number };
 type ZaloPersonalStatus = { connected?: boolean };
-type UnifiedConversation = {
-  threadType?: "USER" | "GROUP";
-  messageCount?: number;
-};
-type UnifiedConversations = { conversations?: UnifiedConversation[] };
-type TikTokAccounts = { accounts?: unknown[] };
-type TikTokMarketing = {
-  videos?: unknown[];
-  summary?: { comments?: number };
-};
+type InboxSummary = { messageCount: number; customerCount: number };
+type TikTokSummary = { accountCount: number; videoCount: number; comments: number };
 type YouTubeChannels = {
   summary?: { connectedChannelTotal?: number; storedVideoTotal?: number };
 };
@@ -61,10 +54,6 @@ function formatRelativeTime(iso: string): string {
   if (hours < 24) return `${hours} giờ trước`;
   const days = Math.round(hours / 24);
   return `${days} ngày trước`;
-}
-
-function sumMessageCounts(conversations: UnifiedConversation[]): number {
-  return conversations.reduce((total, c) => total + (c.messageCount ?? 0), 0);
 }
 
 function formatAbsoluteTime(iso: string): string {
@@ -125,46 +114,74 @@ function buildUnreadActivity(
   };
 }
 
-/** Composes the Platform Hub's live data straight from the backend — no single aggregate endpoint exists yet, so each platform's own module is queried and failures degrade to "disconnected / 0" instead of breaking the page. */
-export async function getPlatformsOverview(): Promise<PlatformOverviewData> {
-  const [
-    connectedPages,
-    facebookOverview,
-    postsSummary,
-    facebookConversations,
-    zaloStatus,
-    zaloConversations,
-    tiktokAccounts,
-    tiktokMarketing,
-    youtubeChannels,
-    unreadNotifications,
-  ] = await Promise.all([
-    safe(apiFetch<ConnectedPagesCount>("facebook/connected-pages-count")),
-    safe(apiFetch<FacebookOverview>("insights/overview")),
-    safe(apiFetch<PostsSummary>("insights/pages/posts-summary")),
-    safe(apiFetch<UnifiedConversations>("inbox/unified/conversations?source=FACEBOOK")),
-    safe(apiFetch<ZaloPersonalStatus>("integrations/zalo-personal")),
-    safe(apiFetch<UnifiedConversations>("inbox/unified/conversations?source=ZALO")),
-    safe(apiFetch<TikTokAccounts>("tiktok/accounts")),
-    safe(apiFetch<TikTokMarketing>("tiktok/marketing?days=365")),
-    safe(apiFetch<YouTubeChannels>("youtube/channels")),
-    safe(apiFetch<NotificationRow[]>("notifications?onlyUnread=true&limit=100")),
-  ]);
+type OverviewResults = {
+  connectedPages: ConnectedPagesCount;
+  facebookOverview: FacebookOverview;
+  postsSummary: PostsSummary;
+  facebookConversations: InboxSummary;
+  zaloStatus: ZaloPersonalStatus;
+  zaloConversations: InboxSummary;
+  tiktokSummary: TikTokSummary;
+  youtubeChannels: YouTubeChannels;
+  unreadNotifications: NotificationRow[];
+};
+const endpoints: { [K in keyof OverviewResults]: string } = {
+  connectedPages: "facebook/connected-pages-count",
+  facebookOverview: "insights/hub-summary",
+  postsSummary: "insights/pages/posts-summary",
+  facebookConversations: "inbox/unified/summary?source=FACEBOOK",
+  zaloStatus: "integrations/zalo-personal",
+  zaloConversations: "inbox/unified/summary?source=ZALO",
+  tiktokSummary: "tiktok/hub-summary",
+  youtubeChannels: "youtube/channels",
+  unreadNotifications: "notifications?onlyUnread=true&limit=100",
+};
+type Results = { [K in keyof OverviewResults]?: OverviewResults[K] | null };
+const dependencies: Record<PlatformId, (keyof OverviewResults)[]> = {
+  facebook: ["connectedPages", "facebookOverview", "facebookConversations"],
+  zalo: ["zaloStatus", "zaloConversations"],
+  tiktok: ["tiktokSummary"],
+  youtube: ["youtubeChannels"],
+  web: [],
+};
+
+/** Publish as each request finishes: one slow integration never blocks the other cards. */
+export async function getPlatformsOverview(
+  onUpdate?: (data: PlatformOverviewData) => void,
+  signal?: AbortSignal,
+): Promise<PlatformOverviewData> {
+  const results: Results = {};
+  const publish = () => {
+    const data = buildOverview(results);
+    if (!signal?.aborted) onUpdate?.(data);
+    return data;
+  };
+  publish();
+  async function load<K extends keyof OverviewResults>(key: K) {
+    const timeout = AbortSignal.timeout(15_000);
+    results[key] = await safe(apiFetch<OverviewResults[K]>(endpoints[key], {
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    }));
+    publish();
+  }
+  await Promise.all((Object.keys(endpoints) as (keyof OverviewResults)[]).map(load));
+  return buildOverview(results);
+}
+
+function buildOverview(results: Results): PlatformOverviewData {
+  const {
+    connectedPages, facebookOverview, postsSummary, facebookConversations,
+    zaloStatus, zaloConversations, tiktokSummary, youtubeChannels, unreadNotifications,
+  } = results;
   const loginTime = getLoginTime();
-
   const fanpageCount = connectedPages?.count ?? 0;
-  const facebookConversationList = facebookConversations?.conversations ?? [];
-  const facebookMessageCount = sumMessageCounts(facebookConversationList);
+  const facebookMessageCount = facebookConversations?.messageCount ?? 0;
   const facebookCommentCount = facebookOverview?.totals?.comments ?? 0;
-
-  const zaloConversationList = zaloConversations?.conversations ?? [];
-  const zaloMessageCount = sumMessageCounts(zaloConversationList);
-  const zaloCustomerCount = zaloConversationList.filter(
-    (conversation) => conversation.threadType !== "GROUP",
-  ).length;
-  const tiktokAccountCount = tiktokAccounts?.accounts?.length ?? 0;
-  const tiktokVideoCount = tiktokMarketing?.videos?.length ?? 0;
-  const tiktokCommentCount = tiktokMarketing?.summary?.comments ?? 0;
+  const zaloMessageCount = zaloConversations?.messageCount ?? 0;
+  const zaloCustomerCount = zaloConversations?.customerCount ?? 0;
+  const tiktokAccountCount = tiktokSummary?.accountCount ?? 0;
+  const tiktokVideoCount = tiktokSummary?.videoCount ?? 0;
+  const tiktokCommentCount = tiktokSummary?.comments ?? 0;
   const youtubeVideoCount = youtubeChannels?.summary?.storedVideoTotal ?? 0;
 
   const connectionByPlatform = {
@@ -177,7 +194,7 @@ export async function getPlatformsOverview(): Promise<PlatformOverviewData> {
 
   const connectedCount = Object.values(connectionByPlatform).filter(Boolean).length;
 
-  return {
+  const overview: PlatformOverviewData = {
     platforms: {
       facebook: {
         status: connectionByPlatform.facebook ? "connected" : "disconnected",
@@ -232,6 +249,28 @@ export async function getPlatformsOverview(): Promise<PlatformOverviewData> {
     ],
     recentActivity: buildRecentActivity(unreadNotifications ?? [], loginTime),
   };
+  for (const id of Object.keys(dependencies) as PlatformId[]) {
+    const keys = dependencies[id];
+    if (keys.some((key) => results[key] === undefined)) {
+      delete overview.platforms[id];
+    } else if (keys.some((key) => results[key] === null)) {
+      const platform = overview.platforms[id]!;
+      platform.status = "unavailable";
+      platform.stats = platform.stats.map((stat) => ({ ...stat, value: "—" }));
+    }
+  }
+  // Partial totals must not look like final zero counts while sources are pending/failed.
+  const totalDependencies: (keyof OverviewResults)[][] = [
+    ["connectedPages", "zaloStatus", "tiktokSummary", "youtubeChannels"],
+    ["postsSummary"],
+    ["facebookConversations", "zaloConversations"],
+    ["facebookOverview", "tiktokSummary"],
+  ];
+  overview.systemOverview = overview.systemOverview.map((item, index) => ({
+    ...item,
+    value: totalDependencies[index].some((key) => results[key] == null) ? "—" : item.value,
+  }));
+  return overview;
 }
 
 function buildRecentActivity(

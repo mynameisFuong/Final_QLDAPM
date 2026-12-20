@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useUrlFilterState, textFilterCodec, choiceFilterCodec } from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
-import { DashboardShell } from "@/app/components/dashboard-shell";
+import { LuRefreshCw, LuSearch, LuShieldCheck, LuX } from "react-icons/lu";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api-client";
 import {
@@ -63,13 +64,13 @@ function statusBadge(
   );
 }
 
+const PAGE_ACCESS_STATUS_CODEC = choiceFilterCodec<"" | PageAccessStatus>(["", "PENDING", "APPROVED", "REJECTED"]);
+
 export function PageAccessDashboard() {
   const t = useTranslations("pageAccess.admin");
   const { user } = useAuth();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | PageAccessStatus>(
-    "PENDING",
-  );
+  const [search, setSearch] = useUrlFilterState("q", "", textFilterCodec);
+  const [statusFilter, setStatusFilter] = useUrlFilterState<"" | PageAccessStatus>("status", "PENDING", PAGE_ACCESS_STATUS_CODEC);
   const [items, setItems] = useState<PageAccessRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -167,160 +168,199 @@ export function PageAccessDashboard() {
   });
 
   return (
-    <DashboardShell
-      platform="facebook"
-      activeItem="page-access"
-      searchValue={search}
-      onSearchChange={setSearch}
-      searchPlaceholder={t("searchPlaceholder")}
-      mobileTitle={t("mobileTitle")}
-    >
-      <main className="mx-auto w-full max-w-[1300px] px-4 py-6 sm:px-6 lg:px-7">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-[#13213A] dark:text-white">
-            {t("pageTitle")}
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            {t("pageSubtitle")}
-          </p>
+    <div className="space-y-5">
+      {user?.role !== "admin" ? (
+        <div className="flex items-start gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/10 p-5 text-sm text-rose-700 dark:text-rose-300">
+          <LuShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <p>{t("noAccess")}</p>
         </div>
-
-        {user?.role !== "admin" ? (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/20 dark:text-rose-300">
-            {t("noAccess")}
+      ) : (
+        <section className="overflow-hidden rounded-2xl border border-app-border bg-app-raised shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-5 py-4 sm:px-6">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight text-app-ink">
+                {t("pageTitle")}
+              </h2>
+              <p className="mt-0.5 text-xs text-app-ink-muted">
+                {t("pageSubtitle")}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+              aria-label={t("loading")}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-app-border bg-app-canvas text-app-ink-muted transition hover:border-blue-500/40 hover:text-app-ink disabled:cursor-wait disabled:opacity-50"
+            >
+              <LuRefreshCw
+                className={`size-4 ${loading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
-        ) : (
-          <section className="rounded-2xl border border-[#E5EBF5] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+
+          <div className="flex flex-col gap-3 border-b border-app-border bg-app-muted/30 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex flex-wrap items-center gap-1.5">
               {FILTERS.map((filter) => (
                 <button
                   key={filter.value || "ALL"}
                   type="button"
                   onClick={() => setStatusFilter(filter.value)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     statusFilter === filter.value
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                      ? "bg-[#1877F2] text-white shadow-xs"
+                      : "border border-app-border bg-app-raised text-app-ink-muted hover:text-app-ink"
                   }`}
                 >
                   {t(filter.labelKey)}
                 </button>
               ))}
             </div>
+            <div className="relative w-full sm:w-64">
+              <LuSearch
+                className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-app-ink-muted"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label={t("searchPlaceholder")}
+                placeholder={t("searchPlaceholder")}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="h-9 w-full rounded-xl border border-app-border bg-app-canvas pl-9 pr-8 text-xs text-app-ink placeholder:text-app-ink-muted focus:border-[#1877F2] focus:outline-none"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-app-ink-muted transition hover:bg-app-muted hover:text-app-ink"
+                >
+                  <LuX className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
 
-            {error && (
-              <div className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/20 dark:text-rose-300">
-                {error}
-              </div>
-            )}
+          {error && (
+            <div className="m-5 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3.5 text-sm text-rose-700 dark:text-rose-300 sm:mx-6">
+              {error}
+            </div>
+          )}
 
-            {loading ? (
-              <p className="py-10 text-center text-sm text-slate-500">
-                {t("loading")}
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-700">
-                    <tr>
-                      <th className="px-3 py-3">{t("tableRequester")}</th>
-                      <th className="px-3 py-3">{t("tablePage")}</th>
-                      <th className="px-3 py-3">{t("tableRequestedAt")}</th>
-                      <th className="px-3 py-3">{t("tableStatus")}</th>
-                      <th className="px-3 py-3 text-right">
-                        {t("tableActions")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {visible.map((item) => {
-                      const draft = drafts[item.requestId] ?? DEFAULT_PERMISSIONS;
-                      const busy = busyId === item.requestId;
-                      return (
-                        <tr key={item.requestId}>
-                          <td className="px-3 py-4">
-                            <p className="font-semibold">
-                              {item.user?.username ?? "—"}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {item.user?.email}
-                            </p>
-                          </td>
-                          <td className="px-3 py-4">{item.page.name}</td>
-                          <td className="px-3 py-4 text-slate-500">
-                            {new Intl.DateTimeFormat("vi-VN").format(
-                              new Date(item.requestedAt),
+          {loading ? (
+            <div className="flex min-h-40 items-center justify-center gap-2 px-5 py-10 text-sm text-app-ink-muted">
+              <LuRefreshCw className="size-4 animate-spin" aria-hidden="true" />
+              <span>{t("loading")}</span>
+            </div>
+          ) : visible.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-app-border bg-app-muted/40 text-[11px] font-semibold uppercase tracking-wide text-app-ink-muted">
+                  <tr>
+                    <th className="px-5 py-3 sm:px-6">{t("tableRequester")}</th>
+                    <th className="px-4 py-3">{t("tablePage")}</th>
+                    <th className="px-4 py-3">{t("tableRequestedAt")}</th>
+                    <th className="px-4 py-3">{t("tableStatus")}</th>
+                    <th className="px-5 py-3 text-right sm:px-6">
+                      {t("tableActions")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-app-border">
+                  {visible.map((item) => {
+                    const draft = drafts[item.requestId] ?? DEFAULT_PERMISSIONS;
+                    const busy = busyId === item.requestId;
+                    return (
+                      <tr key={item.requestId} className="transition hover:bg-app-muted/25">
+                        <td className="px-5 py-4 sm:px-6">
+                          <p className="font-semibold text-app-ink">
+                            {item.user?.username ?? "—"}
+                          </p>
+                          <p className="text-xs text-app-ink-muted">
+                            {item.user?.email}
+                          </p>
+                        </td>
+                        <td className="px-4 py-4 font-medium text-app-ink">
+                          {item.page.name}
+                        </td>
+                        <td className="px-4 py-4 text-xs text-app-ink-muted">
+                          {new Intl.DateTimeFormat("vi-VN").format(
+                            new Date(item.requestedAt),
+                          )}
+                        </td>
+                        <td className="px-4 py-4">
+                          {statusBadge(item.status, t)}
+                        </td>
+                        <td className="px-5 py-4 sm:px-6">
+                          <div className="flex flex-col items-end gap-2.5">
+                            {item.status === "PENDING" && (
+                              <div className="flex flex-wrap justify-end gap-1.5">
+                                {PERMISSION_KEYS.map((key) => (
+                                  <label
+                                    key={key}
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-app-border bg-app-canvas px-2 py-1 text-xs text-app-ink-muted transition hover:text-app-ink"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={draft[key]}
+                                      onChange={() =>
+                                        togglePermission(item.requestId, key)
+                                      }
+                                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#1877F2]"
+                                    />
+                                    {t(
+                                      `perm${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+                                    )}
+                                  </label>
+                                ))}
+                              </div>
                             )}
-                          </td>
-                          <td className="px-3 py-4">
-                            {statusBadge(item.status, t)}
-                          </td>
-                          <td className="px-3 py-4">
-                            <div className="flex flex-col items-end gap-2">
-                              {item.status === "PENDING" && (
-                                <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
-                                  {PERMISSION_KEYS.map((key) => (
-                                    <label
-                                      key={key}
-                                      className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300"
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={draft[key]}
-                                        onChange={() =>
-                                          togglePermission(item.requestId, key)
-                                        }
-                                        className="h-3.5 w-3.5 rounded border-slate-300"
-                                      />
-                                      {t(
-                                        `perm${key.charAt(0).toUpperCase()}${key.slice(1)}`,
-                                      )}
-                                    </label>
-                                  ))}
-                                </div>
-                              )}
-                              {item.status === "PENDING" && (
-                                <div className="flex gap-2">
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() => void approve(item)}
-                                    className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                                  >
-                                    {t("approveAction")}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() => void reject(item)}
-                                    className="rounded-lg px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:hover:bg-rose-500/10"
-                                  >
-                                    {t("rejectAction")}
-                                  </button>
-                                </div>
-                              )}
-                              {item.status !== "PENDING" && item.reviewer && (
-                                <span className="text-xs text-slate-400">
-                                  {item.reviewer.username}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                {!visible.length && (
-                  <p className="py-10 text-center text-sm text-slate-500">
-                    {t("empty")}
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-        )}
-      </main>
-    </DashboardShell>
+                            {item.status === "PENDING" && (
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void approve(item)}
+                                  className="rounded-lg bg-[#1877F2] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1366D6] disabled:opacity-50"
+                                >
+                                  {t("approveAction")}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void reject(item)}
+                                  className="rounded-lg border border-rose-500/25 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
+                                >
+                                  {t("rejectAction")}
+                                </button>
+                              </div>
+                            )}
+                            {item.status !== "PENDING" && item.reviewer && (
+                              <span className="text-xs text-app-ink-muted">
+                                {item.reviewer.username}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+              <span className="grid size-12 place-items-center rounded-2xl border border-[#1877F2]/20 bg-[#1877F2]/10 text-[#1877F2]">
+                <LuShieldCheck className="size-5" aria-hidden="true" />
+              </span>
+              <p className="mt-3 text-sm font-medium text-app-ink-muted">
+                {t("empty")}
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
   );
 }

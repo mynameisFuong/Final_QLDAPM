@@ -11,5 +11,37 @@
     "workspaceTitle": "{name} Workspace",
     "description": "The {name} workspace is being finished. You can go back to the Platform Hub to choose another channel.",
     "backToHub": "← Back to Platform Hub"
+  },
+  "video": {
+    "nav": {
+      "reports": "Reports",
+      "growth": "Channel comparison",
+      "videos": "Videos",
+      "upload": "Publish video",
+      "comments": "Comments",
+      "accounts": "Accounts"
+    },
+    "period": {
+      "label": "Period",
+      "all": "All time",
+      "days7": "Last 7 days",
+      "days30": "Last 30 days",
+      "days90": "Last 90 days",
+      "custom": "Custom dates",
+      "from": "From",
+      "to": "To"
+    },
+    "view": {
+      "label": "View mode",
+      "grid": "Grid",
+      "list": "List"
+    },
+    "channel": {
+      "oauth": "Managed (OAuth)",
+      "public": "Public tracked",
+      "synced": "Synced {date}",
+      "neverSynced": "Never synced",
+      "admin": "Administrator: {name}"
+    }
   }
 }

@@ -703,6 +703,19 @@ export class OrganizationsService {
     return this.zaloTags.remove(targetUserId, tagId);
   }
 
+  async setMemberConversationUnread(
+    orgId: string,
+    adminUserId: string,
+    targetUserId: string,
+    conversationId: string,
+    unread: boolean,
+  ) {
+    await this.assertAdmin(orgId, adminUserId);
+    await this.assertMemberOfOrg(orgId, targetUserId);
+    // Use the account owner's shared state, never an admin-specific read watermark.
+    return this.zaloInboxQuery.setUnread(targetUserId, conversationId, unread);
+  }
+
   /** Org admin pins/unpins one of a member's conversations. */
   async setMemberConversationPinned(
     orgId: string,

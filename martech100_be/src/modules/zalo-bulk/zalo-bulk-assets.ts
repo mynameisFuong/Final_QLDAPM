@@ -73,6 +73,11 @@ export class ZaloBulkAssetStore {
       filename: asset.filename,
       contentType: asset.contentType,
     };
+    const existing = this.cache.get(id);
+    if (existing) {
+      this.cache.delete(id);
+      this.cached -= existing.buffer.length;
+    }
     this.cache.set(id, attachment);
     this.cached += attachment.buffer.length;
     for (const [key, value] of this.cache) {

@@ -5,6 +5,7 @@ import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '@/app/settings/confirm-dialog';
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Film, MessageCircle, RefreshCw, Search, Send, ShieldCheck } from "lucide-react";
 import { apiFetch, ApiError } from '@/lib/api-client';
+import { useUrlFilterState, nullableTextFilterCodec, textFilterCodec } from '@/lib/use-url-filter-state';
 
 type Video = { id: string; title: string; comments: string | null };
 type Comment = { id: string; snippet?: { videoId?: string; parentId?: string; textDisplay?: string; textOriginal?: string; authorDisplayName?: string; authorProfileImageUrl?: string; publishedAt?: string; authorChannelId?: { value?: string } } };
@@ -26,8 +27,8 @@ function CommentActions({ own, disabled, onRemove }: { own: boolean; disabled: b
 }
 
 export function CommentsManager({ channelId, channelTitle, connected, videos, videosLoading, videoPage, videoHasMore, onVideoPageChange }: { channelId: string; channelTitle: string; connected: boolean; videos: Video[]; videosLoading: boolean; videoPage: number; videoHasMore: boolean; onVideoPageChange: (page: number) => void }) {
-  const [videoId, setVideoId] = useState<string | null>(null);
-  const [videoSearch, setVideoSearch] = useState("");
+  const [videoId, setVideoId] = useUrlFilterState("video", null, nullableTextFilterCodec);
+  const [videoSearch, setVideoSearch] = useUrlFilterState("q", "", textFilterCodec);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [nextPage, setNextPage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, BookOpen, CirclePlay, Info, Link2 } from "lucide-react";
@@ -29,7 +30,7 @@ function ConnectionScreenshot({ index, title }: { index: number; title: string }
 
 export default function YouTubeGuidePage() {
   const [index, setIndex] = useState(0);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useUrlFilterState("q", "", textFilterCodec);
   const steps = connectSteps;
   const step = steps[index];
   const matchingSteps = steps.map((item, position) => ({ ...item, position })).filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase("vi").includes(query.trim().toLocaleLowerCase("vi")));
@@ -39,7 +40,7 @@ export default function YouTubeGuidePage() {
       <nav aria-label="Breadcrumb" className="text-xs text-slate-500 dark:text-slate-400"><Link href="/workspace/youtube" className="hover:text-blue-600">YouTube</Link><span className="mx-2">/</span>Hướng dẫn</nav>
       <header className="mb-7 mt-3 flex flex-wrap items-start justify-between gap-4">
         <div><div className="flex items-center gap-3"><BookOpen className="h-7 w-7 text-blue-600 dark:text-blue-400" /><h1 className="text-3xl font-semibold tracking-tight">Hướng dẫn sử dụng YouTube</h1></div><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-400">Kết nối kênh YouTube với Martech100 theo từng bước hướng dẫn bên dưới.</p></div>
-        <Link href="/workspace/youtube/connections" className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}><Link2 className="h-4 w-4" />Đi tới Kết nối<ArrowRight className="h-4 w-4" /></Link>
+        <Link href="/platforms/connections?platform=youtube&manage=youtube" className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}><Link2 className="h-4 w-4" />Đi tới Kết nối<ArrowRight className="h-4 w-4" /></Link>
       </header>
 
 
@@ -56,7 +57,7 @@ export default function YouTubeGuidePage() {
             <ConnectionScreenshot key={index} index={index} title={step.title} />
             <div className="mt-5 flex items-start gap-3 rounded-xl bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-900 dark:bg-blue-500/10 dark:text-blue-200"><Info className="mt-1 h-4 w-4 shrink-0" /><p>{step.note}</p></div>
           </div>
-          <footer className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-7"><button type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)} className={`inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800 ${focus}`}><ArrowLeft className="h-4 w-4" />Bước trước</button>{index < steps.length - 1 ? <button type="button" onClick={() => setIndex((value) => value + 1)} className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}>Tiếp theo<ArrowRight className="h-4 w-4" /></button> : <Link href="/workspace/youtube/connections" className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}>Thực hành ngay<ArrowRight className="h-4 w-4" /></Link>}</footer>
+          <footer className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-7"><button type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)} className={`inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800 ${focus}`}><ArrowLeft className="h-4 w-4" />Bước trước</button>{index < steps.length - 1 ? <button type="button" onClick={() => setIndex((value) => value + 1)} className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}>Tiếp theo<ArrowRight className="h-4 w-4" /></button> : <Link href="/platforms/connections?platform=youtube&manage=youtube" className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}>Thực hành ngay<ArrowRight className="h-4 w-4" /></Link>}</footer>
         </article>
       </div>
 

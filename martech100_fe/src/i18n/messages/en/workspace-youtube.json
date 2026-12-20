@@ -1,0 +1,131 @@
+{
+  "nav": {
+    "youtube": "YouTube",
+    "reports": "Reports",
+    "growth": "Channel Comparison",
+    "videos": "Videos",
+    "upload": "Publish Video",
+    "comments": "Comments",
+    "accounts": "Accounts"
+  },
+  "common": {
+    "allChannels": "All channels",
+    "sync": "Sync",
+    "syncAll": "Sync all",
+    "syncing": "Syncing…",
+    "exportExcel": "Export Excel",
+    "viewAll": "View all",
+    "openYoutube": "Open on YouTube",
+    "openYoutubeStudio": "Open YouTube Studio (A/B test)",
+    "goToComments": "Comments",
+    "goToAccounts": "Manage accounts",
+    "oauthBadge": "Managed (OAuth)",
+    "publicBadge": "Public tracked",
+    "noChannels": "No YouTube channels yet. Connect via OAuth or track a public channel in Accounts."
+  },
+  "reports": {
+    "title": "YouTube Reports",
+    "description": "Track views, watch time, engagement, and top performing videos for the selected date range.",
+    "searchPlaceholder": "Search videos in report…",
+    "kpi": {
+      "views": "Views",
+      "watchHours": "Watch hours",
+      "interactions": "Interactions",
+      "netSubscribers": "Net subscribers",
+      "videosInPeriod": "Videos in period",
+      "likes": "Likes",
+      "dislikes": "Dislikes",
+      "comments": "Comments",
+      "shares": "Shares"
+    },
+    "trendTitle": "Daily trend",
+    "trendSubtitle": "Performance over the selected period",
+    "engagementTitle": "Engagement breakdown",
+    "engagementSubtitle": "Distribution by interaction type",
+    "topVideosTitle": "Top videos",
+    "topVideosSubtitle": "Ranked by views in the selected date range",
+    "noTopVideos": "No videos published in this period.",
+    "needsConnection": "Connect YouTube OAuth to view daily Analytics.",
+    "needsReconnect": "YouTube Analytics permission expired or incomplete. Please reconnect.",
+    "apiDenied": "Enable YouTube Analytics API in Google Cloud Console and verify channel permissions.",
+    "unavailable": "YouTube Analytics is temporarily unavailable. Please try again later.",
+    "syncComplete": "Videos and available Analytics have been synced.",
+    "syncIncomplete": "Sync incomplete: {details}. Please retry the affected channels.",
+    "syncStage": {
+      "videos": "Video",
+      "analytics": "Analytics"
+    },
+    "table": {
+      "video": "Video",
+      "channel": "Channel",
+      "published": "Published",
+      "views": "Views",
+      "likes": "Likes",
+      "comments": "Comments",
+      "actions": "Actions"
+    },
+    "selectChannel": "Select YouTube channel",
+    "selectMetric": "Chart metric",
+    "loadChannelsError": "Could not load YouTube channels.",
+    "syncError": "Could not sync YouTube data."
+  },
+  "growth": {
+    "title": "YouTube Channel Comparison",
+    "description": "Compare uploads, views, and engagement across YouTube channels against the previous period.",
+    "searchPlaceholder": "Search YouTube channels…",
+    "metrics": {
+      "videos": "Videos published",
+      "views": "Views",
+      "interactions": "Interactions",
+      "comments": "Comments"
+    },
+    "chartTitle": "Daily channel comparison",
+    "tableTitle": "Channel growth ranking",
+    "compareNote": "Comparing {from} – {to} vs previous {prevFrom} – {prevTo}",
+    "empty": "No YouTube channels available to compare."
+  },
+  "videos": {
+    "title": "YouTube Video Library",
+    "description": "Browse, filter, and review performance of videos across all connected and tracked YouTube channels.",
+    "searchPlaceholder": "Search by video title…",
+    "allTypes": "All types",
+    "typeVideo": "Standard video",
+    "typeShorts": "Shorts",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "sortViews": "Most viewed",
+    "sortEngagement": "Most engaged",
+    "deleteVideo": "Delete video"
+  },
+  "upload": {
+    "title": "Publish YouTube Video",
+    "description": "Upload MP4 files directly to one or multiple OAuth-connected YouTube channels.",
+    "leftTitle": "Video file & metadata",
+    "rightTitle": "Target channels & progress",
+    "noConnectedChannels": "No OAuth-connected YouTube channels yet. Connect one in Accounts to publish."
+  },
+  "comments": {
+    "title": "YouTube Comments",
+    "description": "Read, search, reply to, and moderate comments across your YouTube channels and videos.",
+    "selectChannel": "Select YouTube channel"
+  },
+  "accounts": {
+    "title": "YouTube Accounts",
+    "description": "Manage all OAuth channels, public tracked channels, and organization access in one place.",
+    "tabAccounts": "Channels",
+    "tabOrganization": "Organization & Members",
+    "connectOAuth": "Connect OAuth",
+    "trackPublic": "Track public channel",
+    "guide": "Guide",
+    "filterAll": "All",
+    "filterOAuth": "Managed (OAuth)",
+    "filterPublic": "Public tracked",
+    "searchPlaceholder": "Search channel by name, @handle, or ID…",
+    "subscribers": "Subscribers",
+    "videos": "Stored videos",
+    "totalViews": "Total views",
+    "viewVideos": "View videos",
+    "disconnect": "Disconnect",
+    "deleteData": "Delete data"
+  }
+}

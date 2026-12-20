@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { getClientAttributionHeaders } from "@/lib/client-ip";
 import { NextResponse } from "next/server";
 import { getApiToken } from "@/lib/api-server";
 
@@ -43,6 +45,7 @@ export async function forwardZaloIntegrationRequest(
       method,
       cache: "no-store",
       headers: {
+        ...getClientAttributionHeaders(await headers()),
         Accept: "application/json",
         Authorization: `Bearer ${accessToken}`,
         ...(method === "POST" ? { "Content-Type": "application/json" } : {}),

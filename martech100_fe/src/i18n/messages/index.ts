@@ -11,6 +11,7 @@ import viPosts from "./vi/posts.json";
 import viPlatforms from "./vi/platforms.json";
 import viWorkspaceFacebook from "./vi/workspace-facebook.json";
 import viWorkspaceTiktok from "./vi/workspace-tiktok.json";
+import viWorkspaceYoutube from "./vi/workspace-youtube.json";
 import viWorkspaceZalo from "./vi/workspace-zalo.json";
 import viWorkspaceZaloDashboard from "./vi/workspace-zalo-dashboard.json";
 import viWorkspaceShared from "./vi/workspace-shared.json";
@@ -31,6 +32,7 @@ import enPosts from "./en/posts.json";
 import enPlatforms from "./en/platforms.json";
 import enWorkspaceFacebook from "./en/workspace-facebook.json";
 import enWorkspaceTiktok from "./en/workspace-tiktok.json";
+import enWorkspaceYoutube from "./en/workspace-youtube.json";
 import enWorkspaceZalo from "./en/workspace-zalo.json";
 import enWorkspaceZaloDashboard from "./en/workspace-zalo-dashboard.json";
 import enWorkspaceShared from "./en/workspace-shared.json";
@@ -60,6 +62,7 @@ const messagesByLocale = {
     platforms: viPlatforms,
     workspaceFacebook: viWorkspaceFacebook,
     workspaceTiktok: viWorkspaceTiktok,
+    workspaceYoutube: viWorkspaceYoutube,
     workspaceZalo: viWorkspaceZalo,
     workspaceZaloDashboard: viWorkspaceZaloDashboard,
     workspaceShared: viWorkspaceShared,
@@ -81,6 +84,7 @@ const messagesByLocale = {
     platforms: enPlatforms,
     workspaceFacebook: enWorkspaceFacebook,
     workspaceTiktok: enWorkspaceTiktok,
+    workspaceYoutube: enWorkspaceYoutube,
     workspaceZalo: enWorkspaceZalo,
     workspaceZaloDashboard: enWorkspaceZaloDashboard,
     workspaceShared: enWorkspaceShared,

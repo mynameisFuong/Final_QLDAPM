@@ -1,6 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import {
+  useUrlFilterState,
+  textFilterCodec,
+} from "@/lib/use-url-filter-state";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -16,8 +21,6 @@ import {
   YAxis,
 } from "recharts";
 import {
-  CalendarDays,
-  Database,
   Eye,
   MessageCircle,
   RefreshCw,
@@ -25,7 +28,20 @@ import {
   Video,
 } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
-import { ChevronRightIcon } from "@/app/workspace/components/icons";
+import {
+  TikTokPageHeader,
+  TikTokPeriodFilter,
+  VideoStatGrid,
+  videoButton,
+  videoUi,
+  type VideoPeriod,
+} from "../workspace-ui";
+import {
+  metricCodec,
+  omitDefaultCodec,
+  periodRangeCodec,
+  validRange,
+} from "../workspace-filters";
 import { addCalendarDays, vietnamDay } from "../reports/report-date-range";
 import { syncAllTikTok } from "@/lib/tiktok-sync-client";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -60,13 +76,6 @@ type GrowthResponse = {
   basis: "video_published_at";
   range: { from: string; to: string };
   previousRange: { from: string; to: string };
-  storage: {
-    currentVideoRows: number;
-    previousVideoRows: number;
-    firstPublishedAt: string | null;
-    lastPublishedAt: string | null;
-    lastSyncedAt: string | null;
-  };
   accounts: GrowthAccount[];
 };
 
@@ -78,12 +87,6 @@ const COLORS = [
   "#EC4899",
   "#64748B",
 ];
-const metricLabels: Record<MetricKey, string> = {
-  videos: "Video đăng",
-  views: "Lượt xem",
-  interactions: "Tương tác",
-  comments: "Bình luận",
-};
 const numberFormat = new Intl.NumberFormat("vi-VN");
 const compactFormat = new Intl.NumberFormat("vi-VN", {
   notation: "compact",
@@ -108,62 +111,69 @@ function GrowthPill({ value }: { value: number }) {
         : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
   return (
     <span
-      className={`inline-flex rounded-full px-2 py-1 text-[11px] font-semibold ${tone}`}
+      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tone}`}
     >
       {signed(value)}
     </span>
   );
 }
 
-function SummaryCard({
-  label,
-  value,
-  detail,
-  icon,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <article className="rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-[#71819A] dark:text-slate-400">
-            {label}
-          </p>
-          <p className="mt-2 text-2xl font-bold tracking-[-0.04em] text-[#17243D] dark:text-white">
-            {value}
-          </p>
-          <p className="mt-1 text-[11px] text-[#8492A8] dark:text-slate-500">
-            {detail}
-          </p>
-        </div>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
-          {icon}
-        </span>
-      </div>
-    </article>
-  );
-}
-
 export function AccountGrowthDashboard() {
-  const [period, setPeriod] = useState(30);
-  const [metric, setMetric] = useState<MetricKey>("views");
-  const [search, setSearch] = useState("");
+  const t = useTranslations("workspaceTiktok.unified");
+  const g = useTranslations("workspaceTiktok.growth");
+  const defaultPeriodRange = useMemo(() => {
+    const defaultTo = vietnamDay(new Date());
+    return {
+      period: "30" as VideoPeriod,
+      from: addCalendarDays(defaultTo, -29),
+      to: defaultTo,
+    };
+  }, []);
+  const growthPeriodCodec = useMemo(() => periodRangeCodec("30"), []);
+  const [periodRange, setPeriodRange] = useUrlFilterState(
+    "period",
+    defaultPeriodRange,
+    growthPeriodCodec,
+  );
+  const { period, from: customFrom, to: customTo } = periodRange;
+  const growthMetricCodec = useMemo(
+    () => omitDefaultCodec(metricCodec, "views"),
+    [],
+  );
+  const [metric, setMetric] = useUrlFilterState(
+    "metric",
+    "views",
+    growthMetricCodec,
+  );
+  const [search, setSearch] = useUrlFilterState("q", "", textFilterCodec);
   const [data, setData] = useState<GrowthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const today = vietnamDay(new Date());
-  const from = addCalendarDays(today, 1 - period);
+  const from =
+    period === "custom"
+      ? customFrom
+      : addCalendarDays(today, 1 - Number(period));
+  const to = period === "custom" ? customTo : today;
+  const rangeValid = validRange(from, to);
+
+  const metricLabels: Record<MetricKey, string> = useMemo(
+    () => ({
+      videos: g("colVideos"),
+      views: g("colViews"),
+      interactions: g("colInteractions"),
+      comments: g("colComments"),
+    }),
+    [g],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
+    if (!rangeValid) return () => controller.abort();
     apiFetch<GrowthResponse>(
-      `tiktok/growth?${new URLSearchParams({ days: String(period), from, to: today })}`,
+      `tiktok/growth?${new URLSearchParams({ from, to })}`,
       { signal: controller.signal },
     )
       .then((payload) => {
@@ -175,14 +185,14 @@ export function AccountGrowthDashboard() {
           setNotice(
             error instanceof ApiError || error instanceof Error
               ? error.message
-              : "Không tải được dữ liệu tăng trưởng.",
+              : g("loadError"),
           );
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [from, period, refreshKey, today]);
+  }, [from, to, rangeValid, refreshKey, g]);
 
   const visibleAccounts = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("vi");
@@ -238,20 +248,20 @@ export function AccountGrowthDashboard() {
       const payload = await syncAllTikTok({
         onProgress: (job) =>
           setNotice(
-            `Đang đồng bộ ${job.completed}/${job.total}${job.currentAccount ? ` · ${job.currentAccount}` : ""}`,
+            t("syncProgress", {
+              progress: `${job.completed}/${job.total}${job.currentAccount ? ` · ${job.currentAccount}` : ""}`,
+            }),
           ),
       });
       setNotice(
         payload.failed.length
-          ? `Đã đồng bộ; ${payload.failed.length} tài khoản chưa cập nhật được.`
-          : "Đã cập nhật chỉ số hiện tại của video trong database.",
+          ? g("syncPartial", { count: payload.failed.length })
+          : g("syncDone"),
       );
       setLoading(true);
       setRefreshKey((value) => value + 1);
     } catch (error) {
-      setNotice(
-        error instanceof Error ? error.message : "Không thể đồng bộ TikTok.",
-      );
+      setNotice(error instanceof Error ? error.message : g("syncError"));
     } finally {
       setSyncing(false);
     }
@@ -263,63 +273,50 @@ export function AccountGrowthDashboard() {
       activeItem="tiktok-growth"
       searchValue={search}
       onSearchChange={setSearch}
-      searchPlaceholder="Tìm tài khoản TikTok..."
-      mobileTitle="So sánh tài khoản"
+      searchPlaceholder={g("searchPlaceholder")}
+      mobileTitle={g("mobileTitle")}
     >
       <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
-        <header className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div>
-            <nav className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#71819A] dark:text-slate-400">
-              <Link
-                href="/workspace/tiktok/reports"
-                className="hover:text-blue-600"
-              >
-                Báo cáo TikTok
-              </Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span className="text-[#465A78] dark:text-slate-300">
-                So sánh tài khoản
-              </span>
-            </nav>
-            <h1 className="text-[28px] font-bold tracking-[-0.04em] text-[#13213A] dark:text-white">
-              So sánh hiệu quả theo ngày đăng
-            </h1>
-            <p className="mt-1.5 max-w-3xl text-[13px] leading-5 text-[#64748B] dark:text-slate-400">
-              Mỗi mốc trên biểu đồ là ngày video thực sự được đăng. Nếu một
-              account đăng nhiều video trong ngày, hệ thống cộng toàn bộ lượt
-              xem, tương tác và bình luận hiện tại của các video trong ngày đó.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <label className="relative">
-              <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-              <select
-                value={period}
-                onChange={(event) => {
+        <TikTokPageHeader
+          page="growth"
+          actions={
+            <>
+              <TikTokPeriodFilter
+                period={period}
+                from={customFrom}
+                to={customTo}
+                onPeriod={(value) => {
                   setLoading(true);
-                  setPeriod(Number(event.target.value));
+                  setPeriodRange((prev) => ({ ...prev, period: value }));
                 }}
-                className="h-10 appearance-none rounded-xl border border-[#DCE4F0] bg-white pl-9 pr-8 text-xs font-semibold text-[#31435F] outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <option value={7}>7 ngày qua</option>
-                <option value={30}>30 ngày qua</option>
-                <option value={90}>90 ngày qua</option>
-                <option value={365}>365 ngày qua</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={() => void sync()}
-              disabled={syncing}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                onFrom={(value) => {
+                  setLoading(true);
+                  setPeriodRange((prev) => ({ ...prev, from: value }));
+                }}
+                onTo={(value) => {
+                  setLoading(true);
+                  setPeriodRange((prev) => ({ ...prev, to: value }));
+                }}
               />
-              {syncing ? "Đang đồng bộ…" : "Đồng bộ mới"}
-            </button>
-          </div>
-        </header>
+              <button
+                type="button"
+                className={videoButton}
+                disabled={syncing}
+                onClick={() => void sync()}
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                />
+                {t(syncing ? "syncing" : "sync")}
+              </button>
+            </>
+          }
+        />
+        {!rangeValid && (
+          <p role="alert" className="mb-4 text-rose-600">
+            {t("invalidRange")}
+          </p>
+        )}
 
         {notice && (
           <p className="mb-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300">
@@ -327,51 +324,62 @@ export function AccountGrowthDashboard() {
           </p>
         )}
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryCard
-            label="Video đăng trong kỳ"
-            value={loading ? "…" : numberFormat.format(sumCurrent("videos"))}
-            detail={`${signed(sumChange("videos"))} so với kỳ liền trước`}
-            icon={<Video className="h-5 w-5" />}
-          />
-          <SummaryCard
-            label="Lượt xem của video trong kỳ"
-            value={loading ? "…" : compactFormat.format(sumCurrent("views"))}
-            detail={`${signed(sumChange("views"))} so với kỳ liền trước`}
-            icon={<Eye className="h-5 w-5" />}
-          />
-          <SummaryCard
-            label="Tương tác của video trong kỳ"
-            value={
-              loading ? "…" : compactFormat.format(sumCurrent("interactions"))
-            }
-            detail={`${signed(sumChange("interactions"))} so với kỳ liền trước`}
-            icon={<TrendingUp className="h-5 w-5" />}
-          />
-          <SummaryCard
-            label="Bình luận của video trong kỳ"
-            value={loading ? "…" : numberFormat.format(sumCurrent("comments"))}
-            detail={`${signed(sumChange("comments"))} so với kỳ liền trước`}
-            icon={<MessageCircle className="h-5 w-5" />}
-          />
-        </section>
+        <VideoStatGrid
+          loading={loading}
+          items={[
+            {
+              label: g("summaryVideos"),
+              value: sumCurrent("videos"),
+              displayValue: numberFormat.format(sumCurrent("videos")),
+              note: g("vsPrevious", { delta: signed(sumChange("videos")) }),
+              icon: Video,
+              tone: "violet",
+            },
+            {
+              label: g("summaryViews"),
+              value: sumCurrent("views"),
+              displayValue: numberFormat.format(sumCurrent("views")),
+              note: g("vsPrevious", { delta: signed(sumChange("views")) }),
+              icon: Eye,
+              tone: "blue",
+            },
+            {
+              label: g("summaryInteractions"),
+              value: sumCurrent("interactions"),
+              displayValue: numberFormat.format(sumCurrent("interactions")),
+              note: g("vsPrevious", {
+                delta: signed(sumChange("interactions")),
+              }),
+              icon: TrendingUp,
+              tone: "emerald",
+            },
+            {
+              label: g("summaryComments"),
+              value: sumCurrent("comments"),
+              displayValue: numberFormat.format(sumCurrent("comments")),
+              note: g("vsPrevious", { delta: signed(sumChange("comments")) }),
+              icon: MessageCircle,
+              tone: "amber",
+            },
+          ]}
+        />
 
-        <section className="mt-3 grid gap-3 lg:grid-cols-[1.35fr_0.65fr]">
-          <article className="rounded-2xl border border-[#E5EBF5] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
+        <section className="mt-4 grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
+          <article className={`${videoUi.card} p-5`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="font-bold text-[#17243D] dark:text-white">
-                  Xu hướng giữa các account
+                <h2 className={`font-bold ${videoUi.textPrimary}`}>
+                  {g("trendTitle")}
                 </h2>
-                <p className="mt-1 text-xs text-[#8492A8]">
-                  Tổng hợp theo ngày đăng video (giờ Việt Nam), không theo ngày
-                  đồng bộ.
+                <p className={`mt-1 text-xs ${videoUi.textMuted}`}>
+                  {g("trendDescription")}
                 </p>
               </div>
               <div className="flex flex-wrap rounded-lg bg-slate-100 p-1 dark:bg-slate-900">
                 {(Object.keys(metricLabels) as MetricKey[]).map((key) => (
                   <button
                     key={key}
+                    type="button"
                     onClick={() => setMetric(key)}
                     className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold ${metric === key ? "bg-white text-blue-600 shadow-sm dark:bg-slate-800 dark:text-blue-300" : "text-slate-500"}`}
                   >
@@ -434,20 +442,22 @@ export function AccountGrowthDashboard() {
                 </ResponsiveContainer>
               ) : (
                 <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-500 dark:border-slate-700">
-                  Chưa có video được đăng trong kỳ đã chọn.
+                  {g("emptyTrend")}
                 </div>
               )}
             </div>
           </article>
 
-          <article className="rounded-2xl border border-[#E5EBF5] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-            <h2 className="font-bold text-[#17243D] dark:text-white">
-              Xếp hạng theo kỳ đã chọn
+          <article className={`${videoUi.card} p-5`}>
+            <h2 className={`font-bold ${videoUi.textPrimary}`}>
+              {g("rankingChartTitle")}
             </h2>
-            <p className="mt-1 text-xs text-[#8492A8]">
-              Theo {metricLabels[metric].toLocaleLowerCase("vi")} của các video
-              đăng từ {formatDay(data?.range.from ?? from)} đến{" "}
-              {formatDay(data?.range.to ?? today)}.
+            <p className={`mt-1 text-xs ${videoUi.textMuted}`}>
+              {g("rankingChartSubtitle", {
+                metric: metricLabels[metric].toLocaleLowerCase("vi"),
+                from: formatDay(data?.range.from ?? from),
+                to: formatDay(data?.range.to ?? to),
+              })}
             </p>
             <div className="mt-4 h-[330px]">
               {rankingData.length ? (
@@ -494,145 +504,180 @@ export function AccountGrowthDashboard() {
                 </ResponsiveContainer>
               ) : (
                 <div className="flex h-full items-center justify-center text-center text-sm text-slate-500">
-                  Chưa có video trong kỳ để xếp hạng.
+                  {g("emptyRanking")}
                 </div>
               )}
             </div>
           </article>
         </section>
 
-        <section className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {visibleAccounts.map((account, index) => (
-            <article
-              key={account.openId}
-              className="rounded-2xl border border-[#E5EBF5] bg-white p-4 dark:border-slate-800 dark:bg-[#111827]"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full text-sm font-bold text-white"
-                  style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                >
-                  {account.avatarUrl ? (
-                    <Image
-                      src={account.avatarUrl}
-                      alt=""
-                      width={44}
-                      height={44}
-                      unoptimized
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    account.displayName.slice(0, 1).toUpperCase()
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="truncate font-bold text-[#17243D] dark:text-white">
-                    {account.displayName}
-                  </h3>
-                  <p className="text-[11px] text-[#8492A8]">
-                    {account.activeDays} ngày có đăng video ·{" "}
-                    {account.current.videos} video trong kỳ
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
-                  <p className="text-slate-500">Lượt xem trong kỳ</p>
-                  <strong className="mt-1 block text-base text-slate-800 dark:text-white">
-                    {numberFormat.format(account.current.views)}
-                  </strong>
-                  <GrowthPill value={account.change.views} />
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
-                  <p className="text-slate-500">Tương tác trong kỳ</p>
-                  <strong className="mt-1 block text-base text-slate-800 dark:text-white">
-                    {numberFormat.format(account.current.interactions)}
-                  </strong>
-                  <GrowthPill value={account.change.interactions} />
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
-                  <p className="text-slate-500">Bình luận</p>
-                  <strong className="mt-1 block text-base text-slate-800 dark:text-white">
-                    {numberFormat.format(account.current.comments)}
-                  </strong>
-                  <GrowthPill value={account.change.comments} />
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
-                  <p className="text-slate-500">Video đăng</p>
-                  <strong className="mt-1 block text-base text-slate-800 dark:text-white">
-                    {numberFormat.format(account.current.videos)}
-                  </strong>
-                  <GrowthPill value={account.change.videos} />
-                </div>
-              </div>
-              <p className="mt-3 text-[11px] text-[#8492A8]">
-                Trung bình{" "}
-                {numberFormat.format(Math.round(account.current.avgViews))} lượt
-                xem/video · ER{" "}
-                {account.current.engagementRate === null
-                  ? "—"
-                  : `${account.current.engagementRate.toFixed(2)}%`}
-              </p>
-            </article>
-          ))}
-        </section>
+        <section className={`${videoUi.card} mt-3 overflow-hidden`}>
+          <div className={`border-b px-5 py-4 ${videoUi.divider}`}>
+            <h2 className={`text-[15px] font-bold ${videoUi.textPrimary}`}>
+              {g("tableTitle")}
+            </h2>
+          </div>
 
-        <section className="mt-3 overflow-hidden rounded-2xl border border-[#E5EBF5] bg-white dark:border-slate-800 dark:bg-[#111827]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDF1F7] px-5 py-4 dark:border-slate-800">
-            <div>
-              <h2 className="flex items-center gap-2 font-bold text-[#17243D] dark:text-white">
-                <Database className="h-4 w-4 text-blue-600" /> Dữ liệu nội dung
-                trong database
-              </h2>
-              <p className="mt-1 text-xs text-[#8492A8]">
-                Biểu đồ đọc ngày đăng và chỉ số hiện tại trực tiếp từ từng bản
-                ghi video.
-              </p>
+          {loading ? (
+            <div className="space-y-3 p-5">
+              {[1, 2, 3].map((row) => (
+                <div
+                  key={row}
+                  className="h-12 animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+                />
+              ))}
             </div>
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-              Nguồn: database
-            </span>
-          </div>
-          <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <p className="text-xs text-slate-500">Video trong kỳ hiện tại</p>
-              <strong className="mt-1 block text-xl text-slate-800 dark:text-white">
-                {numberFormat.format(data?.storage.currentVideoRows ?? 0)}
-              </strong>
-              <code className="text-[10px] text-slate-400">
-                tiktok_videos.published_at
-              </code>
+          ) : ranking.length === 0 ? (
+            <p className={`px-5 py-10 text-center text-sm ${videoUi.textMuted}`}>
+              {g("emptyRanking")}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left text-xs">
+                <thead
+                  className={`border-b text-[11px] uppercase tracking-wide ${videoUi.divider} ${videoUi.textMuted}`}
+                >
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">{g("colRank")}</th>
+                    <th className="px-4 py-3 font-semibold">{g("colChannel")}</th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      {g("colVideos")}
+                    </th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      {g("colViews")}
+                    </th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      {g("colAvgViews")}
+                    </th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      {g("colInteractions")}
+                    </th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      {g("colComments")}
+                    </th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      {g("colEr")}
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      {g("colActions")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className={`divide-y ${videoUi.divider}`}>
+                  {ranking.map((account, index) => (
+                    <tr
+                      key={account.openId}
+                      className="transition hover:bg-[#F7FAFE] dark:hover:bg-white/[0.025]"
+                    >
+                      <td
+                        className={`px-4 py-3 font-bold tabular-nums ${videoUi.textMuted}`}
+                      >
+                        #{index + 1}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white"
+                            style={{
+                              backgroundColor: COLORS[index % COLORS.length],
+                            }}
+                          >
+                            {account.avatarUrl ? (
+                              <Image
+                                src={account.avatarUrl}
+                                alt=""
+                                width={36}
+                                height={36}
+                                unoptimized
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              account.displayName.slice(0, 1).toUpperCase()
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p
+                              className={`truncate font-semibold ${videoUi.textPrimary}`}
+                            >
+                              {account.displayName}
+                            </p>
+                            <p className={`truncate text-[11px] ${videoUi.textMuted}`}>
+                              {g("activeDaysMeta", {
+                                days: account.activeDays,
+                                videos: account.current.videos,
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <div className="inline-flex flex-col items-end gap-1">
+                          <span
+                            className={`font-bold tabular-nums ${videoUi.textPrimary}`}
+                          >
+                            {numberFormat.format(account.current.videos)}
+                          </span>
+                          <GrowthPill value={account.change.videos} />
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <div className="inline-flex flex-col items-end gap-1">
+                          <span
+                            className={`font-bold tabular-nums ${videoUi.textPrimary}`}
+                          >
+                            {numberFormat.format(account.current.views)}
+                          </span>
+                          <GrowthPill value={account.change.views} />
+                        </div>
+                      </td>
+                      <td
+                        className={`px-3 py-3 text-right tabular-nums ${videoUi.textSecondary}`}
+                      >
+                        {numberFormat.format(
+                          Math.round(account.current.avgViews),
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <div className="inline-flex flex-col items-end gap-1">
+                          <span
+                            className={`font-bold tabular-nums ${videoUi.textPrimary}`}
+                          >
+                            {numberFormat.format(account.current.interactions)}
+                          </span>
+                          <GrowthPill value={account.change.interactions} />
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <div className="inline-flex flex-col items-end gap-1">
+                          <span
+                            className={`font-bold tabular-nums ${videoUi.textPrimary}`}
+                          >
+                            {numberFormat.format(account.current.comments)}
+                          </span>
+                          <GrowthPill value={account.change.comments} />
+                        </div>
+                      </td>
+                      <td
+                        className={`px-3 py-3 text-right font-semibold tabular-nums ${videoUi.textSecondary}`}
+                      >
+                        {account.current.engagementRate === null
+                          ? "—"
+                          : `${account.current.engagementRate.toFixed(2)}%`}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          href={`/workspace/tiktok/videos?channel=${encodeURIComponent(account.openId)}`}
+                          className="font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
+                        >
+                          {t("viewVideos")} →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div>
-              <p className="text-xs text-slate-500">
-                Video trong kỳ liền trước
-              </p>
-              <strong className="mt-1 block text-xl text-slate-800 dark:text-white">
-                {numberFormat.format(data?.storage.previousVideoRows ?? 0)}
-              </strong>
-              <code className="text-[10px] text-slate-400">tiktok_videos</code>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">Video đăng đầu kỳ</p>
-              <strong className="mt-1 block text-sm text-slate-800 dark:text-white">
-                {data?.storage.firstPublishedAt
-                  ? new Date(data.storage.firstPublishedAt).toLocaleString(
-                      "vi-VN",
-                    )
-                  : "Chưa có"}
-              </strong>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">Video đăng cuối kỳ</p>
-              <strong className="mt-1 block text-sm text-slate-800 dark:text-white">
-                {data?.storage.lastPublishedAt
-                  ? new Date(data.storage.lastPublishedAt).toLocaleString(
-                      "vi-VN",
-                    )
-                  : "Chưa có"}
-              </strong>
-            </div>
-          </div>
+          )}
         </section>
       </main>
     </DashboardShell>

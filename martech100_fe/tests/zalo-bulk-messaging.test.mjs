@@ -177,12 +177,12 @@ test("history merge keeps older pages while refreshing the newest page in place"
 });
 
 test("history filters separate cancelled, completed and still-active campaigns", () => {
-  const all = [item("1", "CANCELLED"), item("2", "COMPLETED"), item("3", "RUNNING"), item("4", "CANCELLING"), item("5", "DRAFT"), item("6", "PAUSED")];
+  const all = [item("1", "CANCELLED"), item("2", "COMPLETED"), item("3", "RUNNING"), item("4", "CANCELLING"), item("5", "DRAFT"), item("6", "PAUSED"), item("7", "SCHEDULED")];
   const ids = (filter) => all.filter((entry) => history.matchesFilter(entry, filter)).map((entry) => entry.id);
   assert.deepEqual(ids("CANCELLED"), ["1"]);
   assert.deepEqual(ids("COMPLETED"), ["2"]);
-  assert.deepEqual(ids("active"), ["3", "4", "5", "6"]);
-  assert.equal(ids("all").length, 6);
+  assert.deepEqual(ids("active"), ["3", "4", "5", "6", "7"]);
+  assert.equal(ids("all").length, 7);
 });
 
 test("every final lookup failure keeps its own status, reason and Zalo detail", () => {
@@ -239,11 +239,12 @@ test("detail changes are not hidden by the row comparison", () => {
 
 test("every failure code the backend can store has a Vietnamese reason", () => {
   const codes = [
-    "ZALO_USER_NOT_FOUND", "ZALO_SEARCH_RESTRICTED", "RECIPIENT_CANNOT_MESSAGE", "LOOKUP_CONNECTION_ERROR", "LOOKUP_TIMEOUT",
-    "PROVIDER_UNKNOWN_ERROR", "PROVIDER_RATE_LIMITED", "PROVIDER_PROTECTION", "PROVIDER_AUTH_OR_RESTRICTION", "ACCOUNT_OFFLINE",
-    "ACCOUNT_STATUS_TIMEOUT", "SEND_OUTCOME_UNKNOWN", "PROVIDER_TIMEOUT", "LOCAL_RATE_LIMIT", "LOCAL_LOOKUP_RATE_LIMIT",
+    "ZALO_USER_NOT_FOUND", "ZALO_SEARCH_RESTRICTED", "RECIPIENT_CANNOT_MESSAGE", "RECIPIENT_ACCOUNT_BLOCKED", "LOOKUP_CONNECTION_ERROR", "LOOKUP_TIMEOUT",
+    "PROVIDER_UNKNOWN_ERROR", "PROVIDER_RATE_LIMITED", "PROVIDER_PROTECTION", "PROVIDER_AUTH_OR_RESTRICTION", "STRANGER_MESSAGE_BLOCKED",
+    "LOOKUP_HOURLY_LIMIT", "LOOKUP_DAILY_LIMIT", "SOFT_LOOKUP_HOURLY_LIMIT", "SOFT_LOOKUP_DAILY_LIMIT", "BATCH_COOLDOWN",
+    "ACCOUNT_OFFLINE", "ACCOUNT_STATUS_TIMEOUT", "SEND_OUTCOME_UNKNOWN", "PROVIDER_TIMEOUT", "LOCAL_RATE_LIMIT", "LOCAL_LOOKUP_RATE_LIMIT",
     "THREAD_TYPE_CONFLICT", "DUPLICATE_ZALO_USER", "NO_MESSAGE_CONTENT", "CAMPAIGN_CANCELLED", "PREVIOUS_STEP_NOT_CONFIRMED",
-    "ADMIN_PAUSED", "INTERNAL_WORKER_ERROR", "CONNECTOR_UNAVAILABLE",
+    "ADMIN_PAUSED", "SCHEDULE_PAUSED", "INBOX_PERSISTENCE_FAILED", "INTERNAL_WORKER_ERROR", "CONNECTOR_UNAVAILABLE",
   ];
   for (const code of codes) assert.notEqual(reasons.reasonLabel(code), code, code);
   assert.equal(reasons.reasonLabel("SOMETHING_NEW"), "SOMETHING_NEW");
@@ -273,9 +274,9 @@ test("a customer failure skips the customer's remaining messages in the open pre
 });
 
 test("only campaign-wide reasons are allowed to raise a paused-campaign warning", () => {
-  for (const code of ["ADMIN_PAUSED", "PROVIDER_RATE_LIMITED", "PROVIDER_PROTECTION", "ACCOUNT_OFFLINE", "REPEATED_PROVIDER_ERRORS", "INTERNAL_WORKER_ERROR", "LOCAL_RATE_LIMIT"])
+  for (const code of ["ADMIN_PAUSED", "SCHEDULE_PAUSED", "PROVIDER_RATE_LIMITED", "PROVIDER_PROTECTION", "STRANGER_MESSAGE_BLOCKED", "LOOKUP_HOURLY_LIMIT", "LOOKUP_DAILY_LIMIT", "SOFT_LOOKUP_HOURLY_LIMIT", "SOFT_LOOKUP_DAILY_LIMIT", "BATCH_COOLDOWN", "INBOX_PERSISTENCE_FAILED", "ACCOUNT_OFFLINE", "REPEATED_PROVIDER_ERRORS", "INTERNAL_WORKER_ERROR", "LOCAL_RATE_LIMIT"])
     assert.equal(reasons.isCampaignWideReason(code), true, code);
-  for (const code of ["ZALO_USER_NOT_FOUND", "ZALO_SEARCH_RESTRICTED", "RECIPIENT_CANNOT_MESSAGE", "SELF_SEND", "PROVIDER_UNKNOWN_ERROR", "LOOKUP_CONNECTION_ERROR", "LOOKUP_TIMEOUT", "DUPLICATE_ZALO_USER", "INVALID_PROVIDER_USER_ID", null, undefined, ""])
+  for (const code of ["ZALO_USER_NOT_FOUND", "ZALO_SEARCH_RESTRICTED", "RECIPIENT_CANNOT_MESSAGE", "RECIPIENT_ACCOUNT_BLOCKED", "SELF_SEND", "PROVIDER_UNKNOWN_ERROR", "LOOKUP_CONNECTION_ERROR", "LOOKUP_TIMEOUT", "DUPLICATE_ZALO_USER", "INVALID_PROVIDER_USER_ID", null, undefined, ""])
     assert.equal(reasons.isCampaignWideReason(code), false, String(code));
 });
 
@@ -286,4 +287,16 @@ test("failed customers are told apart from waiting, running and successful ones"
     assert.equal(reasons.isFailedStatus(status), false, status);
   assert.match(reasons.reasonLabel("SELF_SEND"), /chính nick đang gửi/);
   assert.match(reasons.reasonLabel("REPEATED_PROVIDER_ERRORS"), /liên tiếp/);
+  assert.match(
+    reasons.reasonLabel("PROVIDER_UNKNOWN_ERROR", "UNVERIFIED"),
+    /số điện thoại/,
+  );
+  assert.match(
+    reasons.reasonLabel("PROVIDER_UNKNOWN_ERROR", "UNKNOWN_ERROR"),
+    /gửi tin nhắn/,
+  );
+  assert.notEqual(
+    reasons.reasonLabel("PROVIDER_UNKNOWN_ERROR"),
+    "PROVIDER_UNKNOWN_ERROR",
+  );
 });

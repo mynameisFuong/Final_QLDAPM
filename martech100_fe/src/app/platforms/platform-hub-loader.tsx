@@ -6,24 +6,16 @@ import { mergePlatformOverview, type PlatformOverviewData } from "./platforms.co
 
 export function PlatformHubLoader() {
   const [overview, setOverview] = useState<PlatformOverviewData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     import("@/lib/platforms-overview-client")
-      .then(({ getPlatformsOverview }) => getPlatformsOverview())
-      .then((result) => {
-        if (!cancelled) setOverview(result);
-      })
+      .then(({ getPlatformsOverview }) => getPlatformsOverview(setOverview, controller.signal))
       .catch(() => {
-        // Swallowed the same way the previous server-rendered version did —
-        // the hub renders its default "disconnected / 0" state instead.
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        // Individual API failures are represented in each card's status.
       });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, []);
 
@@ -32,7 +24,13 @@ export function PlatformHubLoader() {
       platforms={mergePlatformOverview(overview?.platforms)}
       systemOverview={overview?.systemOverview ?? []}
       recentActivity={overview?.recentActivity ?? []}
-      isLoading={isLoading}
+      loadingPlatforms={{
+        facebook: !overview?.platforms.facebook,
+        zalo: !overview?.platforms.zalo,
+        tiktok: !overview?.platforms.tiktok,
+        youtube: !overview?.platforms.youtube,
+        web: false,
+      }}
     />
   );
 }

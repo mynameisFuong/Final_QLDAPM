@@ -70,14 +70,20 @@ export function useBulkMessaging() {
     return () => controller.abort();
   }, [activeId, formKey, refresh]);
 
-  const retire = useCallback((campaign: BulkCampaign, message: string) => {
-    retired.current.add(campaign.id);
-    setActive(null);
-    setFormKey((value) => value + 1);
-    setError(null);
-    setNotice({ message, showHistory: true });
-    setRefresh((value) => value + 1);
-  }, []);
+  const reloadAccounts = accounts.reload;
+
+  const retire = useCallback(
+    (campaign: BulkCampaign, message: string) => {
+      retired.current.add(campaign.id);
+      setActive(null);
+      setFormKey((value) => value + 1);
+      setError(null);
+      setNotice({ message, showHistory: true });
+      setRefresh((value) => value + 1);
+      void reloadAccounts();
+    },
+    [reloadAccounts],
+  );
 
   const createCampaign = useCallback(
     async (input: CreateInput) => {
@@ -129,8 +135,11 @@ export function useBulkMessaging() {
           `Không thể hủy chiến dịch “${name}”: ${errorMessage(caught)} Mở Lịch sử để thử lại.`,
         );
       })
-      .finally(() => setRefresh((value) => value + 1));
-  }, [active, retire]);
+      .finally(() => {
+        setRefresh((value) => value + 1);
+        void reloadAccounts();
+      });
+  }, [active, reloadAccounts, retire]);
 
   const handleStatusChange = useCallback(
     (campaign: BulkCampaign) => {

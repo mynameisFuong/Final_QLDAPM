@@ -1,4 +1,73 @@
 {
+  "connections": {
+    "facebookConnection": "Kết nối Facebook",
+    "facebookAccess": "Quyền truy cập Trang",
+    "backToList": "Quay lại danh sách kết nối",
+    "title": "Kết nối mạng xã hội",
+    "subtitle": "Xem và quản lý các kết nối Zalo, Facebook, TikTok và YouTube.",
+    "loading": "Đang tải kết nối…",
+    "login": "Đăng nhập để xem các kết nối",
+    "filter": "Lọc theo nền tảng",
+    "all": "Tất cả",
+    "refresh": "Tải lại",
+    "attention": "Cần xử lý",
+    "checking": "Đang kiểm tra kết nối…",
+    "attentionIncomplete": "Một số kết nối chưa kiểm tra được.",
+    "attentionEmpty": "Không có kết nối nào cần xử lý.",
+    "other": "Các kết nối khác",
+    "noOther": "Không có kết nối nào khác.",
+    "empty": "Chưa có kết nối trong danh sách này.",
+    "failed": "Chưa tải được kết nối từ {platforms}.",
+    "retryFailed": "Thử tải lại",
+    "managePlatforms": "Quản lý theo nền tảng",
+    "setupPlatform": "Thiết lập {name}",
+    "manage": "Quản lý",
+    "manageItem": "Quản lý {name}",
+    "searchPlaceholder": "Tìm theo tên tài khoản, Page hoặc kênh…",
+    "noSearchMatch": "Không tìm thấy kết nối phù hợp với từ khóa.",
+    "attentionHealthy": "Tất cả kết nối đang hoạt động ổn định, không có mục nào cần xử lý.",
+    "fixNow": "Xử lý ngay",
+    "managingPlatform": "Đang quản lý {name}",
+    "quickSetupTitle": "Thiết lập & quản lý theo nền tảng",
+    "quickSetupSubtitle": "Chọn nền tảng để kết nối tài khoản mới, quét QR, cấp quyền hoặc đồng bộ dữ liệu.",
+    "platformCount": "{count} kết nối",
+    "stats": {
+      "total": "Tổng kết nối",
+      "active": "Đang hoạt động",
+      "attention": "Cần xử lý",
+      "other": "Theo dõi & khác"
+    },
+    "platformTagline": {
+      "zalo": "Nick cá nhân QR & Zalo OAuth",
+      "facebook": "Tài khoản Facebook, Fanpage & quyền Page",
+      "tiktok": "OAuth, Business OAuth, msToken & kênh công khai",
+      "youtube": "Google OAuth & theo dõi kênh công khai"
+    },
+    "kind": {
+      "zaloPersonal": "Nick Zalo",
+      "zaloOAuth": "Zalo OAuth",
+      "facebookPage": "Trang Facebook",
+      "tiktokAccount": "Tài khoản TikTok",
+      "youtubeChannel": "Kênh YouTube"
+    },
+    "status": {
+      "connected": "Đã kết nối",
+      "reconnecting": "Đang kết nối lại",
+      "needsReconnect": "Cần kết nối lại",
+      "checking": "Đang kết nối",
+      "unknown": "Chưa xác minh được",
+      "expired": "Phiên hết hạn",
+      "noAccess": "Chưa có quyền",
+      "publicTracking": "Theo dõi công khai"
+    },
+    "pagination": {
+      "showing": "Hiển thị {start}–{end} / {total}",
+      "perPage": "Hiển thị",
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "page": "Trang {page}"
+    }
+  },
   "hub": {
     "title": "Chọn nền tảng để bắt đầu",
     "subtitle": "Quản lý tất cả kênh marketing trên một hệ thống",
@@ -17,6 +86,7 @@
     "openWorkspace": "Mở {name} Workspace",
     "connected": "Đã kết nối",
     "disconnected": "Chưa kết nối",
+    "unavailable": "Không tải được dữ liệu",
     "loading": "Đang tải...",
     "comingSoon": "Sắp ra mắt"
   },
@@ -34,6 +104,7 @@
   },
   "sidebar": {
     "nav": {
+      "connections": "Kết nối mạng xã hội",
       "platforms": "Nền tảng",
       "notifications": "Thông báo",
       "app": "App",

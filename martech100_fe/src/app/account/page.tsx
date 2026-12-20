@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { LuBuilding2, LuLogOut, LuPalette, LuShieldCheck, LuUserRound } from "react-icons/lu";
+import { LuBuilding2, LuLink2, LuLogOut, LuPalette, LuShieldCheck, LuUserRound } from "react-icons/lu";
 import { PlatformHubSidebar } from "@/app/platforms/components/platform-hub-sidebar";
 import { useAuth } from "@/context/AuthContext";
 
 export default function AccountPage() {
   const t = useTranslations("account");
+  const connections = useTranslations("platforms.connections");
   const { user, isLoading, logout } = useAuth();
   const initial = (user?.name || user?.username || "M").charAt(0).toUpperCase();
 
@@ -55,6 +56,7 @@ export default function AccountPage() {
                   <h2 className="px-1 text-sm font-semibold text-[#17243D] dark:text-white">{t("shortcuts")}</h2>
                   <div className="mt-3 space-y-2">
                     <Link href="/settings?tab=organizations" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#52627A] transition hover:bg-blue-50 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-white/[0.05] dark:hover:text-white"><LuBuilding2 className="h-5 w-5 text-blue-600 dark:text-blue-300" /> {t("organizations")}</Link>
+                    <Link href="/platforms/connections?platform=all" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-app-ink-muted hover:bg-app-muted hover:text-app-ink"><LuLink2 className="h-5 w-5 text-blue-600 dark:text-blue-300" /> {connections("title")}</Link>
                     <Link href="/settings?tab=theme" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#52627A] transition hover:bg-violet-50 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-white/[0.05] dark:hover:text-white"><LuPalette className="h-5 w-5 text-violet-600 dark:text-violet-300" /> {t("theme")}</Link>
                   </div>
                 </section>

@@ -153,11 +153,26 @@ export class YouTubeService {
     return this.presentChannel(channel, false);
   }
 
-  async listChannels(userId: string, rawPage?: string) {
+  async listChannels(userId: string, rawPage?: string, orgId?: string) {
     const page = this.parsePage(rawPage);
+    const grants =
+      orgId === undefined
+        ? undefined
+        : await this.prisma.mcpOrganizationSource.findMany({
+            where: { orgId, kind: 'YOUTUBE_CHANNEL' },
+            select: { sourceId: true },
+          });
+    const channelWhere =
+      grants === undefined
+        ? undefined
+        : {
+            id: { in: grants.map((grant) => grant.sourceId) },
+            connections: { some: { userId, revokedAt: null } },
+          };
     const [channels, total, connectedTotal, storedVideoTotal] =
       await Promise.all([
         this.prisma.youTubeChannel.findMany({
+          ...(channelWhere ? { where: channelWhere } : {}),
           orderBy: { createdAt: 'desc' },
           skip: (page - 1) * 50,
           take: 50,
@@ -170,11 +185,22 @@ export class YouTubeService {
             },
           },
         }),
-        this.prisma.youTubeChannel.count(),
+        this.prisma.youTubeChannel.count(
+          channelWhere ? { where: channelWhere } : undefined,
+        ),
         this.prisma.youTubeConnection.count({
-          where: { userId, revokedAt: null },
+          where: {
+            userId,
+            revokedAt: null,
+            ...(channelWhere ? { channel: channelWhere } : {}),
+          },
         }),
-        this.prisma.youTubeVideo.count({ where: { available: true } }),
+        this.prisma.youTubeVideo.count({
+          where: {
+            available: true,
+            ...(channelWhere ? { channel: channelWhere } : {}),
+          },
+        }),
       ]);
     return {
       channels: channels.map((channel) =>
@@ -379,6 +405,9 @@ export class YouTubeService {
     rawSort?: string,
     rawQuery?: string,
     userId?: string,
+    rawDateFrom?: string,
+    rawDateTo?: string,
+    rawMinViews?: string,
   ) {
     const page = this.parsePage(rawPage);
     if (channelId) {
@@ -394,27 +423,48 @@ export class YouTubeService {
     const type = rawType ?? 'all';
     const sort = rawSort ?? 'newest';
     const query = rawQuery?.trim() ?? '';
+    const dateFrom = rawDateFrom?.trim();
+    const dateTo = rawDateTo?.trim();
+    const minViewsNum = rawMinViews?.trim() ? Number(rawMinViews) : undefined;
+    const isoDayRe = /^\d{4}-\d{2}-\d{2}$/;
     if (
       !['all', 'video', 'shorts', 'unknown'].includes(type) ||
-      !['newest', 'oldest', 'views'].includes(sort) ||
-      query.length > 100
+      !['newest', 'oldest', 'views', 'engagement'].includes(sort) ||
+      query.length > 100 ||
+      (dateFrom && !isoDayRe.test(dateFrom)) ||
+      (dateTo && !isoDayRe.test(dateTo)) ||
+      (minViewsNum !== undefined &&
+        (!Number.isFinite(minViewsNum) || minViewsNum < 0))
     ) {
       throw new BadRequestException(
         I18nContext.current()!.t('youtube.invalidVideoFilter'),
       );
     }
+    const publishedAtFilter: Prisma.DateTimeNullableFilter | undefined =
+      dateFrom || dateTo
+        ? {
+            ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
+            ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
+          }
+        : undefined;
     const where: Prisma.YouTubeVideoWhereInput = {
       available: true,
       ...(channelId ? { channelId } : {}),
       ...(type !== 'all' ? { contentType: type.toUpperCase() } : {}),
       ...(query ? { title: { contains: query } } : {}),
+      ...(publishedAtFilter ? { publishedAt: publishedAtFilter } : {}),
+      ...(minViewsNum && minViewsNum > 0
+        ? { viewCount: { gte: BigInt(Math.floor(minViewsNum)) } }
+        : {}),
     };
     const orderBy: Prisma.YouTubeVideoOrderByWithRelationInput[] =
       sort === 'oldest'
         ? [{ publishedAt: 'asc' }, { id: 'asc' }]
         : sort === 'views'
           ? [{ viewCount: 'desc' }, { id: 'desc' }]
-          : [{ publishedAt: 'desc' }, { id: 'desc' }];
+          : sort === 'engagement'
+            ? [{ likeCount: 'desc' }, { commentCount: 'desc' }, { id: 'desc' }]
+            : [{ publishedAt: 'desc' }, { id: 'desc' }];
     const [videos, total, connections] = await Promise.all([
       this.prisma.youTubeVideo.findMany({
         where,
@@ -454,6 +504,232 @@ export class YouTubeService {
       page,
       total,
       hasMore: page * 24 < total,
+    };
+  }
+
+  async syncAllChannels(userId: string) {
+    const channels = await this.prisma.youTubeChannel.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: { id: true, title: true },
+    });
+    const failed: Array<{ channelId: string; title: string; error: string }> =
+      [];
+    let synced = 0;
+    for (const channel of channels) {
+      try {
+        await this.syncChannel(channel.id, userId);
+        synced += 1;
+      } catch (caught) {
+        failed.push({
+          channelId: channel.id,
+          title: channel.title,
+          error:
+            caught instanceof Error ? caught.message : 'Đồng bộ kênh thất bại.',
+        });
+      }
+    }
+    return { total: channels.length, synced, failed };
+  }
+
+  async getGrowth(userId: string, rawFrom?: string, rawTo?: string) {
+    const isoDayRe = /^\d{4}-\d{2}-\d{2}$/;
+    const today = new Date();
+    const toIso = (d: Date) => d.toISOString().slice(0, 10);
+    const defaultTo = toIso(today);
+    const defaultFromDate = new Date(today);
+    defaultFromDate.setUTCDate(defaultFromDate.getUTCDate() - 29);
+    const from =
+      rawFrom && isoDayRe.test(rawFrom.trim())
+        ? rawFrom.trim()
+        : toIso(defaultFromDate);
+    const to =
+      rawTo && isoDayRe.test(rawTo.trim()) ? rawTo.trim() : defaultTo;
+    if (from > to) {
+      throw new BadRequestException('Ngày bắt đầu phải trước ngày kết thúc.');
+    }
+
+    const fromDate = new Date(`${from}T00:00:00.000Z`);
+    const toDate = new Date(`${to}T23:59:59.999Z`);
+    const spanDays =
+      Math.max(
+        1,
+        Math.round(
+          (new Date(`${to}T00:00:00.000Z`).getTime() - fromDate.getTime()) /
+            86_400_000,
+        ) + 1,
+      );
+    const prevToDate = new Date(fromDate.getTime() - 1);
+    const prevFromDate = new Date(fromDate);
+    prevFromDate.setUTCDate(prevFromDate.getUTCDate() - spanDays);
+    const prevFrom = toIso(prevFromDate);
+    const prevTo = toIso(prevToDate);
+
+    const [channels, connections, videos, bounds] = await Promise.all([
+      this.prisma.youTubeChannel.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+        select: {
+          id: true,
+          title: true,
+          handle: true,
+          thumbnailUrl: true,
+          subscriberCount: true,
+          lastSyncedAt: true,
+        },
+      }),
+      this.prisma.youTubeConnection.findMany({
+        where: { userId, revokedAt: null },
+        select: { channelId: true },
+      }),
+      this.prisma.youTubeVideo.findMany({
+        where: {
+          available: true,
+          publishedAt: { gte: prevFromDate, lte: toDate },
+        },
+        select: {
+          channelId: true,
+          publishedAt: true,
+          viewCount: true,
+          likeCount: true,
+          commentCount: true,
+        },
+      }),
+      this.prisma.youTubeVideo.aggregate({
+        where: { available: true },
+        _min: { publishedAt: true },
+        _max: { publishedAt: true },
+      }),
+    ]);
+
+    const connectedSet = new Set(connections.map((c) => c.channelId));
+    const emptyMetrics = () => ({
+      videos: 0,
+      views: 0,
+      interactions: 0,
+      comments: 0,
+      likes: 0,
+      shares: 0,
+      avgViews: 0,
+      engagementRate: null as number | null,
+    });
+    const finalize = (m: ReturnType<typeof emptyMetrics>) => ({
+      ...m,
+      avgViews: m.videos > 0 ? Math.round(m.views / m.videos) : 0,
+      engagementRate:
+        m.views > 0
+          ? Math.round((m.interactions / m.views) * 10000) / 100
+          : null,
+    });
+
+    let currentVideoRows = 0;
+    let previousVideoRows = 0;
+
+    type Acc = {
+      current: ReturnType<typeof emptyMetrics>;
+      previous: ReturnType<typeof emptyMetrics>;
+      days: Map<string, ReturnType<typeof emptyMetrics>>;
+    };
+    const byChannel = new Map<string, Acc>();
+    for (const ch of channels) {
+      byChannel.set(ch.id, {
+        current: emptyMetrics(),
+        previous: emptyMetrics(),
+        days: new Map(),
+      });
+    }
+
+    for (const video of videos) {
+      const acc = byChannel.get(video.channelId);
+      if (!acc || !video.publishedAt) continue;
+      const views = Number(video.viewCount ?? 0);
+      const likes = Number(video.likeCount ?? 0);
+      const comments = Number(video.commentCount ?? 0);
+      const interactions = likes + comments;
+
+      if (video.publishedAt >= fromDate) {
+        currentVideoRows += 1;
+        acc.current.videos += 1;
+        acc.current.views += views;
+        acc.current.likes += likes;
+        acc.current.comments += comments;
+        acc.current.interactions += interactions;
+
+        const dayKey = toIso(video.publishedAt);
+        const dayAcc = acc.days.get(dayKey) ?? emptyMetrics();
+        dayAcc.videos += 1;
+        dayAcc.views += views;
+        dayAcc.likes += likes;
+        dayAcc.comments += comments;
+        dayAcc.interactions += interactions;
+        acc.days.set(dayKey, dayAcc);
+      } else {
+        previousVideoRows += 1;
+        acc.previous.videos += 1;
+        acc.previous.views += views;
+        acc.previous.likes += likes;
+        acc.previous.comments += comments;
+        acc.previous.interactions += interactions;
+      }
+    }
+
+    const lastSyncedAt = channels.reduce<string | null>((latest, ch) => {
+      const iso = ch.lastSyncedAt?.toISOString();
+      return iso && (!latest || iso > latest) ? iso : latest;
+    }, null);
+
+    const accounts = channels
+      .map((ch) => {
+        const acc = byChannel.get(ch.id)!;
+        const current = finalize(acc.current);
+        const previous = finalize(acc.previous);
+        const timeline = Array.from(acc.days.entries())
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([day, m]) => ({ date: day, ...finalize(m) }));
+        return {
+          channelId: ch.id,
+          displayName: ch.title,
+          handle: ch.handle,
+          avatarUrl: ch.thumbnailUrl,
+          managementStatus: connectedSet.has(ch.id)
+            ? ('CONNECTED' as const)
+            : ('PUBLIC_ONLY' as const),
+          subscribers: ch.subscriberCount?.toString() ?? null,
+          lastSyncedAt: ch.lastSyncedAt?.toISOString() ?? null,
+          activeDays: acc.days.size,
+          current,
+          previous,
+          change: {
+            videos: current.videos - previous.videos,
+            views: current.views - previous.views,
+            interactions: current.interactions - previous.interactions,
+            comments: current.comments - previous.comments,
+            likes: current.likes - previous.likes,
+            shares: 0,
+          },
+          timeline,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.current.views - a.current.views ||
+          b.current.videos - a.current.videos ||
+          a.displayName.localeCompare(b.displayName, 'vi'),
+      );
+
+    return {
+      source: 'database' as const,
+      basis: 'video_published_at' as const,
+      range: { from, to },
+      previousRange: { from: prevFrom, to: prevTo },
+      storage: {
+        currentVideoRows,
+        previousVideoRows,
+        firstPublishedAt: bounds._min.publishedAt?.toISOString() ?? null,
+        lastPublishedAt: bounds._max.publishedAt?.toISOString() ?? null,
+        lastSyncedAt,
+      },
+      accounts,
     };
   }
 
@@ -511,7 +787,10 @@ export class YouTubeService {
       if (video.snippet?.channelId !== channelId) continue;
       const previous = await this.prisma.youTubeVideo.findUnique({
         where: { id: video.id },
-        select: { commentCount: true, commentWatch: { select: { commentCount: true } } },
+        select: {
+          commentCount: true,
+          commentWatch: { select: { commentCount: true } },
+        },
       });
       const data = {
         channelId,
@@ -534,10 +813,16 @@ export class YouTubeService {
       let created = false;
       if (!previous) {
         try {
-          await this.prisma.youTubeVideo.create({ data: { id: video.id, ...data } });
+          await this.prisma.youTubeVideo.create({
+            data: { id: video.id, ...data },
+          });
           created = true;
         } catch (error) {
-          if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+          if (!(
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2002'
+          ))
+            throw error;
         }
       }
       if (!created) {
@@ -560,19 +845,27 @@ export class YouTubeService {
         });
       }
       if (created && data.commentCount === 0n) zeroCommentNewIds.push(video.id);
-      if (accessToken && (!previous?.commentWatch ||
-          previous.commentWatch.commentCount !== data.commentCount)) {
+      if (
+        accessToken &&
+        (!previous?.commentWatch ||
+          previous.commentWatch.commentCount !== data.commentCount)
+      ) {
         commentCandidates.push({ videoId: video.id, count: data.commentCount });
       }
     }
     if (zeroCommentNewIds.length) {
       try {
         await this.prisma.youTubeCommentWatch.createMany({
-          data: zeroCommentNewIds.map((videoId) => ({ videoId, commentCount: 0n })),
+          data: zeroCommentNewIds.map((videoId) => ({
+            videoId,
+            commentCount: 0n,
+          })),
           skipDuplicates: true,
         });
       } catch (error) {
-        this.logger.warn(`YouTube comment watch setup failed: ${String(error)}`);
+        this.logger.warn(
+          `YouTube comment watch setup failed: ${String(error)}`,
+        );
       }
     }
 
@@ -608,10 +901,20 @@ export class YouTubeService {
             video && video.snippet?.channelId === channelId,
           );
           if (!available) unavailable += 1;
-          if (available && video && !commentCandidates.some((item) => item.videoId === candidate.id)) {
+          if (
+            available &&
+            video &&
+            !commentCandidates.some((item) => item.videoId === candidate.id)
+          ) {
             const remoteCommentCount = count(video.statistics?.commentCount);
-            if (!candidate.commentWatch || candidate.commentWatch.commentCount !== remoteCommentCount) {
-              commentCandidates.push({ videoId: candidate.id, count: remoteCommentCount });
+            if (
+              !candidate.commentWatch ||
+              candidate.commentWatch.commentCount !== remoteCommentCount
+            ) {
+              commentCandidates.push({
+                videoId: candidate.id,
+                count: remoteCommentCount,
+              });
             }
           }
           await this.prisma.youTubeVideo.update({
@@ -656,17 +959,23 @@ export class YouTubeService {
       try {
         if (await this.videoDiscoveredWebhook.hasSubscribers(userId)) {
           for (let offset = 0; offset < discoveredVideos.length; offset += 5) {
-            await Promise.all(discoveredVideos.slice(offset, offset + 5).map(async (data) => {
-              try {
-                await this.videoDiscoveredWebhook.emit(userId, data);
-              } catch (error) {
-                this.logger.warn(`YouTube video webhook failed for ${data.videoId}: ${String(error)}`);
-              }
-            }));
+            await Promise.all(
+              discoveredVideos.slice(offset, offset + 5).map(async (data) => {
+                try {
+                  await this.videoDiscoveredWebhook.emit(userId, data);
+                } catch (error) {
+                  this.logger.warn(
+                    `YouTube video webhook failed for ${data.videoId}: ${String(error)}`,
+                  );
+                }
+              }),
+            );
           }
         }
       } catch (error) {
-        this.logger.warn(`YouTube video webhook subscription check failed: ${String(error)}`);
+        this.logger.warn(
+          `YouTube video webhook subscription check failed: ${String(error)}`,
+        );
       }
     }
     if (accessToken && commentCandidates.length) {
@@ -674,19 +983,31 @@ export class YouTubeService {
         if (await this.comments.hasWebhookSubscribers(userId)) {
           // Keep YouTube requests bounded; one sync page contains at most 50 videos.
           for (let offset = 0; offset < commentCandidates.length; offset += 5) {
-            await Promise.all(commentCandidates.slice(offset, offset + 5).map(async (candidate) => {
-              try {
-                await this.comments.observeLatest(
-                  userId, channelId, candidate.videoId, accessToken, candidate.count,
-                );
-              } catch (error) {
-                this.logger.warn(`YouTube comment scan failed for ${candidate.videoId}: ${String(error)}`);
-              }
-            }));
+            await Promise.all(
+              commentCandidates
+                .slice(offset, offset + 5)
+                .map(async (candidate) => {
+                  try {
+                    await this.comments.observeLatest(
+                      userId,
+                      channelId,
+                      candidate.videoId,
+                      accessToken,
+                      candidate.count,
+                    );
+                  } catch (error) {
+                    this.logger.warn(
+                      `YouTube comment scan failed for ${candidate.videoId}: ${String(error)}`,
+                    );
+                  }
+                }),
+            );
           }
         }
       } catch (error) {
-        this.logger.warn(`YouTube comment webhook subscription check failed: ${String(error)}`);
+        this.logger.warn(
+          `YouTube comment webhook subscription check failed: ${String(error)}`,
+        );
       }
     }
     const result = {
@@ -697,7 +1018,9 @@ export class YouTubeService {
     try {
       await this.channelSyncedWebhook.emit(userId, { channelId, ...result });
     } catch (error) {
-      this.logger.warn(`YouTube sync webhook failed for ${channelId}: ${String(error)}`);
+      this.logger.warn(
+        `YouTube sync webhook failed for ${channelId}: ${String(error)}`,
+      );
     }
     return result;
   }

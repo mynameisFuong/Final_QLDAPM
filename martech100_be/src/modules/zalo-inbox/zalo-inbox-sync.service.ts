@@ -988,7 +988,7 @@ export class ZaloInboxSyncService implements OnModuleInit, OnModuleDestroy {
       result.groupsSynced = [...kinds.values()].filter(
         (kind) => kind === 'GROUP',
       ).length;
-      recentInboxSynced = true;
+      recentInboxSynced = kinds.size > 0;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unknown error';
       this.logger.error(
@@ -1362,16 +1362,42 @@ export class ZaloInboxSyncService implements OnModuleInit, OnModuleDestroy {
       select: { id: true, status: true },
     });
 
+    const usable = accounts.filter((account) =>
+      isZaloStatusUsable(account.status),
+    );
+    const skipped = accounts
+      .filter((account) => !isZaloStatusUsable(account.status))
+      .map((account) => account.id);
+
     const results: ZaloInboxSyncResult[] = [];
-    const skipped: string[] = [];
-    for (const account of accounts) {
-      // A reconnecting nick is still synced: `syncAccount` runs and the
-      // manager waits the relogin out, so it is never reported as skipped.
-      if (!isZaloStatusUsable(account.status)) {
-        skipped.push(account.id);
-        continue;
-      }
-      results.push(await this.syncAccount(userId, account.id));
+    const SYNC_CONCURRENCY = 3;
+    for (let i = 0; i < usable.length; i += SYNC_CONCURRENCY) {
+      const batch = usable.slice(i, i + SYNC_CONCURRENCY);
+      const settled = await Promise.all(
+        batch.map(async (account) => {
+          try {
+            return await this.syncAccount(userId, account.id);
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : 'Đồng bộ nick thất bại.';
+            this.logger.warn(
+              `Manual sync skipped/failed for nick ${account.id}: ${message}`,
+            );
+            return {
+              accountId: account.id,
+              groupsSynced: 0,
+              threadsDiscovered: 0,
+              messagesSynced: 0,
+              profilesRefreshed: 0,
+              aliasesSynced: 0,
+              syncedAt: new Date().toISOString(),
+              directChatHistorySupported: true as const,
+              failures: [{ threadId: 'account-sync', message }],
+            };
+          }
+        }),
+      );
+      results.push(...settled);
     }
     return { results, skipped };
   }

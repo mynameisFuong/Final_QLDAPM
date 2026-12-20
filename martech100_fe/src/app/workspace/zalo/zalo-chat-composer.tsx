@@ -239,6 +239,7 @@ export function ZaloChatComposer({
   /** Group members "@" can match — empty for a 1-1 thread, where Zalo has no one to mention. */
   mentionCandidates: ZaloMentionCandidate[];
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const t = useTranslations("workspaceZaloDashboard.composer");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaInputRef = useRef<HTMLInputElement>(null);
@@ -450,7 +451,7 @@ export function ZaloChatComposer({
           align="start"
           role="listbox"
           aria-label={t("mentionSuggestionsAriaLabel")}
-          className="rounded-xl border border-[#E5EBF5] bg-white/98 p-1.5 shadow-[0_-10px_28px_rgba(15,35,70,0.08)] backdrop-blur dark:border-slate-700 dark:bg-[#111827]/98"
+          className="rounded-xl border border-[#E3E9F3] bg-white/98 p-1.5 shadow-[0_-10px_28px_rgba(15,35,70,0.08)] backdrop-blur dark:border-[rgba(120,160,220,0.18)] dark:bg-[#0B1628]/98"
         >
           <div ref={mentionWrapRef}>
           {mentionMatches.map((candidate, index) => (
@@ -475,7 +476,7 @@ export function ZaloChatComposer({
                   {(candidate.displayName ?? t("defaultAvatarLetter")).charAt(0).toLocaleUpperCase("vi")}
                 </span>
               )}
-              <span className="truncate text-[#17243D] dark:text-slate-100">
+              <span className="truncate text-[#17243D] dark:text-[#E6EDF7]">
                 {candidate.displayName ?? t("defaultUserName")}
               </span>
             </button>
@@ -485,15 +486,15 @@ export function ZaloChatComposer({
       )}
       {showStickerTray && (
         <AnchoredPopover anchorRef={stickerWrapRef} width={480} placement="top" align="start"
-          className="border-t border-[#E5EBF5] bg-white/98 px-3 py-2 shadow-[0_-10px_28px_rgba(15,35,70,0.08)] backdrop-blur dark:border-slate-700 dark:bg-[#111827]/98"
+          className="border-t border-[#E3E9F3] bg-white/98 px-3 py-2 shadow-[0_-10px_28px_rgba(15,35,70,0.08)] backdrop-blur dark:border-[rgba(120,160,220,0.18)] dark:bg-[#0B1628]/98"
           role="listbox"
           aria-label={stickerOpen ? t("stickerPanelAriaLabelOpen") : t("stickerPanelAriaLabelSuggested")}
         >
           <div className="mb-1.5 flex items-center justify-between gap-3">
-            <p className="text-[11px] font-semibold text-[#52627A] dark:text-slate-300">
+            <p className="text-[11px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">
               {stickerOpen ? t("stickerPanelAriaLabelOpen") : t("stickerPanelAriaLabelSuggested")}
             </p>
-            <p className="hidden text-[10px] text-[#8290A8] sm:block">
+            <p className="hidden text-[10px] text-[#8290A8] dark:text-[#6B7A91] sm:block">
               {t("stickerKeyboardHint")}
             </p>
           </div>
@@ -506,16 +507,16 @@ export function ZaloChatComposer({
                 aria-selected={keyboardSelectingSticker && selectedSticker === index}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseSticker(index)}
-                className={`flex min-w-16 flex-col items-center gap-1 rounded-xl border px-2 py-1.5 transition hover:-translate-y-0.5 hover:border-[#9DC6FF] hover:bg-[#F4F8FF] focus-visible:outline-2 focus-visible:outline-[#0068FF] dark:hover:bg-blue-500/10 ${
+                className={`flex min-w-16 flex-col items-center gap-1 rounded-xl border px-2 py-1.5 transition hover:-translate-y-0.5 hover:border-[#9DC6FF] hover:bg-[#F4F8FF] focus-visible:outline-2 focus-visible:outline-[#0068FF] dark:hover:bg-[#0068FF]/15 ${
                   keyboardSelectingSticker && selectedSticker === index
-                    ? "border-[#0068FF] bg-[#E8F2FF] dark:bg-blue-500/15"
-                    : "border-[#E5EBF5] dark:border-slate-700"
+                    ? "border-[#0068FF] bg-[#E8F2FF] dark:bg-[#0068FF]/20"
+                    : "border-[#E3E9F3] dark:border-[rgba(120,160,220,0.16)]"
                 }`}
               >
                 <span className="text-[30px] leading-8" aria-hidden="true">
                   {sticker.emoji}
                 </span>
-                <span className="max-w-20 truncate text-[10px] text-[#52627A] dark:text-slate-300">
+                <span className="max-w-20 truncate text-[10px] text-[#52627A] dark:text-[#A3B1C6]">
                   {t(sticker.labelKey)}
                 </span>
               </button>
@@ -533,7 +534,7 @@ export function ZaloChatComposer({
         </p>
       )}
 
-      <div className={styles.composerToolbar} role="toolbar" aria-label="Công cụ soạn tin nhắn">
+      <div className={styles.composerToolbar} role="toolbar" aria-label={tz("composerTools")}>
         <input
           ref={mediaInputRef}
           type="file"
@@ -629,7 +630,7 @@ export function ZaloChatComposer({
         >
           <LuFile className="h-[18px] w-[18px]" aria-hidden="true" />
         </ComposerButton>
-        {onVoice && <ComposerButton label="Tin nhắn thoại" disabled={controlsDisabled || fileActionsDisabled} onClick={onVoice}><LuMic className="h-[18px] w-[18px]" aria-hidden="true" /></ComposerButton>}
+        {onVoice && <ComposerButton label={tz("voiceMessages")} disabled={controlsDisabled || fileActionsDisabled} onClick={onVoice}><LuMic className="h-[18px] w-[18px]" aria-hidden="true" /></ComposerButton>}
         <ZaloComposerTools
           key={conversationId}
           conversationId={conversationId}
@@ -692,7 +693,7 @@ export function ZaloChatComposer({
                 : t("placeholderDisconnected")
             }
             rows={1}
-            className="block min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-[#DCE4F0] bg-[#F7F9FC] px-3.5 py-2.5 text-base sm:text-[13px] leading-[22px] text-[#17243D] outline-none transition placeholder:text-[#8290A8] focus:border-[#8DB8F8] focus:bg-white focus:ring-4 focus:ring-[#0068FF]/10 disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-500/60 dark:focus:bg-slate-900"
+            className="block min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-[#E3E9F3] bg-[#F4F7FC] px-3.5 py-2.5 text-base sm:text-[13px] leading-[22px] text-[#17243D] outline-none transition placeholder:text-[#8290A8] focus:border-[#0068FF]/60 focus:bg-white focus:ring-4 focus:ring-[#0068FF]/10 disabled:cursor-wait disabled:opacity-60 dark:border-[rgba(120,160,220,0.16)] dark:bg-[#111F35] dark:text-[#E6EDF7] dark:placeholder:text-[#6B7A91] dark:focus:border-[#0068FF]/60 dark:focus:bg-[#111F35]"
           />
           <button
             type="button"
@@ -720,7 +721,7 @@ export function ZaloChatComposer({
             )}
           </button>
         </div>
-        <p className={`${styles.composerHint} mt-1.5 px-1 text-[10px] text-[#9AA7BA] dark:text-slate-600`}>
+        <p className={`${styles.composerHint} mt-1.5 px-1 text-[10px] text-[#8290A8] dark:text-[#6B7A91]`}>
           {t("composerHint")}
         </p>
       </div>

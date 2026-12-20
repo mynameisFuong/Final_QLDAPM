@@ -1,0 +1,53 @@
+name: qldapm-demo
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: qldapm_demo
+      MYSQL_USER: demo
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -udemo qldapm_demo -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  app:
+    build:
+      context: .
+      args:
+        INSTALL_TIKTOK_BROWSER: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://demo:${MYSQL_PASSWORD:?}@db:3306/qldapm_demo
+      HOSTNAME: 0.0.0.0
+      INIT_DEMO: "true"
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      OTP_SECRET: ${OTP_SECRET:?}
+      ADMIN_COOKIE_SECRET: ${ADMIN_COOKIE_SECRET:?}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?}
+      CORS_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:?}
+      FB_APP_ID: "${FB_APP_ID:-disabled}"
+      FB_APP_SECRET: ${FB_APP_SECRET:?}
+      FB_REDIRECT_URI: ${PUBLIC_ORIGIN:?}/api/v1/facebook/oauth/callback
+      FB_OAUTH_RESULT_REDIRECT_URI: ${PUBLIC_ORIGIN:?}/settings/facebook
+      TIKTOK_PUBLIC_COMMENTS_ENABLED: "false"
+    volumes:
+      - uploads:/app/martech100_be/uploads
+    ports:
+      - "127.0.0.1:3030:3030"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3030/api/v1/health/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  mysql_data:
+  uploads:

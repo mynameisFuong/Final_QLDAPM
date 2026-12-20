@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
@@ -246,7 +247,7 @@ export function TikTokVideosDashboard({
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
   const [playbackErrorId, setPlaybackErrorId] = useState<string | null>(null);
   const [playingMusicId, setPlayingMusicId] = useState<string | null>(null);
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useUrlFilterState("q", "", textFilterCodec);
 
   const loadVideos = useCallback(
     async (nextCursor?: number, append = false) => {
@@ -338,7 +339,7 @@ export function TikTokVideosDashboard({
               </Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
               <Link
-                href="/workspace/tiktok/accounts"
+                href="/platforms/connections?platform=tiktok&manage=tiktok"
                 className="hover:text-[#2563EB]"
               >
                 TikTok
@@ -417,7 +418,7 @@ export function TikTokVideosDashboard({
               </span>
             </span>
             <a
-              href="/api/tiktok/oauth/start"
+              href="/platforms/connections?platform=tiktok&manage=tiktok"
               className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-amber-700 px-4 font-semibold text-white hover:bg-amber-800"
             >
               {t("grantVideoPermission")}

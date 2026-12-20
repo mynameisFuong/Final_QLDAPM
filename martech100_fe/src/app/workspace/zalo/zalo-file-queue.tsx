@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useEffect, useState } from "react";
 import { FilePlus2, Paperclip, ChevronUp, X, Send } from "lucide-react";
 import { FileTypeBadge, ZaloFilePreview } from "./zalo-file-preview";
@@ -7,6 +9,7 @@ import { InboxDialog } from "./zalo-shared-media";
 import type { QueuedZaloFile } from "./zalo-phase-a-state";
 
 function Preview({ file, onOpen }: { file: File; onOpen: () => void }) {
+  const tz = useTranslations("inbox.zaloTools");
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!file.type.startsWith("image/") && !file.type.startsWith("video/"))
@@ -21,7 +24,7 @@ function Preview({ file, onOpen }: { file: File; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Xem trước ${file.name}`}
+        aria-label={tz("preview", { value1: file.name })}
         className="rounded-xl focus-visible:outline-2 focus-visible:outline-blue-500"
       >
         <FileTypeBadge filename={file.name} />
@@ -32,7 +35,7 @@ function Preview({ file, onOpen }: { file: File; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Xem trước ${file.name}`}
+        aria-label={tz("preview", { value1: file.name })}
       >
         <video
           src={url}
@@ -47,7 +50,7 @@ function Preview({ file, onOpen }: { file: File; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Xem trước ${file.name}`}
+      aria-label={tz("preview", { value1: file.name })}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- revocable local preview */}
       <img
@@ -58,15 +61,6 @@ function Preview({ file, onOpen }: { file: File; onOpen: () => void }) {
     </button>
   );
 }
-
-const labels = {
-  pending: "Chờ xác nhận",
-  uploading: "Đang tải tệp lên",
-  sending: "Đang gửi đến Zalo…",
-  success: "Zalo đã xác nhận",
-  failed: "Gửi thất bại",
-  uncertain: "Chưa xác nhận · Không tự gửi lại",
-};
 
 export function ZaloFileQueue({
   entries,
@@ -89,6 +83,7 @@ export function ZaloFileQueue({
   onSend: () => void;
   onAdd: () => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const [expanded, setExpanded] = useState(false);
   const [preview, setPreview] = useState<File | null>(null);
   const newestId = entries.at(-1)?.id;
@@ -106,9 +101,8 @@ export function ZaloFileQueue({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <strong className="inline-flex items-center gap-2">
           <Paperclip size={14} />
-          {entries.length} tệp ·{" "}
-          {entries.filter((entry) => entry.status === "success").length} đã gửi
-        </strong>
+          {entries.length} {tz("files")}{" "}
+          {entries.filter((entry) => entry.status === "success").length} {tz("sent")}</strong>
         <button
           type="button"
           disabled={
@@ -119,15 +113,13 @@ export function ZaloFileQueue({
           onClick={onAdd}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-blue-500 disabled:opacity-40"
         >
-          <FilePlus2 size={15} />
-          Thêm tệp
-        </button>
+          <FilePlus2 size={15} />{tz("addFiles")}</button>
       </div>
       <ul className="max-h-[min(42dvh,320px)] space-y-2 overflow-y-auto overscroll-contain">
         {entries.map((entry) => (
           <li
             key={entry.id}
-            className="flex items-center gap-2 rounded-lg bg-white/80 p-2 text-xs dark:bg-slate-800"
+            className="flex items-center gap-2 rounded-lg bg-white/80 p-2 text-xs dark:bg-[#111F35]"
           >
             <Preview file={entry.file} onOpen={() => setPreview(entry.file)} />
             <div className="min-w-0 flex-1">
@@ -139,7 +131,7 @@ export function ZaloFileQueue({
               >
                 {entry.file.name}
               </button>
-              <p className="mt-0.5 text-slate-500">
+              <p className="mt-0.5 text-[#52627A] dark:text-[#A3B1C6]">
                 {(entry.file.size / 1048576).toLocaleString("vi-VN", {
                   maximumFractionDigits: 2,
                 })}{" "}
@@ -147,9 +139,9 @@ export function ZaloFileQueue({
               </p>
               <p
                 role="status"
-                className={`mt-0.5 ${entry.status === "failed" || entry.status === "uncertain" ? "text-red-600 dark:text-red-300" : entry.status === "success" ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500"}`}
+                className={`mt-0.5 ${entry.status === "failed" || entry.status === "uncertain" ? "text-red-600 dark:text-red-300" : entry.status === "success" ? "text-emerald-600 dark:text-emerald-400" : "text-[#52627A] dark:text-[#A3B1C6]"}`}
               >
-                {entry.error ?? labels[entry.status]}
+                {entry.error ?? tz(`fileStatus.${entry.status}`)}
               </p>
               {entry.status === "failed" && entry.retryable && (
                 <button
@@ -157,9 +149,7 @@ export function ZaloFileQueue({
                   disabled={busy || !connected}
                   onClick={() => onRetry(entry.id)}
                   className="min-h-11 rounded px-2 text-blue-600 disabled:opacity-40"
-                >
-                  Xác nhận gửi lại tệp
-                </button>
+                >{tz("confirmFileRetry")}</button>
               )}
               {entry.status === "uncertain" && entry.requestId && (
                 <button
@@ -167,9 +157,7 @@ export function ZaloFileQueue({
                   disabled={busy}
                   onClick={() => onCheck(entry.id)}
                   className="min-h-11 rounded px-2 text-blue-600 disabled:opacity-40"
-                >
-                  Kiểm tra trạng thái
-                </button>
+                >{tz("checkStatus")}</button>
               )}
             </div>
             <button
@@ -180,8 +168,8 @@ export function ZaloFileQueue({
                 entry.status === "uploading"
               }
               onClick={() => onRemove(entry.id)}
-              aria-label={`Bỏ ${entry.file.name}`}
-              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+              aria-label={tz("remove", { value1: entry.file.name })}
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[#52627A] hover:bg-[#F4F7FC] disabled:opacity-40 dark:text-[#A3B1C6] dark:hover:bg-[#111F35]"
             >
               <X size={16} />
             </button>
@@ -196,17 +184,15 @@ export function ZaloFileQueue({
       >
         <Send size={15} />
         {busy
-          ? "Đang xử lý…"
-          : `Gửi tất cả ${pending.length} tệp · ${(total / 1048576).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} MB`}
+          ? tz("processing")
+          : tz("sendAllFilesMb", { value1: pending.length, value2: (total / 1048576).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) })}
       </button>
-      <p className="mt-2 text-center text-[11px] text-slate-500">
-        Tệp chỉ được gửi sau khi bạn bấm Gửi tất cả.
-      </p>
+      <p className="mt-2 text-center text-[11px] text-[#8290A8] dark:text-[#6B7A91]">{tz("filesAreSentWhenYouSelectSendAll")}</p>
     </>
   );
   return (
     <section
-      aria-label="Xem trước tệp chờ gửi"
+      aria-label={tz("previewQueuedFiles")}
       className="mb-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-2 dark:border-blue-500/20 dark:bg-blue-500/5"
     >
       <button
@@ -217,15 +203,14 @@ export function ZaloFileQueue({
       >
         <Paperclip size={17} className="text-blue-500" />
         <span className="min-w-0 flex-1">
-          {entries.length} tệp · Xem trước và xác nhận
-        </span>
+          {entries.length} {tz("filesPreviewAndConfirm")}</span>
         <ChevronUp size={17} />
       </button>
       <div className="hidden sm:block">{list}</div>
       {expanded && (
         <InboxDialog
           presentation="sheet"
-          label="Tệp chờ gửi"
+          label={tz("queuedFiles")}
           onClose={() => setExpanded(false)}
         >
           {list}

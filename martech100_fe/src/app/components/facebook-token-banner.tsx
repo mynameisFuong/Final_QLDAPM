@@ -59,7 +59,7 @@ export function FacebookTokenBanner() {
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Link
-              href="/workspace/facebook/settings"
+              href="/platforms/connections?platform=facebook&manage=facebook"
               className="inline-flex h-9 items-center rounded-lg bg-amber-600 px-3.5 text-[13px] font-semibold text-white transition hover:bg-amber-700"
             >
               {isNotConnected ? t("connectFacebook") : t("reconnect")}

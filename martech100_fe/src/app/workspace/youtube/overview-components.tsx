@@ -1,5 +1,7 @@
 "use client";
 
+import { useUrlFilterState, positiveNumberFilterCodec } from "@/lib/use-url-filter-state";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, type ComponentType, type ReactNode } from "react";
@@ -240,7 +242,7 @@ export function StatCard({
 
 export function ChannelDonut({ channels }: { channels: YouTubeChannel[] }) {
   const [hovered, setHovered] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("channelPage", 1, positiveNumberFilterCodec);
   const colors = ["#2563EB", "#7C3AED", "#F59E0B", "#14B8A6", "#EC4899", "#EF4444"];
   const items = channels.map((channel, index) => ({ ...channel, count: channel.storedVideoCount ?? 0, color: colors[index % colors.length] }));
   const total = items.reduce((sum, item) => sum + item.count, 0);

@@ -384,8 +384,12 @@
 
 .forgotPassword {
   color: #60a5fa;
-  cursor: help;
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: 500;
 }
+
+.forgotPassword:hover { text-decoration: underline; }
 
 .submitButton {
   display: flex;
@@ -428,7 +432,73 @@
   font-size: 12.5px;
 }
 
-.adminContact span { color: #60a5fa; font-weight: 600; }
+.adminContact span,
+.adminContact a {
+  color: #60a5fa;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.adminContact a:hover { text-decoration: underline; }
+
+.successBanner,
+.infoBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.successBanner {
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  background: rgba(6, 78, 59, 0.45);
+  color: #a7f3d0;
+}
+
+.infoBanner {
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  background: rgba(30, 58, 138, 0.36);
+  color: #dbeafe;
+}
+
+.successBanner p,
+.infoBanner p { margin: 0; }
+
+.otpInput {
+  letter-spacing: 0.32em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 17px !important;
+  font-weight: 700;
+}
+
+.otpActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #60a5fa;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linkButton:hover:not(:disabled) { text-decoration: underline; }
+.linkButton:disabled {
+  color: #7c8da8;
+  cursor: default;
+}
 .mobileBrand { display: none; }
 
 .themeToggle {
@@ -566,7 +636,20 @@
 :global(html:not(.dark)) .passwordToggle:focus-visible { color: #1d4ed8; }
 :global(html:not(.dark)) .checkboxVisual { border-color: #94a3b8; background: #fff; }
 :global(html:not(.dark)) .forgotPassword,
-:global(html:not(.dark)) .adminContact span { color: #1d4ed8; }
+:global(html:not(.dark)) .adminContact span,
+:global(html:not(.dark)) .adminContact a,
+:global(html:not(.dark)) .linkButton { color: #1d4ed8; }
+:global(html:not(.dark)) .linkButton:disabled { color: #64748b; }
+:global(html:not(.dark)) .successBanner {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+}
+:global(html:not(.dark)) .infoBanner {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1e40af;
+}
 
 :global(html:not(.dark)) .submitButton {
   border-color: #2563eb;

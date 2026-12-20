@@ -172,11 +172,7 @@ export const PAGE_KPIS: KpiDefinition[] = [
     strategy: 'first',
     column: 'impressionsOrganic',
     unit: 'count',
-    sources: [
-      { metric: 'page_impressions_organic' },
-      { metric: 'page_impressions_nonviral' },
-      { metric: 'page_posts_impressions_organic' },
-    ],
+    sources: [{ metric: 'page_posts_impressions_organic' }],
   },
   {
     key: 'impressionsPaid',
@@ -186,6 +182,7 @@ export const PAGE_KPIS: KpiDefinition[] = [
     strategy: 'first',
     column: 'impressionsPaid',
     unit: 'count',
+    disabled: true,
     sources: [{ metric: 'page_impressions_paid' }],
   },
   {
@@ -196,6 +193,7 @@ export const PAGE_KPIS: KpiDefinition[] = [
     strategy: 'first',
     column: 'impressionsViral',
     unit: 'count',
+    disabled: true,
     sources: [{ metric: 'page_impressions_viral' }],
   },
 
@@ -247,10 +245,7 @@ export const PAGE_KPIS: KpiDefinition[] = [
     strategy: 'first',
     column: 'totalFollowers',
     unit: 'count',
-    sources: [
-      { metric: 'page_follows', period: 'day' },
-      { metric: 'page_fans', period: 'lifetime' },
-    ],
+    sources: [{ metric: 'page_follows', period: 'day' }],
   },
 
   // --- Engagement (tổng tương tác) --------------------------------------
@@ -362,6 +357,7 @@ export const PAGE_KPIS: KpiDefinition[] = [
     strategy: 'first',
     column: 'videoViews3s',
     unit: 'count',
+    disabled: true,
     sources: [{ metric: 'page_video_views_3s' }],
   },
   {
@@ -399,6 +395,7 @@ export const PAGE_KPIS: KpiDefinition[] = [
     strategy: 'first',
     column: 'videoViews10s',
     unit: 'count',
+    disabled: true,
     sources: [{ metric: 'page_video_views_10s' }],
   },
   {

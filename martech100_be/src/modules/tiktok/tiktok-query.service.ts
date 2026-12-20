@@ -20,7 +20,14 @@ export type TikTokVideoFilters = {
   from?: string;
   to?: string;
   minViews?: number;
-  sort?: 'newest' | 'oldest' | 'views' | 'likes' | 'comments' | 'shares';
+  sort?:
+    | 'newest'
+    | 'oldest'
+    | 'views'
+    | 'engagement'
+    | 'likes'
+    | 'comments'
+    | 'shares';
 };
 
 export function scopesOf(account: TikTokAccount) {
@@ -218,9 +225,52 @@ export class TikTokQueryService {
               : filters.sort === 'shares'
                 ? [{ shares: 'desc' }, { publishedAt: 'desc' }]
                 : [{ publishedAt: 'desc' }, { videoId: 'asc' }];
+    // Resolve authorized account IDs through the same tenant policy used by
+    // Prisma reads. Raw SQL is only needed for ordering by a computed sum.
+    let rankedIds: string[] | undefined;
+    if (filters.sort === 'engagement') {
+      const allowedAccounts = await this.prisma.tikTokAccount.findMany({
+        where: {
+          ...accountWhere,
+          ...(filters.accountOpenId ? { openId: filters.accountOpenId } : {}),
+        },
+        select: { id: true, displayName: true, publicUsername: true },
+      });
+      if (!allowedAccounts.length)
+        return { videos: [], total: 0, cursor: undefined, hasMore: false };
+      const conditions = [
+        Prisma.sql`v.account_id IN (${Prisma.join(allowedAccounts.map((a) => a.id))})`,
+      ];
+      if (query) {
+        const needle = `%${query}%`;
+        conditions.push(Prisma.sql`(v.title LIKE ${needle} OR v.description LIKE ${needle} OR EXISTS (
+          SELECT 1 FROM tiktok_accounts a WHERE a.id = v.account_id
+          AND (a.display_name LIKE ${needle} OR a.public_username LIKE ${needle})
+        ))`);
+      }
+      if (filters.contentType)
+        conditions.push(Prisma.sql`v.content_type = ${filters.contentType}`);
+      if (filters.sourceType)
+        conditions.push(Prisma.sql`v.source_type = ${filters.sourceType}`);
+      if (start && endExclusive)
+        conditions.push(
+          Prisma.sql`v.published_at >= ${start} AND v.published_at < ${endExclusive}`,
+        );
+      if (filters.minViews !== undefined)
+        conditions.push(Prisma.sql`v.views >= ${filters.minViews}`);
+      const ranked = await this.prisma.$queryRaw<
+        Array<{ id: string }>
+      >(Prisma.sql`
+        SELECT v.id FROM tiktok_videos v WHERE ${Prisma.join(conditions, ' AND ')}
+        ORDER BY (COALESCE(v.likes, 0) + COALESCE(v.comments, 0) + COALESCE(v.shares, 0)) DESC,
+          v.published_at DESC, v.id ASC
+        LIMIT 25 OFFSET ${cursor}
+      `);
+      rankedIds = ranked.map((row) => row.id);
+    }
     const [rows, total] = await Promise.all([
       this.prisma.tikTokVideo.findMany({
-        where,
+        where: rankedIds ? { AND: [where, { id: { in: rankedIds } }] } : where,
         include: {
           account: {
             include: {
@@ -231,11 +281,15 @@ export class TikTokQueryService {
           },
         },
         orderBy,
-        skip: cursor,
+        skip: rankedIds ? 0 : cursor,
         take: 25,
       }),
       this.prisma.tikTokVideo.count({ where }),
     ]);
+    if (rankedIds) {
+      const rank = new Map(rankedIds.map((id, index) => [id, index]));
+      rows.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+    }
     return {
       videos: rows.slice(0, 24).map((video) => ({
         ...publicVideo(video),
@@ -258,6 +312,27 @@ export class TikTokQueryService {
         I18nContext.current()!.t('tiktok.contentNotFound'),
       );
     return { account, video };
+  }
+
+  async getHubSummary(actor: TikTokActor) {
+    const accountWhere = await this.access.accountWhere(actor);
+    const [accountCount, videos] = await Promise.all([
+      this.prisma.tikTokAccount.count({ where: accountWhere }),
+      this.prisma.tikTokVideo.aggregate({
+        where: {
+          account: accountWhere,
+          sourceType: 'POST',
+          publishedAt: { gte: new Date(Date.now() - 365 * 86_400_000) },
+        },
+        _count: { _all: true },
+        _sum: { comments: true },
+      }),
+    ]);
+    return {
+      accountCount,
+      videoCount: videos._count._all,
+      comments: Number(videos._sum.comments ?? 0),
+    };
   }
 
   async marketing(
@@ -488,7 +563,8 @@ export class TikTokQueryService {
   ) {
     if (Boolean(from) !== Boolean(to))
       throw new BadRequestException(
-        'Cần chọn cả ngày bắt đầu và ngày kết thúc.',
+        I18nContext.current()?.t('tiktok.needFromAndToDates') ??
+          'Cần chọn cả ngày bắt đầu và ngày kết thúc.',
       );
     const toDay = to ?? vietnameseCalendarDay(new Date());
     const currentStart = from
@@ -499,7 +575,8 @@ export class TikTokQueryService {
     );
     if (currentStart >= currentEndExclusive)
       throw new BadRequestException(
-        'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
+        I18nContext.current()?.t('tiktok.fromMustBeBeforeTo') ??
+          'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
       );
     const periodMilliseconds =
       currentEndExclusive.getTime() - currentStart.getTime();

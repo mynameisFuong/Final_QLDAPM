@@ -47,6 +47,7 @@ export function useNotifications() {
 }
 
 const POLL_INTERVAL_MS = 15_000;
+const BACKGROUND_POLL_INTERVAL_MS = 60_000;
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -122,6 +123,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [isAuthenticated, refreshUnreadCount]);
 
   useVisibilityAwarePolling(refreshUnreadCount, POLL_INTERVAL_MS, isAuthenticated);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") return;
+      void apiFetch<{ count?: number }>("notifications/unread-count")
+        .then((res) => {
+          if (active) setUnreadCount(res.count ?? 0);
+        })
+        .catch(() => undefined);
+    }, BACKGROUND_POLL_INTERVAL_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [isAuthenticated]);
 
   const value = useMemo<NotificationsContextValue>(
     () => ({

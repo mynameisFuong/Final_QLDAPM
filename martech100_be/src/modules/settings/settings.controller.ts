@@ -15,6 +15,7 @@ import { FbTokenService } from '../fb-token/fb-token.service';
 import { ConnectFacebookTokenDto } from './dto/connect-facebook-token.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { SettingsService } from './settings.service';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
 
 /**
  * Everything the Settings page needs. Mounted under the global `api/v1`
@@ -78,11 +79,13 @@ export class SettingsController {
 
   // ------------------------------------------------------------- Preferences
 
+  @McpScope('preferences:read')
   @Get('preferences')
   getPreferences(@CurrentUser() user: AuthenticatedUser) {
     return this.settingsService.getPreferences(user.id);
   }
 
+  @McpScope('preferences:write')
   @Put('preferences')
   updatePreferences(
     @CurrentUser() user: AuthenticatedUser,

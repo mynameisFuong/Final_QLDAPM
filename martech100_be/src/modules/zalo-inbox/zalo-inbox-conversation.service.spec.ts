@@ -114,3 +114,71 @@ describe('smart inbox stored history', () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe('leaveGroup', () => {
+  it('leaves a group on Zalo and removes the local conversation row', async () => {
+    const prisma = {
+      zaloConversation: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'conversation',
+          accountId: 'account',
+          threadId: 'group-1',
+          threadType: 'GROUP',
+          account: { status: 'CONNECTED', connectionId: 'conn-1' },
+        }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    } as never;
+    const connector = { leaveGroup: jest.fn().mockResolvedValue(undefined) };
+    const service = new ZaloInboxConversationService(
+      prisma,
+      connector as never,
+    );
+
+    const result = await service.leaveGroup('owner', 'conversation');
+
+    expect(connector.leaveGroup).toHaveBeenCalledWith({
+      connectionId: 'conn-1',
+      threadId: 'group-1',
+      threadType: 'GROUP',
+    });
+    expect(
+      (prisma as { zaloConversation: { deleteMany: jest.Mock } })
+        .zaloConversation.deleteMany,
+    ).toHaveBeenCalledWith({
+      where: { id: 'conversation', account: { userId: 'owner' } },
+    });
+    expect(result).toEqual({
+      conversationId: 'conversation',
+      left: true,
+      mode: 'SYNCED_TO_ZALO',
+    });
+  });
+
+  it('rejects leaving a 1-1 conversation without calling connector or deleting', async () => {
+    const deleteMany = jest.fn();
+    const prisma = {
+      zaloConversation: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'conversation',
+          accountId: 'account',
+          threadId: 'user-1',
+          threadType: 'USER',
+          account: { status: 'CONNECTED', connectionId: 'conn-1' },
+        }),
+        deleteMany,
+      },
+    } as never;
+    const connector = { leaveGroup: jest.fn() };
+    const service = new ZaloInboxConversationService(
+      prisma,
+      connector as never,
+    );
+
+    await expect(
+      service.leaveGroup('owner', 'conversation'),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(connector.leaveGroup).not.toHaveBeenCalled();
+    expect(deleteMany).not.toHaveBeenCalled();
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -46,7 +47,7 @@ export default function PostDetailPage({
   params: Promise<{ postId: string }>;
 }) {
   const { postId } = use(params);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlFilterState("q", "", textFilterCodec);
   const [post, setPost] = useState<PostMetric | null | undefined>(undefined);
 
   useEffect(() => {

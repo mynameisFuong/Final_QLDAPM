@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { ZaloInboxStateService } from './zalo-inbox-state.service';
 import { Prisma } from '@prisma/client';
 import { isZaloStatusUsable } from '../zalo-personal/zalo-connection-status';
@@ -42,35 +47,47 @@ type MessageWithRelations = Prisma.ZaloMessageGetPayload<{
   include: typeof MESSAGE_INCLUDE;
 }>;
 
-const CONVERSATION_INCLUDE = {
-  account: {
-    select: {
-      id: true,
-      externalUserId: true,
-      displayName: true,
-      avatarUrl: true,
-      status: true,
-      lastSyncedAt: true,
+/**
+ * `messagesTake` of 0 for the conversation list: a thread's preview is
+ * already carried on the row itself (`lastMessage`/`lastMessageAt`), so the
+ * list screen has no need to drag every conversation's message rows (and
+ * their reactions/pins) along just to render it — that's what was bloating
+ * the inbox-list payload. A single conversation opened via `getConversation`
+ * still asks for the real page of messages.
+ */
+function conversationInclude(messagesTake: number) {
+  return {
+    account: {
+      select: {
+        id: true,
+        externalUserId: true,
+        displayName: true,
+        avatarUrl: true,
+        status: true,
+        lastSyncedAt: true,
+      },
     },
-  },
-  // Newest-first so `take` really caps to the most recent page; flipped back
-  // to chronological order in `mapConversation`.
-  messages: {
-    where: { deletedAt: null, hiddenForSelfAt: null },
-    orderBy: [{ sentAt: 'desc' as const }, { id: 'desc' as const }],
-    take: MESSAGES_PER_PAGE,
-    include: MESSAGE_INCLUDE,
-  },
-  tags: { include: { tag: true } },
-  // Newest-first per member isn't meaningful (there's one row per member),
-  // but a stable order keeps the "seen by" list from reshuffling on a poll.
-  seenBy: { orderBy: { seenAt: 'desc' as const } },
-  _count: {
-    select: {
-      messages: { where: { deletedAt: null, hiddenForSelfAt: null } },
+    // Newest-first so `take` really caps to the most recent page; flipped back
+    // to chronological order in `mapConversation`.
+    messages: {
+      where: { deletedAt: null, hiddenForSelfAt: null },
+      orderBy: [{ sentAt: 'desc' as const }, { id: 'desc' as const }],
+      take: messagesTake,
+      include: MESSAGE_INCLUDE,
     },
-  },
-} satisfies Prisma.ZaloConversationInclude;
+    tags: { include: { tag: true } },
+    // Newest-first per member isn't meaningful (there's one row per member),
+    // but a stable order keeps the "seen by" list from reshuffling on a poll.
+    seenBy: { orderBy: { seenAt: 'desc' as const } },
+    _count: {
+      select: {
+        messages: { where: { deletedAt: null, hiddenForSelfAt: null } },
+      },
+    },
+  } satisfies Prisma.ZaloConversationInclude;
+}
+
+const CONVERSATION_INCLUDE = conversationInclude(MESSAGES_PER_PAGE);
 
 type ConversationWithRelations = Prisma.ZaloConversationGetPayload<{
   include: typeof CONVERSATION_INCLUDE;
@@ -95,10 +112,214 @@ export class ZaloInboxQueryService {
     @Optional() private readonly state?: ZaloInboxStateService,
   ) {}
 
+  private async mcpAccounts(userId: string, orgId?: string) {
+    if (orgId === undefined) return undefined;
+    const membership = await this.prisma.organizationMember.findUnique({
+      where: { orgId_userId: { orgId, userId } },
+      select: { id: true },
+    });
+    if (!membership) throw new ForbiddenException();
+    const assignments = await this.prisma.mcpOrganizationSource.findMany({
+      where: { orgId, kind: 'ZALO_ACCOUNT' },
+      select: { sourceId: true },
+    });
+    return assignments.map((row) => row.sourceId);
+  }
+
+  async getHubSummary(userId: string, orgId?: string) {
+    const accountIds = await this.mcpAccounts(userId, orgId);
+    const rows = await this.prisma.zaloConversation.findMany({
+      where: {
+        account: { userId, status: { not: 'DISCONNECTED' } },
+        ...(accountIds !== undefined ? { accountId: { in: accountIds } } : {}),
+      },
+      select: {
+        threadType: true,
+        updatedAt: true,
+        account: { select: { lastSyncedAt: true } },
+        _count: {
+          select: {
+            messages: { where: { deletedAt: null, hiddenForSelfAt: null } },
+          },
+        },
+      },
+    });
+    // Match the inbox's exclusion of old, empty group membership records.
+    const current = rows.filter(
+      (row) =>
+        row.account.lastSyncedAt === null ||
+        row.updatedAt >= row.account.lastSyncedAt,
+    );
+    return {
+      messageCount: current.reduce((sum, row) => sum + row._count.messages, 0),
+      customerCount: current.filter((row) => row.threadType !== 'GROUP').length,
+    };
+  }
+
+  private async findUnreadConversationIds(
+    userId: string,
+    accountIds?: string[],
+  ): Promise<string[]> {
+    if (accountIds !== undefined && accountIds.length === 0) return [];
+    const accountClause =
+      accountIds !== undefined
+        ? Prisma.sql`AND a.id IN (${Prisma.join(accountIds)})`
+        : Prisma.empty;
+
+    if (!this.state) {
+      const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+        SELECT c.id
+        FROM zalo_conversations c
+        JOIN zalo_personal_connections a ON a.id = c.zalo_account_id
+        WHERE a.user_id = ${userId}
+          AND a.status != 'DISCONNECTED'
+          ${accountClause}
+          AND NOT (
+            c.thread_type = 'GROUP'
+            AND c.last_message_at IS NULL
+            AND a.last_synced_at IS NOT NULL
+            AND c.updated_at < a.last_synced_at
+          )
+          AND c.unread_count > 0
+      `);
+      return rows.map((row) => row.id);
+    }
+
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT c.id
+      FROM zalo_conversation_preferences p
+      JOIN zalo_conversations c ON c.id = p.conversation_id
+      JOIN zalo_personal_connections a ON a.id = c.zalo_account_id
+      WHERE p.user_id = ${userId}
+        AND a.user_id = ${userId}
+        AND a.status != 'DISCONNECTED'
+        ${accountClause}
+        AND NOT (
+          c.thread_type = 'GROUP'
+          AND c.last_message_at IS NULL
+          AND a.last_synced_at IS NOT NULL
+          AND c.updated_at < a.last_synced_at
+        )
+        AND (p.marked_unread = 1 OR p.legacy_unread_count > 0)
+      UNION
+      SELECT DISTINCT m.conversation_id AS id
+      FROM zalo_messages m
+      JOIN zalo_conversations c ON c.id = m.conversation_id
+      JOIN zalo_personal_connections a ON a.id = c.zalo_account_id
+      LEFT JOIN zalo_conversation_preferences p
+        ON p.conversation_id = m.conversation_id AND p.user_id = ${userId}
+      WHERE a.user_id = ${userId}
+        AND a.status != 'DISCONNECTED'
+        ${accountClause}
+        AND NOT (
+          c.thread_type = 'GROUP'
+          AND c.last_message_at IS NULL
+          AND a.last_synced_at IS NOT NULL
+          AND c.updated_at < a.last_synced_at
+        )
+        AND m.is_from_self = 0
+        AND m.hidden_for_self_at IS NULL
+        AND m.deleted_at IS NULL
+        AND m.undone_at IS NULL
+        AND m.inbox_received_at IS NOT NULL
+        AND (p.read_at IS NULL OR m.inbox_received_at > p.read_at)
+    `);
+    return rows.map((row) => row.id);
+  }
+
+  private async computeUnreadTotal(
+    userId: string,
+    accountIds?: string[],
+  ): Promise<number> {
+    const unreadIds = await this.findUnreadConversationIds(userId, accountIds);
+    return unreadIds.length;
+  }
+
+  async getUnifiedMeta(userId: string, orgId?: string) {
+    const accountIds = await this.mcpAccounts(userId, orgId);
+    if (accountIds !== undefined && accountIds.length === 0) {
+      return {
+        accounts: [] as {
+          id: string;
+          label: string;
+          avatarUrl: string | null;
+          status: string;
+        }[],
+        tags: [] as { id: string; name: string; color: string }[],
+        totalAll: 0,
+        unreadTotal: 0,
+        unansweredTotal: 0,
+      };
+    }
+
+    const accountClause =
+      accountIds !== undefined
+        ? Prisma.sql`AND a.id IN (${Prisma.join(accountIds)})`
+        : Prisma.empty;
+
+    const [accounts, tags, statsRows, unreadIds] = await Promise.all([
+      this.prisma.zaloPersonalConnection.findMany({
+        where: {
+          userId,
+          status: { not: 'DISCONNECTED' },
+          ...(accountIds !== undefined ? { id: { in: accountIds } } : {}),
+        },
+        select: {
+          id: true,
+          displayName: true,
+          avatarUrl: true,
+          status: true,
+        },
+      }),
+      this.prisma.zaloTag.findMany({
+        where: { userId },
+        select: { id: true, name: true, color: true },
+      }),
+      this.prisma.$queryRaw<
+        {
+          totalAll: bigint | number;
+          unansweredTotal: bigint | number | null;
+        }[]
+      >(Prisma.sql`
+        SELECT
+          COUNT(*) AS totalAll,
+          SUM(CASE WHEN c.last_message_from_self = 0 THEN 1 ELSE 0 END) AS unansweredTotal
+        FROM zalo_conversations c
+        JOIN zalo_personal_connections a ON a.id = c.zalo_account_id
+        WHERE a.user_id = ${userId}
+          AND a.status != 'DISCONNECTED'
+          ${accountClause}
+          AND NOT (
+            c.thread_type = 'GROUP'
+            AND c.last_message_at IS NULL
+            AND a.last_synced_at IS NOT NULL
+            AND c.updated_at < a.last_synced_at
+          )
+      `),
+      this.findUnreadConversationIds(userId, accountIds),
+    ]);
+
+    const stats = statsRows[0];
+    return {
+      accounts: accounts.map((account) => ({
+        id: account.id,
+        label: account.displayName?.trim() || 'Zalo',
+        avatarUrl: account.avatarUrl,
+        status: account.status.toLowerCase(),
+      })),
+      tags,
+      totalAll: Number(stats?.totalAll ?? 0),
+      unreadTotal: unreadIds.length,
+      unansweredTotal: Number(stats?.unansweredTotal ?? 0),
+    };
+  }
+
   async listConversations(
     userId: string,
     options?: {
+      orgId?: string;
       accountId?: string;
+      q?: string;
       onlyUnanswered?: boolean;
       unreadOnly?: boolean;
       tagIds?: string[];
@@ -106,6 +327,7 @@ export class ZaloInboxQueryService {
       dateTo?: string;
       limit?: number;
       offset?: number;
+      includeMessages?: boolean;
     },
   ) {
     // Pagination is opt-in: internal callers (the unified Facebook+Zalo
@@ -113,45 +335,116 @@ export class ZaloInboxQueryService {
     // keep getting the full list, exactly as before. Only the Zalo inbox's
     // own HTTP controller passes `limit`, defaulting it to
     // `CONVERSATIONS_PAGE_SIZE`.
+    const accountIds = await this.mcpAccounts(userId, options?.orgId);
     const limit = options?.limit;
-    const page = await this.prisma.zaloConversation.findMany({
-      where: {
-        // A nick the user has disconnected drops out of the inbox list too,
-        // same as it already drops out of the integration card.
-        account: { userId, status: { not: 'DISCONNECTED' } },
-        ...(options?.accountId ? { accountId: options.accountId } : {}),
-        ...(options?.onlyUnanswered ? { lastMessageFromSelf: false } : {}),
-        ...(options?.tagIds?.length
-          ? { tags: { some: { tagId: { in: options.tagIds } } } }
-          : {}),
-        ...(options?.dateFrom || options?.dateTo
+    // The paged inbox-list screen (the one `limit` identifies) renders a
+    // thread's preview off `lastMessage`/`lastMessageAt` alone — it has not
+    // been opened, so there is no reason to pull any of its messages along.
+    // Clicking a thread open fetches its real messages via `getConversation`.
+    const isPagedList = typeof limit === 'number';
+    const messagesTake =
+      options?.includeMessages === false
+        ? 0
+        : options?.includeMessages === true
+          ? MESSAGES_PER_PAGE
+          : isPagedList
+            ? 0
+            : MESSAGES_PER_PAGE;
+    const search = options?.q?.trim();
+
+    const scopedAccountIds = options?.accountId
+      ? accountIds !== undefined
+        ? accountIds.filter((id) => id === options.accountId)
+        : [options.accountId]
+      : accountIds;
+
+    let unreadIdFilter: string[] | undefined;
+    if (options?.unreadOnly && typeof this.prisma.$queryRaw === 'function') {
+      unreadIdFilter = await this.findUnreadConversationIds(
+        userId,
+        scopedAccountIds,
+      );
+      if (unreadIdFilter.length === 0) {
+        return { conversations: [], hasMore: false, unreadTotal: 0 };
+      }
+    }
+
+    const shouldComputeUnreadTotal =
+      isPagedList &&
+      (options?.offset ?? 0) === 0 &&
+      !options?.unreadOnly &&
+      !search &&
+      !options?.tagIds?.length &&
+      !options?.dateFrom &&
+      !options?.dateTo &&
+      typeof this.prisma.$queryRaw === 'function';
+
+    const unreadTotalPromise = shouldComputeUnreadTotal
+      ? this.computeUnreadTotal(userId, scopedAccountIds)
+      : Promise.resolve(undefined);
+
+    const [page, computedUnreadTotal] = await Promise.all([
+      this.prisma.zaloConversation.findMany({
+        where: {
+          ...(unreadIdFilter ? { id: { in: unreadIdFilter } } : {}),
+          // A nick the user has disconnected drops out of the inbox list too,
+          // same as it already drops out of the integration card.
+          account: { userId, status: { not: 'DISCONNECTED' } },
+          ...(accountIds !== undefined
+            ? {
+                accountId: {
+                  in: options?.accountId
+                    ? accountIds.filter((id) => id === options.accountId)
+                    : accountIds,
+                },
+              }
+            : options?.accountId
+              ? { accountId: options.accountId }
+              : {}),
+          ...(search
+            ? {
+                OR: [
+                  { displayName: { contains: search } },
+                  { lastMessage: { contains: search } },
+                  { account: { displayName: { contains: search } } },
+                  { tags: { some: { tag: { name: { contains: search } } } } },
+                ],
+              }
+            : {}),
+          ...(options?.onlyUnanswered ? { lastMessageFromSelf: false } : {}),
+          ...(options?.tagIds?.length
+            ? { tags: { some: { tagId: { in: options.tagIds } } } }
+            : {}),
+          ...(options?.dateFrom || options?.dateTo
+            ? {
+                lastMessageAt: {
+                  ...(options.dateFrom
+                    ? { gte: new Date(options.dateFrom) }
+                    : {}),
+                  ...(options.dateTo ? { lte: new Date(options.dateTo) } : {}),
+                },
+              }
+            : {}),
+        },
+        include: conversationInclude(messagesTake),
+        orderBy: [
+          { markedUnreadAt: 'desc' },
+          { pinnedAt: 'desc' },
+          { lastMessageAt: 'desc' },
+          { updatedAt: 'desc' },
+        ],
+        ...(isPagedList
           ? {
-              lastMessageAt: {
-                ...(options.dateFrom
-                  ? { gte: new Date(options.dateFrom) }
-                  : {}),
-                ...(options.dateTo ? { lte: new Date(options.dateTo) } : {}),
-              },
+              skip: options?.offset ?? 0,
+              // One extra row answers "is there another page?" without a COUNT.
+              take: limit + 1,
             }
           : {}),
-      },
-      include: CONVERSATION_INCLUDE,
-      orderBy: [
-        { pinnedAt: 'desc' },
-        { lastMessageAt: 'desc' },
-        { updatedAt: 'desc' },
-      ],
-      ...(typeof limit === 'number'
-        ? {
-            skip: options?.offset ?? 0,
-            // One extra row answers "is there another page?" without a COUNT.
-            take: limit + 1,
-          }
-        : {}),
-    });
-    const hasMore = typeof limit === 'number' && page.length > limit;
-    const conversations =
-      typeof limit === 'number' ? page.slice(0, limit) : page;
+      }),
+      unreadTotalPromise,
+    ]);
+    const hasMore = isPagedList && page.length > limit;
+    const conversations = isPagedList ? page.slice(0, limit) : page;
 
     const identities = await this.identities.batch(
       userId,
@@ -166,13 +459,18 @@ export class ZaloInboxQueryService {
     const result = {
       conversations: conversations
         // Before the current-inbox preload existed, sync created every group
-        // membership as an empty conversation. Keep those rows intact, but do
-        // not expose them as inbox threads. A real current or live thread is
-        // touched at-or-after the latest successful account sync marker.
+        // membership as an empty conversation. Hide only those legacy empty
+        // group stubs — never hide real 1-1 threads or groups with messages
+        // when `lastSyncedAt` advances on a manual sync.
         .filter(
           (conversation) =>
-            conversation.account.lastSyncedAt === null ||
-            conversation.updatedAt >= conversation.account.lastSyncedAt,
+            !(
+              conversation.threadType === 'GROUP' &&
+              conversation.lastMessageAt === null &&
+              conversation._count.messages === 0 &&
+              conversation.account.lastSyncedAt !== null &&
+              conversation.updatedAt < conversation.account.lastSyncedAt
+            ),
         )
         .map((conversation) =>
           this.mapConversation(
@@ -197,39 +495,61 @@ export class ZaloInboxQueryService {
       const states = new Map(
         messages.map((row) => [row.messageId, row.delivery]),
       );
+      const filteredRows = rows
+        .map((row) => ({
+          ...row,
+          messages: row.messages.map((message) => ({
+            ...message,
+            delivery: states.get(message.messageId),
+          })),
+        }))
+        // `unreadCount` on the DB row (filtered above, if it were) is a
+        // stale legacy baseline — `decorateConversations` just replaced it
+        // with the real, live-computed count, so unreadOnly can only be
+        // applied correctly here, after decoration.
+        .filter((row) => !options?.unreadOnly || row.unreadCount > 0)
+        .sort(
+          (a, b) =>
+            (b.markedUnreadAt ?? '').localeCompare(a.markedUnreadAt ?? '') ||
+            (b.pinnedAt ?? '').localeCompare(a.pinnedAt ?? ''),
+        );
       return {
-        conversations: rows
-          .map((row) => ({
-            ...row,
-            messages: row.messages.map((message) => ({
-              ...message,
-              delivery: states.get(message.messageId),
-            })),
-          }))
-          // `unreadCount` on the DB row (filtered above, if it were) is a
-          // stale legacy baseline — `decorateConversations` just replaced it
-          // with the real, live-computed count, so unreadOnly can only be
-          // applied correctly here, after decoration.
-          .filter((row) => !options?.unreadOnly || row.unreadCount > 0)
-          .sort((a, b) => (b.pinnedAt ?? '').localeCompare(a.pinnedAt ?? '')),
+        conversations: filteredRows,
         hasMore,
+        ...(computedUnreadTotal !== undefined
+          ? { unreadTotal: computedUnreadTotal }
+          : options?.unreadOnly
+            ? { unreadTotal: filteredRows.length }
+            : {}),
       };
     }
     // No state service registered: `unreadCount` here is the plain DB
     // column, the closest available approximation of "unread" without it.
+    const finalConversations = options?.unreadOnly
+      ? result.conversations.filter((c) => c.unreadCount > 0)
+      : result.conversations;
     return {
       ...result,
-      conversations: options?.unreadOnly
-        ? result.conversations.filter((c) => c.unreadCount > 0)
-        : result.conversations,
+      conversations: finalConversations,
+      ...(computedUnreadTotal !== undefined
+        ? { unreadTotal: computedUnreadTotal }
+        : options?.unreadOnly
+          ? { unreadTotal: finalConversations.length }
+          : {}),
     };
   }
 
-  async getConversation(userId: string, conversationId: string) {
+  async getConversation(
+    userId: string,
+    conversationId: string,
+    orgId?: string,
+  ) {
+    const accountIds = await this.mcpAccounts(userId, orgId);
     const conversation = await this.prisma.zaloConversation.findFirst({
       where: {
         id: conversationId,
         account: { userId, status: { not: 'DISCONNECTED' } },
+        ...(accountIds !== undefined ? { accountId: { in: accountIds } } : {}),
       },
       include: CONVERSATION_INCLUDE,
     });
@@ -411,22 +731,37 @@ export class ZaloInboxQueryService {
   }
 
   async markRead(userId: string, conversationId: string) {
+    return this.setUnread(userId, conversationId, false);
+  }
+
+  async setUnread(userId: string, conversationId: string, unread: boolean) {
     if (this.state)
       return this.state.patch(userId, conversationId, {
-        unread: false,
+        unread,
         syncToZalo: false,
       });
     await this.assertOwned(userId, conversationId);
-    await this.prisma.zaloConversation.update({
+    const updated = await this.prisma.zaloConversation.update({
       where: { id: conversationId },
-      data: { unreadCount: 0 },
+      data: {
+        unreadCount: unread ? undefined : 0,
+        markedUnreadAt: unread ? new Date() : null,
+      },
     });
-    await this.notifications.markReadByDedupeKey(
-      userId,
-      'INBOX_MESSAGE',
+    if (!unread)
+      await this.notifications.markReadByDedupeKey(
+        userId,
+        'INBOX_MESSAGE',
+        conversationId,
+      );
+    return {
       conversationId,
-    );
-    return { conversationId, unreadCount: 0 };
+      unreadCount: Math.max(
+        updated.markedUnreadAt ? 1 : 0,
+        updated.unreadCount,
+      ),
+      markedUnreadAt: updated.markedUnreadAt?.toISOString() ?? null,
+    };
   }
 
   private async assertOwned(userId: string, conversationId: string) {
@@ -502,7 +837,11 @@ export class ZaloInboxQueryService {
         seenMessageId: entry.seenMessageId,
         seenAt: entry.seenAt.toISOString(),
       })),
-      unreadCount: conversation.unreadCount,
+      unreadCount: Math.max(
+        conversation.markedUnreadAt ? 1 : 0,
+        conversation.unreadCount,
+      ),
+      markedUnreadAt: conversation.markedUnreadAt?.toISOString() ?? null,
       pinnedAt: conversation.pinnedAt?.toISOString() ?? null,
       /// Null means this thread's history has never been pulled from Zalo.
       historySyncedAt: conversation.historySyncedAt?.toISOString() ?? null,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useUrlFilterState, choiceFilterCodec, textFilterCodec } from "@/lib/use-url-filter-state";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api-client";
@@ -10,6 +11,7 @@ import { FileTypeBadge } from "./zalo-file-preview";
 import { ZaloInfoSection } from "./zalo-info-section";
 
 type Bucket = "images" | "videos" | "files";
+const MEDIA_BUCKET_CODEC = choiceFilterCodec<Bucket>(["images", "videos", "files"]);
 type SharedItem = {
   messageId: string; zaloMessageId: string; url: string; thumbnail: string | null;
   filename: string | null; timestamp: string; sender: { name: string | null };
@@ -60,7 +62,7 @@ export function InboxDialog({ label, onClose, children, presentation = "dialog" 
         style={viewport ? {maxHeight:Math.max(100,viewport.height - 32)} : undefined}
         className={`${styles.popover} max-h-[90dvh] w-full max-w-3xl overflow-auto overscroll-contain p-4`}>
         <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-semibold">{label}</h3>
-          <button type="button" aria-label={t("closePopupAria")} onClick={onClose} className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button></div>
+          <button type="button" aria-label={t("closePopupAria")} onClick={onClose} className="rounded-lg px-3 py-2 hover:bg-[#F4F7FC] dark:hover:bg-[#111F35]">✕</button></div>
         {children}
       </div>
     </div>, document.body,
@@ -73,8 +75,8 @@ export function ZaloSharedMedia({ conversationId, accountId, readOnly, onJump, i
   initialBucket?: Bucket;
 }) {
   const t = useTranslations("workspaceZalo.sharedMedia");
-  const [bucket, setBucket] = useState<Bucket>(initialBucket);
-  const [query, setQuery] = useState("");
+  const [bucket, setBucket] = useUrlFilterState(`media.${initialBucket}`, initialBucket, MEDIA_BUCKET_CODEC);
+  const [query, setQuery] = useUrlFilterState(`mediaQ.${initialBucket}`, "", textFilterCodec);
   const [pages, setPages] = useState<SharedPage[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -106,32 +108,32 @@ export function ZaloSharedMedia({ conversationId, accountId, readOnly, onJump, i
     files: t("tabFiles"),
   };
   return <ZaloInfoSection title={initialBucket === "files" ? t("tabFiles") : t("sharedContentTitle")}>
-    {readOnly ? <p className="text-xs text-slate-500">{t("readOnlyNotice")}</p> : <>
+    {readOnly ? <p className="text-xs text-[#71819A] dark:text-[#A3B1C6]">{t("readOnlyNotice")}</p> : <>
       <div className="flex gap-1" role="tablist" aria-label={t("contentTypeAria")}>
         {(initialBucket === "files" ? [] : ["images", "videos"] as const).map((type) =>
-          <button key={type} type="button" role="tab" aria-selected={bucket === type} className={`flex-1 rounded-lg p-2 text-xs ${bucket === type ? "bg-blue-100 text-blue-700" : "bg-slate-100 dark:bg-slate-800"}`}
+          <button key={type} type="button" role="tab" aria-selected={bucket === type} className={`flex-1 rounded-lg p-2 text-xs ${bucket === type ? "bg-[#E8F2FF] font-semibold text-[#0068FF] dark:bg-[#0068FF]/20 dark:text-[#7CC0FF]" : "bg-[#F4F7FC] text-[#52627A] dark:bg-[#111F35] dark:text-[#A3B1C6]"}`}
             onClick={() => { if (bucket === type) return; setBucket(type); setPages([]); setCursor(null); setLoading(true); setError(null); setPreview(null); }}>{bucketLabels[type]}</button>)}
       </div>
-      <input aria-label={t("searchAria")} placeholder={t("searchPlaceholder")} value={query} onChange={(event) => setQuery(event.target.value)} className="my-3 w-full rounded-lg border border-slate-200 px-2 py-2 text-xs dark:border-slate-700" />
+      <input aria-label={t("searchAria")} placeholder={t("searchPlaceholder")} value={query} onChange={(event) => setQuery(event.target.value)} className="my-3 w-full rounded-lg border border-[#E3E9F3] bg-[#F4F7FC] px-2.5 py-2 text-xs text-[#17243D] outline-none focus:border-[#0068FF] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#111F35] dark:text-[#E6EDF7]" />
       {error && <div role="alert" className="mb-2 text-xs text-red-600">{error} <button type="button" onClick={() => { setError(null); setLoading(true); setRetry((value) => value + 1); }}>{t("retry")}</button></div>}
       <div className={bucket === "files" ? "space-y-1" : styles.sharedGrid}>
         {items.map((item) => {
           const url = safeMediaUrl(item.url); const thumb = safeMediaUrl(item.thumbnail);
           return <div key={`${item.messageId}:${item.url}`} className={bucket === "files" ? styles.sharedFile : styles.sharedTile}>
-            {bucket === "files" ? url ? <a href={url} target="_blank" rel="noopener noreferrer" download><FileTypeBadge filename={item.filename ?? "File"} /><span className="min-w-0"><strong className="line-clamp-2 break-words text-xs">{item.filename ?? "File"}</strong><time className="mt-1 block text-[10px] text-slate-400" dateTime={item.timestamp}>{new Date(item.timestamp).toLocaleDateString("vi-VN")}</time></span></a> : <p className="p-2 text-xs">{t("fileUrlUnavailable")}</p> :
+            {bucket === "files" ? url ? <a href={url} target="_blank" rel="noopener noreferrer" download><FileTypeBadge filename={item.filename ?? "File"} /><span className="min-w-0"><strong className="line-clamp-2 break-words text-xs">{item.filename ?? "File"}</strong><time className="mt-1 block text-[10px] text-[#8290A8] dark:text-[#6B7A91]" dateTime={item.timestamp}>{new Date(item.timestamp).toLocaleDateString("vi-VN")}</time></span></a> : <p className="p-2 text-xs">{t("fileUrlUnavailable")}</p> :
               <button type="button" disabled={!url} aria-label={`Xem ${item.filename ?? (bucket === "images" ? "ảnh" : "video")}`} className="block w-full" onClick={() => { setPreviewError(false); setPreview(item); }}>
                 {thumb || (bucket === "images" && url) ?
                   // eslint-disable-next-line @next/next/no-img-element -- authenticated API supplies remote media URLs
                   <img src={thumb ?? url!} alt={item.filename ?? t("sharedContentAlt")} loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} className="h-24 w-full object-cover" /> : null}
                 <span className="block truncate p-2 text-xs">{bucket === "videos" ? "▶ " : ""}{item.filename ?? t("viewContentFallback")}</span>
               </button>}
-            <button type="button" onClick={() => onJump(item.messageId)} className="w-full border-t border-slate-200 p-2 text-[10px] text-blue-600 dark:border-slate-700">{t("goToOriginalMessage")}</button>
+            <button type="button" onClick={() => onJump(item.messageId)} className="w-full border-t border-[#E3E9F3] p-2 text-[10px] text-[#0068FF] dark:border-[rgba(120,160,220,0.14)] dark:text-[#7CC0FF]">{t("goToOriginalMessage")}</button>
           </div>;
         })}
       </div>
-      {loading && <p role="status" className="py-3 text-xs text-slate-500">{t("loadingContent")}</p>}
-      {!loading && !error && !items.length && <p className="py-3 text-xs text-slate-500">{t("noMatchingContent")}</p>}
-      {pagination?.hasMore && pagination.nextCursor && <button type="button" disabled={loading} className="mt-3 w-full rounded-lg bg-slate-100 p-2 text-xs dark:bg-slate-800" onClick={() => { setError(null); setLoading(true); setCursor(pagination.nextCursor); }}>{t("loadMore")}</button>}
+      {loading && <p role="status" className="py-3 text-xs text-[#8290A8] dark:text-[#6B7A91]">{t("loadingContent")}</p>}
+      {!loading && !error && !items.length && <p className="py-3 text-xs text-[#8290A8] dark:text-[#6B7A91]">{t("noMatchingContent")}</p>}
+      {pagination?.hasMore && pagination.nextCursor && <button type="button" disabled={loading} className="mt-3 w-full rounded-lg bg-[#F4F7FC] p-2 text-xs text-[#52627A] dark:bg-[#111F35] dark:text-[#A3B1C6]" onClick={() => { setError(null); setLoading(true); setCursor(pagination.nextCursor); }}>{t("loadMore")}</button>}
     </>}
     {preview && <InboxDialog label={preview.filename ?? t("viewContentFallback")} onClose={() => setPreview(null)}>
       {previewError ? <p role="alert">{t("mediaExpiredOrError")}</p> : bucket === "videos" ?

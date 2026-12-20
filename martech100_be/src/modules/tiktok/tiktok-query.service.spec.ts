@@ -314,4 +314,84 @@ describe('TikTok database queries', () => {
     );
     expect(prisma.tikTokVideo.count).toHaveBeenCalled();
   });
+  it('does not rank videos when the actor has no authorized accounts', async () => {
+    prisma.tikTokAccount.findMany.mockResolvedValue([]);
+    prisma.$queryRaw = jest.fn();
+    const result = await query.allVideos(actor, {
+      sort: 'engagement',
+      accountOpenId: 'outside-tenant',
+    });
+    expect(result.videos).toEqual([]);
+    expect(result.total).toBe(0);
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(prisma.tikTokAccount.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { connectedById: 'admin-a', openId: 'outside-tenant' },
+      }),
+    );
+  });
+
+  it('paginates total engagement in database order and retains all filters and tenant scope', async () => {
+    const ranked = Array.from({ length: 25 }, (_, i) => ({ id: `row-${i}` }));
+    prisma.$queryRaw = jest.fn().mockResolvedValue(ranked);
+    prisma.tikTokVideo.findMany.mockResolvedValue(
+      [...ranked].reverse().map((row) => ({
+        ...row,
+        videoId: `video-${row.id}`,
+        accountId: 'a',
+        account,
+        publishedAt: new Date('2026-11-15T00:00:00Z'),
+        syncedAt: new Date(),
+        views: 100n,
+        likes: 3n,
+        comments: 2n,
+        shares: 1n,
+      })),
+    );
+    prisma.tikTokVideo.count.mockResolvedValue(72);
+    const keyword = "%' OR 1=1 --";
+    const result = await query.allVideos(actor, {
+      sort: 'engagement',
+      cursor: 24,
+      accountOpenId: 'open-a',
+      query: keyword,
+      contentType: 'PHOTO',
+      sourceType: 'POST',
+      minViews: 100,
+      from: '2026-11-01',
+      to: '2026-11-30',
+    });
+    expect(result.videos.map((video) => video.id)).toEqual(
+      ranked.slice(0, 24).map((row) => `video-${row.id}`),
+    );
+    expect(result).toMatchObject({ total: 72, cursor: 48, hasMore: true });
+    const sql = prisma.$queryRaw.mock.calls[0][0];
+    expect(sql.sql).toContain(
+      'COALESCE(v.likes, 0) + COALESCE(v.comments, 0) + COALESCE(v.shares, 0)',
+    );
+    expect(sql.sql).toContain('LIMIT 25 OFFSET ?');
+    expect(sql.sql).not.toContain(keyword);
+    expect(sql.values).toEqual(
+      expect.arrayContaining(['a', 'PHOTO', 'POST', 100, 24]),
+    );
+    expect(prisma.tikTokVideo.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 0,
+        take: 25,
+        where: {
+          AND: [
+            expect.objectContaining({
+              contentType: 'PHOTO',
+              sourceType: 'POST',
+              views: { gte: 100n },
+            }),
+            { id: { in: ranked.map((row) => row.id) } },
+          ],
+        },
+      }),
+    );
+    const scope =
+      prisma.tikTokVideo.findMany.mock.calls[0][0].where.AND[0].AND[0].account;
+    expect(scope).toEqual({ connectedById: 'admin-a', openId: 'open-a' });
+  });
 });

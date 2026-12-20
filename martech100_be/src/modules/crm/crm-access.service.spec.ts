@@ -9,6 +9,7 @@ jest.mock('nestjs-i18n', () => ({
 describe('CRM scope after multi-organization merge', () => {
   function harness(membership: { orgId: string; role: string } | null) {
     const db = {
+      mcpOrganizationSource: { findMany: jest.fn().mockResolvedValue([]) },
       user: {
         findUnique: jest.fn().mockResolvedValue({ role: 'member' }),
       },
@@ -38,6 +39,36 @@ describe('CRM scope after multi-organization merge', () => {
     };
     return { db, service: new CrmAccessService(db as never) };
   }
+
+  it('uses only the selected membership and intersects accessible provider sources with tenant assignments', async () => {
+    const { db, service } = harness({ orgId: 'org-b', role: 'MEMBER' });
+    db.user.findUnique.mockResolvedValue({ role: 'admin' });
+    db.facebookPage.findMany.mockResolvedValue([
+      { id: 'page' },
+      { id: 'other-page' },
+    ]);
+    db.mcpOrganizationSource.findMany.mockResolvedValue([
+      { kind: 'FACEBOOK_PAGE', sourceId: 'page' },
+    ]);
+    expect(await service.scope('user', undefined, 'org-b', true)).toMatchObject(
+      {
+        scopeKey: 'org:org-b',
+        admin: false,
+        pageIds: ['page'],
+        zaloIds: [],
+      },
+    );
+    expect(db.organizationMember.findFirst).not.toHaveBeenCalled();
+    expect(db.organizationMember.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { orgId_userId: { orgId: 'org-b', userId: 'user' } },
+      }),
+    );
+    db.organizationMember.findUnique.mockResolvedValue(null);
+    await expect(
+      service.scope('user', undefined, 'org-b', true),
+    ).rejects.toMatchObject({ status: 403 });
+  });
 
   it('keeps the earliest organization without elevating a member using another organization role', async () => {
     const { db, service } = harness({ orgId: 'original-org', role: 'MEMBER' });

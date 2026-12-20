@@ -48,7 +48,9 @@ export class ProfilesService {
     return this.prisma
       .$transaction(
         async (tx) => {
-          const current = await this.access.scope(scope.userId, tx);
+          const current = scope.requireSourceAssignment
+            ? await this.access.scope(scope.userId, tx, scope.orgId, true)
+            : await this.access.scope(scope.userId, tx);
           if (current.scopeKey !== scope.scopeKey)
             throw new ForbiddenException(
               I18nContext.current()!.t('crm.orgMembershipChanged'),
@@ -126,12 +128,17 @@ export class ProfilesService {
     );
   }
 
-  async create(userId: string, dto: CreateProfileDto) {
+  async create(userId: string, dto: CreateProfileDto, orgId?: string) {
     if (!dto.name?.trim())
       throw new BadRequestException(
         I18nContext.current()!.t('crm.customerNameRequired'),
       );
-    const scope = await this.access.scope(userId);
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     return this.transaction(scope, async (tx) => {
       const profile = await tx.crmProfile.create({
         data: {
@@ -196,8 +203,13 @@ export class ProfilesService {
     });
   }
 
-  async list(userId: string, dto: ProfileListDto) {
-    const scope = await this.access.scope(userId),
+  async list(userId: string, dto: ProfileListDto, orgId?: string) {
+    const scope = await this.access.scope(
+        userId,
+        undefined,
+        orgId,
+        orgId !== undefined,
+      ),
       where = this.where(scope, dto);
     const [items, total] = await this.prisma.$transaction([
       this.prisma.crmProfile.findMany({
@@ -217,14 +229,29 @@ export class ProfilesService {
     };
   }
 
-  async detail(userId: string, id: string) {
-    const scope = await this.access.scope(userId);
+  async detail(userId: string, id: string, orgId?: string) {
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     const p = await this.profile(this.prisma, scope, id);
     return (await this.hydrate(scope, [p]))[0];
   }
 
-  async update(userId: string, id: string, dto: UpdateProfileDto) {
-    const scope = await this.access.scope(userId),
+  async update(
+    userId: string,
+    id: string,
+    dto: UpdateProfileDto,
+    orgId?: string,
+  ) {
+    const scope = await this.access.scope(
+        userId,
+        undefined,
+        orgId,
+        orgId !== undefined,
+      ),
       fields = this.fields(dto);
     if (!Object.keys(fields).length)
       throw new BadRequestException(
@@ -245,15 +272,30 @@ export class ProfilesService {
     });
   }
 
-  async assign(userId: string, id: string, dto: AssignProfileDto) {
-    const scope = await this.access.scope(userId);
+  async assign(
+    userId: string,
+    id: string,
+    dto: AssignProfileDto,
+    orgId?: string,
+  ) {
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     return this.transaction(scope, async (tx) => {
       if (!scope.admin && dto.assignedTo !== userId)
         throw new ForbiddenException(
           I18nContext.current()!.t('crm.onlyAdminsCanReassign'),
         );
       const targetScope = dto.assignedTo
-        ? await this.access.scope(dto.assignedTo, tx, scope.orgId)
+        ? await this.access.scope(
+            dto.assignedTo,
+            tx,
+            scope.orgId,
+            orgId !== undefined,
+          )
         : undefined;
       if (targetScope && targetScope.scopeKey !== scope.scopeKey)
         throw new ForbiddenException(
@@ -276,10 +318,15 @@ export class ProfilesService {
     });
   }
 
-  async note(userId: string, id: string, dto: ProfileNoteDto) {
+  async note(userId: string, id: string, dto: ProfileNoteDto, orgId?: string) {
     if (!dto.content.trim())
       throw new BadRequestException(I18nContext.current()!.t('crm.emptyNote'));
-    const scope = await this.access.scope(userId);
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     return this.transaction(scope, async (tx) => {
       await this.profile(tx, scope, id);
       return this.audit(tx, scope, id, 'NOTE_CREATED', {
@@ -288,8 +335,18 @@ export class ProfilesService {
     });
   }
 
-  async activity(userId: string, id: string, dto: ProfileListDto) {
-    const scope = await this.access.scope(userId);
+  async activity(
+    userId: string,
+    id: string,
+    dto: ProfileListDto,
+    orgId?: string,
+  ) {
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     await this.profile(this.prisma, scope, id);
     const where = { profileId: id, scopeKey: scope.scopeKey };
     const [items, total] = await this.prisma.$transaction([
@@ -304,8 +361,13 @@ export class ProfilesService {
     return { items, total, page: dto.page, limit: dto.limit };
   }
 
-  async listTags(userId: string) {
-    const scope = await this.access.scope(userId);
+  async listTags(userId: string, orgId?: string) {
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     return this.prisma.crmTag.findMany({
       where: { scopeKey: scope.scopeKey },
       orderBy: { name: 'asc' },
@@ -313,8 +375,13 @@ export class ProfilesService {
     });
   }
 
-  async createTag(userId: string, dto: CrmTagDto) {
-    const scope = await this.access.scope(userId);
+  async createTag(userId: string, dto: CrmTagDto, orgId?: string) {
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     if (!dto.name.trim())
       throw new BadRequestException(I18nContext.current()!.t('crm.emptyTag'));
     return this.transaction(scope, async (tx) =>
@@ -328,8 +395,13 @@ export class ProfilesService {
     );
   }
 
-  async assignees(userId: string) {
-    const scope = await this.access.scope(userId);
+  async assignees(userId: string, orgId?: string) {
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     const ids =
       scope.orgId && scope.admin
         ? (
@@ -347,8 +419,13 @@ export class ProfilesService {
     });
   }
 
-  async notes(userId: string, id: string, dto: ProfileListDto) {
-    const scope = await this.access.scope(userId);
+  async notes(userId: string, id: string, dto: ProfileListDto, orgId?: string) {
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     await this.profile(this.prisma, scope, id);
     const where = {
       profileId: id,
@@ -410,8 +487,13 @@ export class ProfilesService {
     };
   }
 
-  async tags(userId: string, id: string, dto: ProfileTagsDto) {
-    const scope = await this.access.scope(userId);
+  async tags(userId: string, id: string, dto: ProfileTagsDto, orgId?: string) {
+    const scope = await this.access.scope(
+      userId,
+      undefined,
+      orgId,
+      orgId !== undefined,
+    );
     return this.transaction(scope, async (tx) => {
       const p = await this.profile(tx, scope, id);
       const count = await tx.crmTag.count({
@@ -778,8 +860,13 @@ export class ProfilesService {
     });
   }
 
-  async stats(userId: string) {
-    const scope = await this.access.scope(userId),
+  async stats(userId: string, orgId?: string) {
+    const scope = await this.access.scope(
+        userId,
+        undefined,
+        orgId,
+        orgId !== undefined,
+      ),
       visible = this.access.profileWhere(scope);
     const [total, unassigned, byChannel, facebookCustomers, zaloCustomers] =
       await this.prisma.$transaction([

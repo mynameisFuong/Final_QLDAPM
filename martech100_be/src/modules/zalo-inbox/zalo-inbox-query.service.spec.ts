@@ -16,6 +16,63 @@ describe('ZaloInboxQueryService', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
+  it('searches linked nick names before paging conversations', async () => {
+    conversationStore.findMany.mockResolvedValue([]);
+    await service.listConversations('user-1', { q: 'Nick Demo', limit: 25 });
+    expect(conversationStore.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            { account: { displayName: { contains: 'Nick Demo' } } },
+          ]),
+        }),
+        take: 26,
+      }),
+    );
+  });
+
+  it('pushes unreadOnly filtering down to SQL even when limit is omitted and skips messages when includeMessages is false', async () => {
+    const scopedPrisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'unread-1' }]),
+      zaloConversation: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+    const query = new ZaloInboxQueryService(
+      scopedPrisma as never,
+      notifications,
+      identities as never,
+      { resolveSenders: jest.fn().mockResolvedValue(new Map()) } as never,
+    );
+
+    await query.listConversations('user-1', {
+      unreadOnly: true,
+      includeMessages: false,
+    });
+
+    expect(scopedPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(scopedPrisma.zaloConversation.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: { in: ['unread-1'] },
+        }),
+        include: expect.objectContaining({
+          messages: expect.objectContaining({ take: 0 }),
+        }),
+      }),
+    );
+
+    scopedPrisma.$queryRaw.mockResolvedValueOnce([]);
+    scopedPrisma.zaloConversation.findMany.mockClear();
+    const empty = await query.listConversations('user-1', { unreadOnly: true });
+    expect(empty).toEqual({
+      conversations: [],
+      hasMore: false,
+      unreadTotal: 0,
+    });
+    expect(scopedPrisma.zaloConversation.findMany).not.toHaveBeenCalled();
+  });
+
   it('uses a deterministic cursor for messages sharing a timestamp without a COUNT query', async () => {
     const sentAt = new Date('2026-10-15T00:00:00Z');
     const store = {
@@ -93,6 +150,45 @@ describe('ZaloInboxQueryService', () => {
 
     expect(result.conversations.map((item) => item.conversationId)).toEqual([
       'current-user',
+    ]);
+  });
+
+  it('keeps real 1-1 and active group conversations visible after lastSyncedAt advances', async () => {
+    const lastSyncedAt = new Date('2026-12-01T17:19:00.000Z');
+    const olderTime = new Date('2026-12-01T15:08:00.000Z');
+    const userChat = conversation({
+      id: 'older-user',
+      threadType: 'USER',
+      updatedAt: olderTime,
+      lastSyncedAt,
+    });
+    const activeGroup = {
+      ...conversation({
+        id: 'active-group',
+        threadType: 'GROUP',
+        updatedAt: olderTime,
+        lastSyncedAt,
+      }),
+      lastMessageAt: olderTime,
+      _count: { messages: 5 },
+    };
+    const emptyLegacyGroup = conversation({
+      id: 'empty-legacy-group',
+      threadType: 'GROUP',
+      updatedAt: olderTime,
+      lastSyncedAt,
+    });
+    conversationStore.findMany.mockResolvedValue([
+      userChat,
+      activeGroup,
+      emptyLegacyGroup,
+    ]);
+
+    const result = await service.listConversations('user-1');
+
+    expect(result.conversations.map((item) => item.conversationId)).toEqual([
+      'older-user',
+      'active-group',
     ]);
   });
 

@@ -12,6 +12,11 @@ import {
 } from 'class-validator';
 
 export class ListZaloConversationsDto {
+  /** Searches thread, message, tag, and linked nick names before pagination. */
+  @IsOptional()
+  @IsString()
+  q?: string;
+
   /** Narrows to one linked nick; omitted means every nick the user owns. */
   @IsOptional()
   @IsUUID()

@@ -16,7 +16,10 @@ export async function exportBulkWorkbook(
           lane: { select: { accountId: true } },
         },
       }),
-    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 60_000,
+    },
   );
   const accounts = await prisma.zaloPersonalConnection.findMany({
     where: { id: { in: [...new Set(rows.map((row) => row.lane.accountId))] } },
@@ -42,7 +45,7 @@ export async function exportBulkWorkbook(
     (maximum, row) => Math.max(maximum, row.messages.length),
     0,
   );
-  const wideColumns = headings.length + messageSlots * 5;
+  const wideColumns = headings.length + messageSlots * 5 + 2;
   const wide =
     wideColumns <= 16_384 && (rows.length + 1) * wideColumns <= 1_000_000;
   for (let step = 1; wide && step <= messageSlots; step++)
@@ -91,12 +94,18 @@ export async function exportBulkWorkbook(
     SKIPPED: 'Bỏ qua (không có nội dung)',
   };
   for (const row of rows) {
+    const skippedLabel =
+      row.errorCode === 'DUPLICATE_ZALO_USER'
+        ? 'Bỏ qua (trùng tài khoản Zalo)'
+        : row.errorCode === 'IMAGE_ASSET_MISSING'
+          ? 'Bỏ qua (thiếu ảnh)'
+          : 'Bỏ qua (không có nội dung)';
     const values: (string | number)[] = [
       row.rowNumber,
       row.phone,
       row.targetUserId ?? '',
       row.displayName ?? '',
-      labels[row.status] ?? row.status,
+      row.status === 'SKIPPED' ? skippedLabel : (labels[row.status] ?? row.status),
       row.errorCode ?? '',
       row.providerCode ?? '',
       row.completedAt?.toISOString() ?? '',

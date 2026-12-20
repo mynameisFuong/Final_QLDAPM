@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { toolError, toolUrl } from "./zalo-tools-api";
@@ -16,6 +18,7 @@ export function ZaloVoicePlayer({
   voice?: ZaloVoice | null;
   readOnly: boolean;
 }) {
+  const t = useTranslations("inbox.zalo.media");
   const [resolved, setResolved] = useState(voice);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +27,7 @@ export function ZaloVoicePlayer({
     return (
       <audio
         className="mt-2 max-w-full"
-        aria-label="Tin nhắn thoại Zalo"
+        aria-label={t("voiceLabel")}
         controls
         preload="none"
         src={url}
@@ -56,10 +59,10 @@ export function ZaloVoicePlayer({
         }}
       >
         {loading
-          ? "Đang tải…"
+          ? t("loading")
           : readOnly
-            ? "Tin nhắn thoại chưa có liên kết phát"
-            : "Tải tin nhắn thoại"}
+            ? t("missingVoice")
+            : t("loadVoice")}
       </button>
     </span>
   );

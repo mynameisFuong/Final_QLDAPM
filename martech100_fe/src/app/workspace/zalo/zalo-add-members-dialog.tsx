@@ -1,6 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useUrlFilterState, textFilterCodec, positiveNumberFilterCodec } from "@/lib/use-url-filter-state";
 import { createPortal } from "react-dom";
 import { Check, ChevronRight, Search } from "lucide-react";
 import { ApiError, apiFetch } from "@/lib/api-client";
@@ -17,12 +20,13 @@ type Receipt = { confirmed?: boolean; action?: string; groupId?: string; sourceA
 export function ZaloAddMembersDialog({ conversationId, accountId, groupId, onClose, onAdded }: {
   conversationId: string; accountId: string; groupId: string; onClose: () => void; onAdded: () => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Tất cả");
+  const tz = useTranslations("inbox.zaloTools");
+  const [query, setQuery] = useUrlFilterState("addMemberQ", "", textFilterCodec);
+  const [category, setCategory] = useUrlFilterState("addMemberCategory", "Tất cả", textFilterCodec);
   const [friends, setFriends] = useState<ZaloFriendProfile[]>([]);
   const [joined, setJoined] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("addMemberPage", 1, positiveNumberFilterCodec);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [rosterReady, setRosterReady] = useState(false);
@@ -46,6 +50,7 @@ export function ZaloAddMembersDialog({ conversationId, accountId, groupId, onClo
       if (value && typeof value === "object" && "requestId" in value && typeof value.requestId === "string" &&
           "memberIds" in value && Array.isArray(value.memberIds) && value.memberIds.every((id: unknown) => typeof id === "string")) {
         attemptRef.current = value as Attempt;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- restore an interrupted local request
         setPending(true);
       }
     } catch { setPending(true); }
@@ -53,6 +58,7 @@ export function ZaloAddMembersDialog({ conversationId, accountId, groupId, onClo
 
   useEffect(() => {
     const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset status before the filtered directory request
     setLoading(true); setDirectoryError(false);
     apiFetch<unknown>(`integrations/zalo-personal/friends?accountId=${encodeURIComponent(accountId)}&page=${page}&limit=100`, {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
@@ -75,9 +81,9 @@ export function ZaloAddMembersDialog({ conversationId, accountId, groupId, onClo
       if (controller.signal.aborted) return;
       if (data.conversationId !== conversationId || data.sourceAccountId !== accountId || data.groupId !== groupId) throw new Error("Group mismatch");
       setJoined(new Set(data.members.map((member) => member.userId))); setRosterReady(true);
-    }).catch(() => { if (!controller.signal.aborted) setError("Không tải được thành viên nhóm. Vui lòng thử lại."); });
+    }).catch(() => { if (!controller.signal.aborted) setError(tz("couldNotLoadGroupMembersTryAgain")); });
     return () => controller.abort();
-  }, [accountId, conversationId, groupId, version]);
+  }, [accountId, conversationId, groupId, version, tz]);
 
   const visible = useMemo(() => {
     const terms = query.split(/[,;\n]+/).map(normalize).filter(Boolean);
@@ -101,11 +107,11 @@ export function ZaloAddMembersDialog({ conversationId, accountId, groupId, onClo
     setJoined((current) => new Set([...current, ...succeeded]));
     setSelected((current) => new Set([...current].filter((id) => !succeeded.has(id))));
     if (attempt.memberIds.some((id) => !succeeded.has(id) && !failed.has(id))) {
-      setError("Đang xác nhận kết quả. Vui lòng chưa gửi lại."); return false;
+      setError(tz("confirmingTheResultPleaseWaitBeforeResending")); return false;
     }
     sessionStorage.removeItem(key); attemptRef.current = null; setPending(false);
     if (!failed.size) { onAdded(); onClose(); }
-    else setError(`Zalo chưa thêm được ${failed.size} người. Kiểm tra quyền riêng tư của liên hệ.`);
+    else setError(tz("zaloCouldNotAddPeopleCheckTheirPrivacy", { value1: failed.size }));
     return true;
   };
   useEffect(() => { settleRef.current = settle; });
@@ -144,22 +150,22 @@ export function ZaloAddMembersDialog({ conversationId, accountId, groupId, onClo
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(attempt), signal: AbortSignal.timeout(32_000),
       });
       if (!mounted.current) return;
-      if (!settle(result, attempt)) setError("Đang xác nhận kết quả. Vui lòng chưa gửi lại.");
+      if (!settle(result, attempt)) setError(tz("confirmingTheResultPleaseWaitBeforeResending"));
     } catch (caught) {
       if (!mounted.current) return;
       if (caught instanceof ApiError && [400, 401, 404, 422, 429].includes(caught.status)) {
         sessionStorage.removeItem(key); attemptRef.current = null; setPending(false);
-        setError(caught.status === 401 ? "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại." : "Chưa thể thêm thành viên. Vui lòng thử lại sau.");
-      } else setError("Chưa xác nhận được kết quả. Vui lòng chưa gửi lại.");
+        setError(caught.status === 401 ? tz("yourSessionExpiredSignInAgain") : tz("couldNotAddMembersTryAgainLater"));
+      } else setError(tz("theResultIsUnconfirmedPleaseWaitBeforeResending"));
     } finally { sending.current = false; if (mounted.current) setBusy(false); }
   };
 
-  return createPortal(<DialogFrame title="Thêm thành viên" description="Chọn liên hệ để thêm vào nhóm Zalo." compact initialFocusRef={inputRef} onClose={onClose}>
+  return createPortal(<DialogFrame title={tz("addMembers")} description={tz("selectContactsToAddToThisZaloGroup")} compact initialFocusRef={inputRef} onClose={onClose}>
     <div className={styles.addMembersBody}>
-      <label className={styles.groupSearch}><Search size={15} aria-hidden="true" /><span className="sr-only">Tìm liên hệ</span><input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nhập tên, số điện thoại, hoặc danh sách số điện thoại" type="search" autoComplete="off" /></label>
-      <div className={styles.memberTabsRow}><div className={styles.memberTabs} ref={chipsRef} role="group" aria-label="Phân loại danh bạ">{categories.map((item) => <button type="button" key={item} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}</div><button type="button" className={styles.memberTabsMore} aria-label="Cuộn phân loại" onClick={() => chipsRef.current?.scrollBy({ left: 180, behavior: "smooth" })}><ChevronRight size={20} /></button></div>
-      <div className={styles.groupListHeading}><span>Danh bạ Zalo</span>{selected.size > 0 && <span>Đã chọn {selected.size}/50</span>}</div>
-      <ul className={styles.groupContacts} aria-label="Danh sách liên hệ" aria-busy={loading} onScroll={(event) => { const list = event.currentTarget; if (hasMore && !loading && !directoryError && list.scrollHeight - list.scrollTop - list.clientHeight < 100) setPage((value) => value + 1); }}>
+      <label className={styles.groupSearch}><Search size={15} aria-hidden="true" /><span className="sr-only">{tz("findContacts")}</span><input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tz("enterANamePhoneNumberOrListOf")} type="search" autoComplete="off" /></label>
+      <div className={styles.memberTabsRow}><div className={styles.memberTabs} ref={chipsRef} role="group" aria-label={tz("contactCategories")}>{categories.map((item, index) => <button type="button" key={item} aria-pressed={category === item} onClick={() => setCategory(item)}>{tz(`categories.${index}`)}</button>)}</div><button type="button" className={styles.memberTabsMore} aria-label={tz("scrollCategories")} onClick={() => chipsRef.current?.scrollBy({ left: 180, behavior: "smooth" })}><ChevronRight size={20} /></button></div>
+      <div className={styles.groupListHeading}><span>{tz("zaloContacts")}</span>{selected.size > 0 && <span>{tz("selected")} {selected.size}/50</span>}</div>
+      <ul className={styles.groupContacts} aria-label={tz("contactList")} aria-busy={loading} onScroll={(event) => { const list = event.currentTarget; if (hasMore && !loading && !directoryError && list.scrollHeight - list.scrollTop - list.clientHeight < 100) setPage((value) => value + 1); }}>
         {visible.map((friend, index) => {
           const initial = friend.displayName.charAt(0).toLocaleUpperCase("vi");
           const section = index === 0 || visible[index - 1].displayName.charAt(0).toLocaleUpperCase("vi") !== initial;
@@ -168,16 +174,16 @@ export function ZaloAddMembersDialog({ conversationId, accountId, groupId, onClo
           return <li key={friend.userId}>{section && <p className={styles.memberLetter}>{initial}</p>}<button type="button" className={`${styles.groupContact} ${styles.memberContact}`} aria-pressed={checked} disabled={busy || already || (!checked && selected.size >= 50)} onClick={() => toggle(friend.userId)}>
             <span className={styles.groupCheckbox} aria-hidden="true">{checked && <Check size={12} strokeWidth={3} />}</span>
             {friend.avatarUrl ? <img src={friend.avatarUrl} alt="" loading="lazy" className={styles.memberAvatar} /> : <span className={styles.memberAvatar} aria-hidden="true">{initial}</span>}
-            <span className="min-w-0 flex-1 truncate">{friend.displayName}{(already || friend.statusText) && <small className={styles.memberSubtitle}>{already ? "Đã tham gia" : friend.statusText}</small>}</span>
+            <span className="min-w-0 flex-1 truncate">{friend.displayName}{(already || friend.statusText) && <small className={styles.memberSubtitle}>{already ? tz("alreadyJoined") : friend.statusText}</small>}</span>
           </button></li>;
         })}
-        {loading && <li className={styles.groupListNotice} role="status">Đang tải danh bạ…</li>}
-        {directoryError && <li className={styles.groupListNotice}><button type="button" onClick={retry}>Không tải được danh bạ. Thử lại</button></li>}
-        {!loading && !directoryError && !visible.length && <li className={styles.groupListNotice}>{category === "Tất cả" ? "Không tìm thấy liên hệ." : `Chưa có liên hệ gắn nhãn “${category}”.`}</li>}
-        {hasMore && !loading && !directoryError && <li className={styles.groupListNotice}><button type="button" onClick={() => setPage((value) => value + 1)}>Tải thêm liên hệ</button></li>}
+        {loading && <li className={styles.groupListNotice} role="status">{tz("loadingContacts")}</li>}
+        {directoryError && <li className={styles.groupListNotice}><button type="button" onClick={retry}>{tz("couldNotLoadContactsRetry")}</button></li>}
+        {!loading && !directoryError && !visible.length && <li className={styles.groupListNotice}>{category === "Tất cả" ? tz("noContactsFound") : tz("noContactsWithTheLabel", { value1: category })}</li>}
+        {hasMore && !loading && !directoryError && <li className={styles.groupListNotice}><button type="button" onClick={() => setPage((value) => value + 1)}>{tz("loadMoreContacts")}</button></li>}
       </ul>
     </div>
-    {(error || pending) && <p className={styles.groupNotice} role="status">{error || "Đang xác nhận kết quả. Vui lòng chưa gửi lại."}{!rosterReady && !busy && <button type="button" className="ml-2 underline" onClick={retry}>Thử lại</button>}</p>}
-    <footer className={styles.groupFooter}><button type="button" onClick={onClose}>Hủy</button><button type="button" disabled={!selected.size || !rosterReady || busy || pending} onClick={() => void confirm()}>{busy ? "Đang thêm…" : "Xác nhận"}</button></footer>
+    {(error || pending) && <p className={styles.groupNotice} role="status">{error || tz("confirmingTheResultPleaseWaitBeforeResending")}{!rosterReady && !busy && <button type="button" className="ml-2 underline" onClick={retry}>{tz("retry")}</button>}</p>}
+    <footer className={styles.groupFooter}><button type="button" onClick={onClose}>{tz("cancel")}</button><button type="button" disabled={!selected.size || !rosterReady || busy || pending} onClick={() => void confirm()}>{busy ? tz("adding") : tz("confirm")}</button></footer>
   </DialogFrame>, document.body);
 }

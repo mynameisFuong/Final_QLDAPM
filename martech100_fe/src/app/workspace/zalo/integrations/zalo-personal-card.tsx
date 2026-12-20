@@ -18,7 +18,6 @@ import { ZaloPersonalQrModal } from "./zalo-personal-qr-modal";
 import {
   CapabilityList,
   LoadingSpinner,
-  MethodBadge,
   ZaloMark,
 } from "./zalo-shared";
 

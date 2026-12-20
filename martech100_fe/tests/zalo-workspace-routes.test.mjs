@@ -14,7 +14,7 @@ const { ZALO_WORKSPACE_ROUTES } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
 );
 
-test("Zalo personal sidebar exposes the six product destinations in order", () => {
+test("Zalo personal sidebar exposes the five product destinations in order", () => {
   assert.deepEqual(
     ZALO_WORKSPACE_ROUTES.map(({ label, href }) => ({ label, href })),
     [
@@ -23,10 +23,9 @@ test("Zalo personal sidebar exposes the six product destinations in order", () =
       { label: "Gửi tin nhắn hàng loạt", href: "/workspace/zalo/bulk-messaging" },
       { label: "Danh bạ", href: "/workspace/zalo/contacts" },
       { label: "Báo cáo", href: "/workspace/zalo/dashboard" },
-      { label: "Quản lý tài khoản", href: "/workspace/zalo/integrations" },
     ],
   );
-  assert.equal(new Set(ZALO_WORKSPACE_ROUTES.map((item) => item.id)).size, 6);
+  assert.equal(new Set(ZALO_WORKSPACE_ROUTES.map((item) => item.id)).size, 5);
 });
 
 test("every Zalo sidebar destination has a page file", async () => {

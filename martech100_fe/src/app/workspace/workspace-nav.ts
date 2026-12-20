@@ -1,16 +1,13 @@
 import type { ComponentType } from "react";
 import {
   BarChart3,
-  BookOpen,
   ContactRound,
   LayoutDashboard,
   MessageCircle,
   MessagesSquare,
+  TrendingUp,
   Upload,
-  UserCog,
   Video,
-  Link2,
-  Settings,
 } from "lucide-react";
 import {
   HomeIcon,
@@ -18,15 +15,18 @@ import {
   PagesIcon,
   PostIcon,
   ReportIcon,
-  SettingsIcon,
-  TikTokIcon,
 } from "@/app/workspace/components/icons";
 import {
   ZALO_WORKSPACE_ROUTES,
   type ZaloWorkspaceNavId,
 } from "@/app/workspace/zalo/zalo-workspace-routes";
 
-export type WorkspacePlatform = "facebook" | "tiktok" | "youtube" | "zalo";
+export type WorkspacePlatform =
+  | "omnichannel"
+  | "facebook"
+  | "tiktok"
+  | "youtube"
+  | "zalo";
 
 export type WorkspaceNavItem = {
   id: string;
@@ -45,12 +45,31 @@ const zaloNavigationIcons: Record<
   "bulk-messaging": Upload,
   contacts: ContactRound,
   dashboard: BarChart3,
-  integrations: UserCog,
 };
 
 /// Mỗi workspace có thanh điều hướng riêng — chuyển kênh đi qua PlatformSwitcher
 /// hoặc Platform Hub (/platforms), không nhồi mọi kênh vào cùng một sidebar.
 export const workspaceNav = {
+  omnichannel: [
+    {
+      id: "omnichannel-inbox",
+      label: "Hộp thư hợp nhất",
+      href: "/omnichannel",
+      icon: InboxIcon,
+    },
+    {
+      id: "omnichannel-posts",
+      label: "Bài viết đa kênh",
+      href: "/omnichannel/posts",
+      icon: PostIcon,
+    },
+    {
+      id: "omnichannel-reports",
+      label: "Báo cáo đa kênh",
+      href: "/omnichannel/reports",
+      icon: ReportIcon,
+    },
+  ],
   facebook: [
     // "/" redirects to the Platform Hub; the Facebook overview lives here.
     {
@@ -64,12 +83,6 @@ export const workspaceNav = {
     { id: "posts", label: "Bài viết", href: "/workspace/facebook/posts", icon: PostIcon },
     { id: "bulk-post", label: "Gửi bài hàng loạt", href: "/workspace/facebook/bulk-post", icon: Upload },
     // { id: "comments", label: "Bình luận", icon: CommentIcon },
-    {
-      id: "settings",
-      label: "Cài đặt",
-      href: "/workspace/facebook/settings",
-      icon: SettingsIcon,
-    },
   ],
   tiktok: [
     {
@@ -80,9 +93,9 @@ export const workspaceNav = {
     },
     {
       id: "tiktok-growth",
-      label: "So sánh tài khoản",
+      label: "So sánh kênh",
       href: "/workspace/tiktok/growth",
-      icon: BarChart3,
+      icon: TrendingUp,
     },
     {
       id: "tiktok-videos",
@@ -94,21 +107,27 @@ export const workspaceNav = {
       id: "tiktok-posts",
       label: "Đăng video",
       href: "/workspace/tiktok/posts",
-      icon: PostIcon,
+      icon: Upload,
     },
     {
-      id: "tiktok",
-      label: "Tài khoản",
-      href: "/workspace/tiktok/accounts",
-      icon: TikTokIcon,
+      id: "tiktok-comments",
+      label: "Bình luận",
+      href: "/workspace/tiktok/comments",
+      icon: MessageCircle,
     },
   ],
   youtube: [
     {
       id: "youtube",
-      label: "Tổng quan",
+      label: "Báo cáo",
       href: "/workspace/youtube",
-      icon: BarChart3,
+      icon: ReportIcon,
+    },
+    {
+      id: "youtube-growth",
+      label: "So sánh kênh",
+      href: "/workspace/youtube/growth",
+      icon: TrendingUp,
     },
     {
       id: "youtube-videos",
@@ -118,7 +137,7 @@ export const workspaceNav = {
     },
     {
       id: "youtube-upload",
-      label: "Upload video",
+      label: "Đăng video",
       href: "/workspace/youtube/upload",
       icon: Upload,
     },
@@ -127,24 +146,6 @@ export const workspaceNav = {
       label: "Bình luận",
       href: "/workspace/youtube/comments",
       icon: MessageCircle,
-    },
-    {
-      id: "youtube-connections",
-      label: "Kết nối",
-      href: "/workspace/youtube/connections",
-      icon: Link2,
-    },
-    {
-      id: "youtube-settings",
-      label: "Cài đặt",
-      href: "/workspace/youtube/settings",
-      icon: Settings,
-    },
-    {
-      id: "youtube-guide",
-      label: "Hướng dẫn",
-      href: "/workspace/youtube/guide",
-      icon: BookOpen,
     },
   ],
   zalo: ZALO_WORKSPACE_ROUTES.map((item) => ({
@@ -157,4 +158,6 @@ export type WorkspaceNavId =
   | (typeof workspaceNav)[WorkspacePlatform][number]["id"]
   | "admins"
   | "install-workspace"
-  | "page-access";
+  | "page-access"
+  | "youtube-settings"
+  | "youtube-guide";

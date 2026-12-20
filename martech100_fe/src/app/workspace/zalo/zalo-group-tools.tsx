@@ -1,7 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useState } from "react";
+import { LogOut } from "lucide-react";
 import { useToolAction, useToolResource } from "./zalo-tools-api";
+import { ZaloLeaveGroupDialog } from "./zalo-leave-group-dialog";
 import {
   ToolFeedback,
   ToolField,
@@ -21,16 +25,23 @@ export type ToolGroup = {
 
 export function ZaloGroupTools({
   conversationId,
+  groupName,
   onChanged,
+  onLeftGroup,
 }: {
   conversationId: string;
+  groupName?: string;
   onChanged: () => void;
+  onLeftGroup?: (conversationId: string, groupName: string) => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
+  const tzLeave = useTranslations("inbox.zalo");
   const resource = useToolResource<ToolGroup>(`groups/${conversationId}`);
   const action = useToolAction(conversationId);
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<File | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [intent, setIntent] = useState<
     "REMOVE" | "GRANT_ADMIN" | "REVOKE_ADMIN" | null
   >(null);
@@ -71,23 +82,17 @@ export function ZaloGroupTools({
         className={toolButton}
         onClick={resource.refresh}
         disabled={resource.loading || action.pending}
-      >
-        Tải lại thông tin nhóm
-      </button>
+      >{tz("reloadGroupDetails")}</button>
       {group && (
         <>
           <p className="text-sm">
-            {group.name} · Quyền: {group.permissions.role}
+            {group.name} {tz("role")} {group.permissions.role}
           </p>
           {!allowed && (
-            <p className="text-sm text-amber-200">
-              Chưa xác minh được quyền quản trị nhóm. Chỉ xem thông tin.
-            </p>
+            <p className="text-sm text-amber-200">{tz("groupAdministrationPermissionsCouldNotBeVerifiedViewing")}</p>
           )}
           {group.completeness !== "COMPLETE" && (
-            <p className="text-sm text-amber-200">
-              Danh sách thành viên đã đồng bộ chưa đầy đủ.
-            </p>
+            <p className="text-sm text-amber-200">{tz("theSyncedMemberListIsIncomplete")}</p>
           )}
           <fieldset
             disabled={!allowed || action.pending}
@@ -109,7 +114,7 @@ export function ZaloGroupTools({
                 }
               }}
             >
-              <ToolField label="Tên nhóm mới">
+              <ToolField label={tz("newGroupName")}>
                 <input
                   className={toolInput}
                   value={name}
@@ -118,9 +123,7 @@ export function ZaloGroupTools({
                   required
                 />
               </ToolField>
-              <button className={toolButton} disabled={!name.trim()}>
-                Đổi tên nhóm
-              </button>
+              <button className={toolButton} disabled={!name.trim()}>{tz("renameGroup")}</button>
             </form>
             <form
               className="grid gap-2"
@@ -143,7 +146,7 @@ export function ZaloGroupTools({
                 }
               }}
             >
-              <ToolField label="Ảnh nhóm JPEG (tối đa 5 MB)">
+              <ToolField label={tz("jpegGroupImageUpTo5Mb")}>
                 <input
                   type="file"
                   accept="image/jpeg,.jpg,.jpeg"
@@ -155,7 +158,7 @@ export function ZaloGroupTools({
                         !/\.jpe?g$/i.test(file.name))
                     ) {
                       event.target.setCustomValidity(
-                        "Chọn ảnh JPEG tối đa 5 MB.",
+                        tz("chooseAJpegUpTo5Mb"),
                       );
                       setAvatar(null);
                     } else {
@@ -166,11 +169,9 @@ export function ZaloGroupTools({
                   required
                 />
               </ToolField>
-              <button className={toolButton} disabled={!avatar}>
-                Đổi ảnh nhóm
-              </button>
+              <button className={toolButton} disabled={!avatar}>{tz("changeGroupImage")}</button>
             </form>
-            <p className="text-sm">Chọn thành viên (tối đa 50):</p>
+            <p className="text-sm">{tz("selectUpTo50Members")}</p>
             <div className="max-h-64 space-y-2 overflow-y-auto">
               {group.members.map((member) => (
                 <label
@@ -204,57 +205,71 @@ export function ZaloGroupTools({
                 className={toolButton}
                 disabled={!selected.length}
                 onClick={() => setIntent("REMOVE")}
-              >
-                Xóa khỏi nhóm
-              </button>
+              >{tz("removeFromGroup")}</button>
               <button
                 type="button"
                 className={toolButton}
                 disabled={!selected.length}
                 onClick={() => setIntent("GRANT_ADMIN")}
-              >
-                Bổ nhiệm quản trị
-              </button>
+              >{tz("makeAdministrator")}</button>
               <button
                 type="button"
                 className={toolButton}
                 disabled={!selected.length}
                 onClick={() => setIntent("REVOKE_ADMIN")}
-              >
-                Gỡ quyền quản trị
-              </button>
+              >{tz("removeAdministratorRole")}</button>
             </div>
             {intent && (
               <div className="grid gap-2 rounded-lg border border-amber-500 p-3">
-                <p>
-                  Xác nhận{" "}
+                <p>{tz("confirm")}{" "}
                   {intent === "REMOVE"
-                    ? "xóa khỏi nhóm"
+                    ? tz("removeFromGroup2")
                     : intent === "GRANT_ADMIN"
-                      ? "bổ nhiệm quản trị"
-                      : "gỡ quyền quản trị"}{" "}
-                  cho {selected.length} thành viên đã chọn?
-                </p>
+                      ? tz("promoteToAdministrator")
+                      : tz("removeAdministratorRole2")}{" "}
+                  cho {selected.length} {tz("selectedMembers")}</p>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     className={toolButton}
                     onClick={() => void submitMembers()}
-                  >
-                    Xác nhận
-                  </button>
+                  >{tz("confirm")}</button>
                   <button
                     type="button"
                     className={toolButton}
                     onClick={() => setIntent(null)}
-                  >
-                    Hủy
-                  </button>
+                  >{tz("cancel")}</button>
                 </div>
               </div>
             )}
           </fieldset>
         </>
+      )}
+      {onLeftGroup && (
+        <div className="border-t border-[#E8EDF5] pt-4 dark:border-[rgba(120,160,220,0.16)]">
+          <button
+            type="button"
+            disabled={action.pending}
+            onClick={() => setLeaveOpen(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>{tzLeave("leaveGroup")}</span>
+          </button>
+        </div>
+      )}
+      {leaveOpen && onLeftGroup && (
+        <ZaloLeaveGroupDialog
+          conversationId={conversationId}
+          groupName={group?.name ?? groupName ?? tzLeave("zaloGroup")}
+          onClose={() => setLeaveOpen(false)}
+          onLeft={(leftConversationId) =>
+            onLeftGroup(
+              leftConversationId,
+              group?.name ?? groupName ?? tzLeave("zaloGroup"),
+            )
+          }
+        />
       )}
     </div>
   );

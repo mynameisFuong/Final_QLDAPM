@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/api-client";
+import { useUrlFilterState, textFilterCodec, choiceFilterCodec } from "@/lib/use-url-filter-state";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -54,6 +55,8 @@ function periodRange(period: PeriodValue): { from: string; to: string } | null {
   return { from: toDateParam(from), to: toDateParam(to) };
 }
 
+const POST_PERIOD_CODEC = choiceFilterCodec<PeriodValue>(["7", "30", "90", "all"]);
+
 export function PostsDashboard() {
   const t = useTranslations("posts.postsDashboard");
   const periodLabels: Record<PeriodValue, string> = {
@@ -68,8 +71,8 @@ export function PostsDashboard() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [period, setPeriod] = useState<PeriodValue>("7");
+  const [query, setQuery] = useUrlFilterState("q", "", textFilterCodec);
+  const [period, setPeriod] = useUrlFilterState<PeriodValue>("period", "7", POST_PERIOD_CODEC);
 
   const loadPosts = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);

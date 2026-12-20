@@ -12,6 +12,7 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
+import { localDemoDatabaseEnabled } from '../../common/local-demo-database';
 import { ZaloUpstreamHttpError } from '../zalo-personal/zalo-http-transport';
 import {
   confirmedZaloMessageId,
@@ -173,7 +174,11 @@ export class ZaloInboxStateService implements OnModuleInit, OnModuleDestroy {
         pref?.markedUnread || liveUnread || pref?.legacyUnreadCount,
       ),
       markedUnread: pref?.markedUnread ?? false,
-      unreadCount: liveUnread + (pref?.legacyUnreadCount ?? 0),
+      unreadCount: Math.max(
+        pref?.markedUnread ? 1 : 0,
+        liveUnread + (pref?.legacyUnreadCount ?? 0),
+      ),
+      markedUnreadAt: row.markedUnreadAt?.toISOString() ?? null,
       readAt: pref?.readAt?.toISOString() ?? null,
       updatedAt: pref?.updatedAt?.toISOString() ?? null,
       unreadScope: 'STORED_LIVE_MESSAGES_PLUS_LEGACY_BASELINE',
@@ -262,6 +267,13 @@ export class ZaloInboxStateService implements OnModuleInit, OnModuleDestroy {
           ),
         );
       }
+      if (dto.unread !== undefined) {
+        // Preserve updated_at: changing local read state is not message activity.
+        await tx.$executeRaw(Prisma.sql`
+          UPDATE zalo_conversations SET marked_unread_at = ${dto.unread ? new Date() : null}
+          WHERE id = ${conversationId}
+        `);
+      }
       await tx.zaloConversationPreference.upsert({
         where: { userId_conversationId: { userId, conversationId } },
         create: {
@@ -307,9 +319,10 @@ export class ZaloInboxStateService implements OnModuleInit, OnModuleDestroy {
     const ids = rows.map((row) => row.conversationId ?? row.id!);
     const owned = await this.prisma.zaloConversation.findMany({
       where: { id: { in: ids }, account: { userId } },
-      select: { id: true, accountId: true },
+      select: { id: true, accountId: true, markedUnreadAt: true },
     });
     const owners = new Map(owned.map((row) => [row.id, row.accountId]));
+    const markers = new Map(owned.map((row) => [row.id, row.markedUnreadAt]));
     if (ids.some((id) => !owners.has(id)))
       throw new NotFoundException(
         I18nContext.current()!.t('zalo.conversationNotFoundShort'),
@@ -318,21 +331,37 @@ export class ZaloInboxStateService implements OnModuleInit, OnModuleDestroy {
       where: { userId, conversationId: { in: ids } },
     });
     const byId = new Map(prefs.map((p) => [p.conversationId, p]));
-    const counts = await this.prisma.zaloMessage.groupBy({
-      by: ['conversationId'],
-      where: {
-        OR: ids.map((id) => this.unreadWhere(id, byId.get(id) ?? null)),
-      },
-      _count: { _all: true },
-    });
-    const totals = new Map(
-      counts.map((row) => [row.conversationId, row._count._all]),
-    );
+    const totals = new Map<string, number>();
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
+      const chunk = ids.slice(i, i + CHUNK_SIZE);
+      const counts = await this.prisma.$queryRaw<
+        { conversationId: string; cnt: bigint | number }[]
+      >(Prisma.sql`
+        SELECT m.conversation_id AS conversationId, COUNT(*) AS cnt
+        FROM zalo_messages m
+        LEFT JOIN zalo_conversation_preferences p
+          ON p.conversation_id = m.conversation_id AND p.user_id = ${userId}
+        WHERE m.conversation_id IN (${Prisma.join(chunk)})
+          AND m.is_from_self = 0
+          AND m.hidden_for_self_at IS NULL
+          AND m.deleted_at IS NULL
+          AND m.undone_at IS NULL
+          AND m.inbox_received_at IS NOT NULL
+          AND (p.read_at IS NULL OR m.inbox_received_at > p.read_at)
+        GROUP BY m.conversation_id
+      `);
+      for (const row of counts) {
+        totals.set(row.conversationId, Number(row.cnt));
+      }
+    }
     return rows.map((row) => {
       const conversationId = row.conversationId ?? row.id!;
       const p = byId.get(conversationId);
-      const unreadCount =
-        (totals.get(conversationId) ?? 0) + (p?.legacyUnreadCount ?? 0);
+      const unreadCount = Math.max(
+        p?.markedUnread ? 1 : 0,
+        (totals.get(conversationId) ?? 0) + (p?.legacyUnreadCount ?? 0),
+      );
       const settings = {
         conversationId,
         sourceAccountId: owners.get(conversationId)!,
@@ -345,6 +374,7 @@ export class ZaloInboxStateService implements OnModuleInit, OnModuleDestroy {
         unread: Boolean(p?.markedUnread || unreadCount),
         markedUnread: p?.markedUnread ?? false,
         unreadCount,
+        markedUnreadAt: markers.get(conversationId)?.toISOString() ?? null,
         readAt: p?.readAt?.toISOString() ?? null,
         updatedAt: p?.updatedAt?.toISOString() ?? null,
         unreadScope: 'STORED_LIVE_MESSAGES_PLUS_LEGACY_BASELINE',
@@ -458,30 +488,65 @@ export class ZaloInboxStateService implements OnModuleInit, OnModuleDestroy {
   ) {
     if (!rows.length)
       return [] as (T & { delivery: ReturnType<typeof projectReceipts> })[];
-    const messages = await this.prisma.zaloMessage.findMany({
-      where: {
-        id: { in: rows.map((r) => r.messageId) },
-        conversation: { account: { userId } },
-      },
-      include: {
-        conversation: {
-          select: { accountId: true, threadId: true, threadType: true },
+
+    // Chunk queries so large batches never hit MariaDB's 65,535 placeholder
+    // limit (MysqlError 1390). Each receipt OR branch binds 4 parameters.
+    const MESSAGE_ID_CHUNK = 1_000;
+    const RECEIPT_OR_CHUNK = 500;
+    const messageIds = rows.map((r) => r.messageId);
+    const messages = [];
+    for (let i = 0; i < messageIds.length; i += MESSAGE_ID_CHUNK) {
+      const chunk = await this.prisma.zaloMessage.findMany({
+        where: {
+          id: { in: messageIds.slice(i, i + MESSAGE_ID_CHUNK) },
+          conversation: { account: { userId } },
         },
-      },
-    });
-    const outgoing = messages.filter((m) => m.isFromSelf);
-    const receipts = outgoing.length
-      ? await this.prisma.zaloMessageReceipt.findMany({
-          where: {
-            OR: outgoing.map((m) => ({
-              accountId: m.conversation.accountId,
-              threadId: m.conversation.threadId,
-              threadType: m.conversation.threadType,
-              providerMessageId: m.zaloMessageId,
-            })),
+        include: {
+          conversation: {
+            select: { accountId: true, threadId: true, threadType: true },
           },
-        })
-      : [];
+        },
+      });
+      messages.push(...chunk);
+    }
+
+    const outgoing = messages.filter((m) => m.isFromSelf);
+    const receiptsByKey = new Map<
+      string,
+      Awaited<ReturnType<typeof this.prisma.zaloMessageReceipt.findMany>>
+    >();
+    const receiptKey = (
+      accountId: string,
+      threadId: string,
+      threadType: string,
+      providerMessageId: string,
+    ) => `${accountId}\0${threadId}\0${threadType}\0${providerMessageId}`;
+
+    for (let i = 0; i < outgoing.length; i += RECEIPT_OR_CHUNK) {
+      const slice = outgoing.slice(i, i + RECEIPT_OR_CHUNK);
+      const chunk = await this.prisma.zaloMessageReceipt.findMany({
+        where: {
+          OR: slice.map((m) => ({
+            accountId: m.conversation.accountId,
+            threadId: m.conversation.threadId,
+            threadType: m.conversation.threadType,
+            providerMessageId: m.zaloMessageId,
+          })),
+        },
+      });
+      for (const r of chunk) {
+        const key = receiptKey(
+          r.accountId,
+          r.threadId,
+          r.threadType,
+          r.providerMessageId,
+        );
+        const bucket = receiptsByKey.get(key);
+        if (bucket) bucket.push(r);
+        else receiptsByKey.set(key, [r]);
+      }
+    }
+
     const states = new Map(
       messages.map((m) => [
         m.id,
@@ -489,13 +554,14 @@ export class ZaloInboxStateService implements OnModuleInit, OnModuleDestroy {
           m.id,
           m.isFromSelf,
           m.conversation.threadType,
-          receipts.filter(
-            (r) =>
-              r.accountId === m.conversation.accountId &&
-              r.threadId === m.conversation.threadId &&
-              r.threadType === m.conversation.threadType &&
-              r.providerMessageId === m.zaloMessageId,
-          ),
+          receiptsByKey.get(
+            receiptKey(
+              m.conversation.accountId,
+              m.conversation.threadId,
+              m.conversation.threadType,
+              m.zaloMessageId,
+            ),
+          ) ?? [],
         ),
       ]),
     );
@@ -541,11 +607,108 @@ export class ZaloInboxStateService implements OnModuleInit, OnModuleDestroy {
       messageId: row.providerMessageId,
       errorCode: row.errorCode,
       updatedAt: row.updatedAt.toISOString(),
-      confirmationSource: row.providerMessageId
-        ? 'ZALO_PROVIDER_RESPONSE'
-        : null,
+      confirmationSource:
+        row.status === 'SIMULATED'
+          ? 'LOCAL_DEMO'
+          : row.providerMessageId
+            ? 'ZALO_PROVIDER_RESPONSE'
+            : null,
     };
   }
+  async simulateDemoSend(
+    userId: string,
+    accountId: string,
+    threadId: string,
+    requestId: string,
+    text: string,
+  ) {
+    if (!localDemoDatabaseEnabled('ZALO_INBOX_LOCAL_DEMO_REPLIES'))
+      return undefined;
+    const account = await this.prisma.zaloPersonalConnection.findFirst({
+      where: {
+        id: accountId,
+        userId,
+        status: 'EXPIRED',
+        connectionId: null,
+        encryptedCredential: null,
+        externalUserId: { startsWith: 'local-zalo-inbox-demo-v1:' },
+      },
+      select: { externalUserId: true, displayName: true },
+    });
+    const demo = /^(local-zalo-inbox-demo-v1:[^:]+):account$/.exec(
+      account?.externalUserId ?? '',
+    );
+    if (!account || !demo) return undefined;
+    if (!threadId.startsWith(demo[1] + ':thread-'))
+      throw new NotFoundException();
+    const conversation = await this.prisma.zaloConversation.findUnique({
+      where: { accountId_threadId: { accountId, threadId } },
+      select: { id: true },
+    });
+    if (!conversation) throw new NotFoundException();
+
+    const payloadHash = hash(['LOCAL_DEMO', accountId, threadId, text]);
+    const messageId = `local-zalo-demo-reply:${userId}:${requestId}`;
+    const created = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.zaloMessageSendAttempt.createMany({
+        data: {
+          userId,
+          accountId,
+          threadId,
+          requestId,
+          payloadHash,
+          status: 'SIMULATED',
+          providerMessageId: messageId,
+        },
+        skipDuplicates: true,
+      });
+      if (!count) {
+        const saved = await tx.zaloMessageSendAttempt.findUniqueOrThrow({
+          where: { userId_requestId: { userId, requestId } },
+        });
+        if (saved.status !== 'SIMULATED' || saved.payloadHash !== payloadHash)
+          throw new ConflictException(
+            I18nContext.current()!.t('zalo.requestIdAlreadyUsedForContent'),
+          );
+        return false;
+      }
+      const sentAt = new Date();
+      await tx.zaloMessage.create({
+        data: {
+          conversationId: conversation.id,
+          zaloMessageId: messageId,
+          body: text,
+          senderId: account.externalUserId,
+          senderName: account.displayName,
+          isFromSelf: true,
+          messageType: 'webchat',
+          sentAt,
+        },
+      });
+      await tx.zaloConversation.updateMany({
+        where: {
+          id: conversation.id,
+          OR: [{ lastMessageAt: null }, { lastMessageAt: { lte: sentAt } }],
+        },
+        data: {
+          lastMessage: text,
+          lastMessageAt: sentAt,
+          lastMessageFromSelf: true,
+        },
+      });
+      return true;
+    });
+    const result = await this.sendStatus(userId, requestId);
+    if (created) {
+      this.events.emit(userId, 'conversation:update', {
+        conversationId: conversation.id,
+        sourceAccountId: accountId,
+        threadId,
+      });
+    }
+    return result;
+  }
+
   async send(
     userId: string,
     accountId: string,

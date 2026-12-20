@@ -7,21 +7,39 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { LuArrowRight, LuChevronDown } from "react-icons/lu";
 import { PlatformIcon } from "./platform-icon";
-import { platforms, type PlatformId } from "../platforms.config";
+import { allChannels, platforms, type PlatformIconName, type PlatformId } from "../platforms.config";
 
-const switcherPlatforms = platforms;
+type SwitcherEntry = {
+  id: PlatformId | "omnichannel";
+  name: string;
+  color: string;
+  icon: PlatformIconName;
+  enabled: boolean;
+  route: string;
+};
+
+const omnichannelEntry: SwitcherEntry = {
+  id: "omnichannel",
+  name: allChannels.name,
+  color: allChannels.color,
+  icon: "channels",
+  enabled: true,
+  route: allChannels.route,
+};
+
+const switcherPlatforms: SwitcherEntry[] = [omnichannelEntry, ...platforms];
 
 export function PlatformSwitcher({
   collapsed,
   current,
 }: {
   collapsed: boolean;
-  current?: PlatformId;
+  current?: PlatformId | "omnichannel";
 }) {
   const t = useTranslations("platforms.switcher");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const active = platforms.find((platform) => platform.id === current);
+  const active = switcherPlatforms.find((platform) => platform.id === current);
 
   useEffect(() => {
     if (!open) return;

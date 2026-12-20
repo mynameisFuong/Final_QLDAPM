@@ -70,6 +70,7 @@ const customerMetrics = [
   { key: "CONNECTION_ERROR", label: "Lỗi kết nối", icon: WifiOff, tone: styles.teal },
   { key: "UNKNOWN_ERROR", label: "Lỗi chưa xác định", icon: CircleAlert, tone: styles.slate },
   { key: "SKIPPED", label: "Bỏ qua", icon: SkipForward, tone: styles.neutral },
+  { key: "CANCELLED", label: "Đã hủy", icon: XCircle, tone: styles.neutral },
 ] as const;
 
 const messageMetrics: ReadonlyArray<{
@@ -232,7 +233,14 @@ const RecipientRow = memo(function RecipientRow({
             {recipient.status === "PROCESSING" && recipient.lookupAttempts > 0
               ? `Lần ${recipient.lookupAttempts} lỗi: `
               : ""}
-            {reasonLabel(recipient.errorCode)}
+            {reasonLabel(recipient.errorCode, recipient.status)}
+            {(recipient.providerCode || recipient.errorDetail) &&
+              ` · ${[
+                recipient.providerCode && `Zalo ${recipient.providerCode}`,
+                recipient.errorDetail,
+              ]
+                .filter(Boolean)
+                .join(": ")}`}
           </small>
         )}
       </td>
@@ -391,7 +399,7 @@ function RecipientDetail({ recipient }: { recipient: BulkRecipient }) {
       {recipient.errorCode && (
         <div>
           <dt>{failed ? "Nguyên nhân" : "Lần thử gần nhất"}</dt>
-          <dd>{reasonLabel(recipient.errorCode)}</dd>
+          <dd>{reasonLabel(recipient.errorCode, recipient.status)}</dd>
         </div>
       )}
       {recipient.errorDetail && (
@@ -782,19 +790,49 @@ export function BulkCampaignMonitor({
   const status = controls.busy
     ? optimisticStatus[controls.busy]
     : campaign.status;
-  const sender = accounts.accounts.find(
-    (account) => account.accountId === campaign.accountId,
+  const candidateLanes = campaign.lanes?.length
+    ? campaign.lanes.filter((lane) =>
+        status === "PAUSED"
+          ? lane.status === "PAUSED"
+          : ["DRAFT", "SCHEDULED", "PAUSED"].includes(lane.status),
+      )
+    : [];
+  const connectedIds = new Set(
+    accounts.accounts
+      .filter((account) => account.connected)
+      .map((account) => account.accountId),
   );
-  const senderReady = sender?.connected === true;
+  const senderReady = candidateLanes.length
+    ? candidateLanes.some(
+        (lane) =>
+          (lane.status === "PAUSED" && lane.pauseReason === "SCHEDULE_PAUSED") ||
+          connectedIds.has(lane.accountId),
+      )
+    : connectedIds.has(campaign.accountId);
+  const laneAccountIds = campaign.lanes?.length
+    ? campaign.lanes.map((lane) => lane.accountId)
+    : (campaign.accountIds ?? [campaign.accountId]);
+  const laneNames = (campaign.lanes?.length
+    ? campaign.lanes.map(
+        (lane) =>
+          lane.accountName ||
+          accounts.accounts.find((a) => a.accountId === lane.accountId)
+            ?.displayName,
+      )
+    : laneAccountIds.map(
+        (id) => accounts.accounts.find((a) => a.accountId === id)?.displayName,
+      )
+  ).filter((name): name is string => !!name);
   const senderName =
-    sender?.displayName ||
-    (sender
-      ? "Nick Zalo"
-      : accounts.loading
-        ? "Đang tải nick gửi…"
-        : accounts.error
-          ? "Chưa tải được nick gửi"
-          : "Nick không còn liên kết");
+    laneNames.length > 2
+      ? `${laneNames.slice(0, 2).join(", ")} (+${laneNames.length - 2})`
+      : laneNames.length > 0
+        ? laneNames.join(", ")
+        : accounts.loading
+          ? "Đang tải nick gửi…"
+          : accounts.error
+            ? "Chưa tải được nick gửi"
+            : "Nick không còn liên kết";
   const canSend =
     senderReady &&
     campaign.workerEnabled &&
@@ -833,6 +871,12 @@ export function BulkCampaignMonitor({
           <span>Đã tạm dừng: {reasonLabel(campaign.pauseReason)}</span>
         </div>
       )}
+      {status === "SCHEDULED" && (
+        <p className={styles.pendingNote}>
+          <Clock3 size={15} /> Chiến dịch đang chờ đến lượt nick rảnh hoặc lịch
+          hẹn để tự động gửi.
+        </p>
+      )}
       {campaign.inFlight && status === "PAUSED" && (
         <p className={styles.pendingNote}>
           <Clock3 size={15} /> Đang hoàn tất thao tác hiện tại. Bạn có thể tiếp
@@ -845,26 +889,27 @@ export function BulkCampaignMonitor({
           thao tác hiện tại và hủy phần còn lại.
         </p>
       )}
-      {["DRAFT", "PAUSED"].includes(status) &&
+      {["DRAFT", "SCHEDULED", "PAUSED"].includes(status) &&
         !accounts.loading &&
         !senderReady && (
           <div className={styles.pendingNote}>
             <CircleAlert size={16} />
             <span>
               Nick gửi chưa sẵn sàng.{" "}
-              <Link href="/workspace/zalo/integrations">
+              <Link href="/platforms/connections?platform=zalo&manage=zalo">
                 Kiểm tra kết nối Zalo
               </Link>
               .
             </span>
           </div>
         )}
-      {["DRAFT", "PAUSED"].includes(status) && !campaign.workerEnabled && (
-        <p className={styles.pendingNote}>
-          <Clock3 size={16} /> Dịch vụ gửi hàng loạt chưa được bật. Bạn vẫn có
-          thể xem trước và xuất kết quả.
-        </p>
-      )}
+      {["DRAFT", "SCHEDULED", "PAUSED"].includes(status) &&
+        !campaign.workerEnabled && (
+          <p className={styles.pendingNote}>
+            <Clock3 size={16} /> Dịch vụ gửi hàng loạt chưa được bật. Bạn vẫn có
+            thể xem trước và xuất kết quả.
+          </p>
+        )}
       {failure && (
         <div className={styles.monitorError} role="alert">
           <CircleAlert size={16} />
@@ -874,7 +919,7 @@ export function BulkCampaignMonitor({
       <div className={styles.actions}>
         {hideControls ? <span /> : (
         <div>
-          {status === "DRAFT" && (
+          {(status === "DRAFT" || status === "SCHEDULED") && (
             <button
               type="button"
               className={styles.primary}
@@ -882,10 +927,10 @@ export function BulkCampaignMonitor({
               onClick={() => void controls.run("start")}
             >
               <Send size={16} />
-              Gửi chiến dịch
+              {status === "SCHEDULED" ? "Gửi ngay" : "Gửi chiến dịch"}
             </button>
           )}
-          {status === "RUNNING" && (
+          {(status === "RUNNING" || status === "SCHEDULED") && (
             <button
               type="button"
               className={styles.secondary}
@@ -907,7 +952,7 @@ export function BulkCampaignMonitor({
               Tiếp tục gửi
             </button>
           )}
-          {["DRAFT", "RUNNING", "PAUSED"].includes(status) && (
+          {["DRAFT", "SCHEDULED", "RUNNING", "PAUSED"].includes(status) && (
             <button
               type="button"
               className={styles.secondary}

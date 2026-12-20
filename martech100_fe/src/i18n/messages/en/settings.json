@@ -177,7 +177,7 @@
     "unexpectedError": "Something went wrong. Please try again.",
     "invalidAuthUrl": "The Facebook authentication link is invalid.",
     "connectStartError": "Could not start the Facebook connection. Please try again.",
-    "searchPlaceholder": "Search settings...",
+    "searchPlaceholder": "Search Pages by name, ID, or category...",
     "mobileTitle": "Facebook settings",
     "breadcrumbSettings": "Settings",
     "title": "Connect Facebook",

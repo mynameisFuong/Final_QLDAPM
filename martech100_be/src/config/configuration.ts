@@ -12,7 +12,11 @@ export default () => ({
   },
   jwt: {
     secret: process.env.JWT_SECRET,
-    expiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
+    expiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
+    refreshTokenExpiresInDays: parseInt(
+      process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS ?? '7',
+      10,
+    ),
   },
   facebook: {
     appId: process.env.FB_APP_ID,
@@ -249,5 +253,18 @@ export default () => ({
   openai: {
     apiKey: process.env.OPENAI_API_KEY,
     model: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
+  },
+  mail: {
+    host: process.env.SMTP_HOST?.trim() || undefined,
+    port: parseInt(process.env.SMTP_PORT ?? '587', 10),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER?.trim() || undefined,
+    pass: process.env.SMTP_PASS || undefined,
+    from:
+      process.env.MAIL_FROM?.trim() ||
+      'Martech100 <no-reply@martech100.local>',
+  },
+  otp: {
+    secret: process.env.OTP_SECRET?.trim() || undefined,
   },
 });

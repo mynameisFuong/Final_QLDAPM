@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/context/AuthContext";
 import type { IconType } from "react-icons";
-import { LuBell, LuCircleUser, LuHouse, LuLogOut, LuSettings, LuUserRound, LuWebhook } from "react-icons/lu";
+import { LuBell, LuCircleUser, LuHouse, LuLink2, LuLogOut, LuSettings, LuUserRound, LuWebhook } from "react-icons/lu";
 import { LogoMark } from "@/app/workspace/components/icons";
 import { useNotifications } from "@/context/NotificationsContext";
 
-type HubNavigationId = "platforms" | "notifications" | "app" | "admins" | "account" | "settings";
+type HubNavigationId = "platforms" | "connections" | "notifications" | "app" | "admins" | "account" | "settings";
 
 const hubNavigation: Array<{ id: HubNavigationId; icon: IconType; href?: string; badge?: string }> = [
   { id: "platforms", icon: LuHouse, href: "/platforms" },
+  { id: "connections", icon: LuLink2, href: "/platforms/connections?platform=all" },
   { id: "notifications", icon: LuBell, href: "/notifications" },
   { id: "app", icon: LuWebhook, href: "/app" },
   { id: "account", icon: LuCircleUser, href: "/account" },
@@ -29,7 +30,7 @@ export function PlatformHubSidebar({ activeItem = "platforms" }: { activeItem?: 
   const navigation = useMemo(() => {
     if (user?.role !== "admin") return hubNavigation;
     const items = [...hubNavigation];
-    items.splice(3, 0, { id: "admins", icon: LuUserRound, href: "/admin/users" });
+    items.splice(4, 0, { id: "admins", icon: LuUserRound, href: "/admin/users" });
     return items;
   }, [user?.role]);
 

@@ -50,7 +50,7 @@ function Content({ openId }: { openId: string }) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-center text-sm text-slate-500">
         <p>Không tìm thấy kênh TikTok này.</p>
-        <Link href="/workspace/tiktok/accounts" className="font-semibold text-blue-600 hover:underline">
+        <Link href="/platforms/connections?platform=tiktok&manage=tiktok" className="font-semibold text-blue-600 hover:underline">
           Quay lại danh sách kênh
         </Link>
       </div>

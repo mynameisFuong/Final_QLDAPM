@@ -1,5 +1,7 @@
 "use client";
 
+import { openNotificationLink } from "@/lib/notification-navigation";
+
 import { AnchoredPopover } from "@/app/components/anchored-popover";
 
 import { useEffect, useRef, useState } from "react";
@@ -101,10 +103,10 @@ export function NotificationBell({ buttonClassName }: { buttonClassName?: string
     if (next) void loadList();
   }
 
-  async function handleRowClick(notification: AppNotification) {
-    await markRead(notification.id);
+  function handleRowClick(notification: AppNotification) {
+    if (!notification.readAt) void markRead(notification.id);
     setOpen(false);
-    if (notification.link) router.push(notification.link);
+    openNotificationLink(notification.link, href => router.push(href));
   }
 
   return (

@@ -324,3 +324,29 @@ input:disabled,
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Zalo variables also apply to popovers rendered outside the inbox surface. */
+:root {
+  --z-panel: #ffffff;
+  --z-chat: #F7F9FD;
+  --z-border: #E3E9F3;
+  --z-text: #17243D;
+  --z-muted: #52627A;
+  --z-muted2: #8290A8;
+  --z-soft: #F4F7FC;
+  --z-accent: #0068FF;
+  --z-accent-soft: #E8F2FF;
+  --z-accent-text: #0068FF;
+}
+.dark {
+  --z-panel: #0B1628;
+  --z-chat: #081325;
+  --z-border: rgba(120, 160, 220, 0.14);
+  --z-text: #E6EDF7;
+  --z-muted: #A3B1C6;
+  --z-muted2: #6B7A91;
+  --z-soft: #111F35;
+  --z-accent: #0068FF;
+  --z-accent-soft: rgba(0, 104, 255, 0.18);
+  --z-accent-text: #7CC0FF;
+}

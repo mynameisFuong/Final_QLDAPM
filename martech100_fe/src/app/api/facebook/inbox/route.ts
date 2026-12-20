@@ -8,6 +8,7 @@ type BackendConversation = {
   link: string | null;
   messageCount: number;
   unreadCount: number;
+  markedUnreadAt?: string | null;
   pinnedAt: string | null;
   customer: {
     id: string;

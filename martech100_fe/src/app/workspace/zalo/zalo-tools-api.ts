@@ -24,7 +24,7 @@ export function useToolResource<T>(path: string | null) {
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
-    apiFetch<T>(path.startsWith("/api/") ? path : toolUrl(path), {
+    apiFetch<T>(path.startsWith("/api/") || path === "inbox/zalo/capabilities" ? path : toolUrl(path), {
       signal: controller.signal,
     })
       .then((data) => {

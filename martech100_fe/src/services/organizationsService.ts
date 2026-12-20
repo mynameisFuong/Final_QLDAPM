@@ -97,6 +97,7 @@ export type MemberZaloConversation = {
   lastMessageAt: string | null;
   needsReply: boolean;
   unreadCount: number;
+  markedUnreadAt?: string | null;
   pinnedAt: string | null;
   messageCount: number;
   account: { accountId: string; name: string | null; avatarUrl: string | null; status: ZaloAccountStatus };
@@ -183,9 +184,10 @@ export function getMemberConnections(orgId: string, userId: string) {
   );
 }
 
-export function listMemberZaloConversations(orgId: string, userId: string) {
+export function listMemberZaloConversations(orgId: string, userId: string, signal?: AbortSignal) {
   return apiFetch<{ conversations: MemberZaloConversation[] }>(
     `organizations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}/zalo/conversations`,
+    { signal },
   );
 }
 
@@ -245,9 +247,10 @@ export function sendMemberZaloMessage(
 }
 
 /** Org admin reads the tag catalogue for one of a member's nicks. */
-export function listMemberZaloTags(orgId: string, userId: string, accountId: string) {
+export function listMemberZaloTags(orgId: string, userId: string, accountId?: string, signal?: AbortSignal) {
   return apiFetch<{ id: string; name: string; color: string }[]>(
-    `organizations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}/zalo/tags?accountId=${encodeURIComponent(accountId)}`,
+    `organizations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}/zalo/tags${accountId ? `?accountId=${encodeURIComponent(accountId)}` : ""}`,
+    { signal },
   );
 }
 

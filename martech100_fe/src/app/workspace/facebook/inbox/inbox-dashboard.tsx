@@ -1,21 +1,24 @@
 "use client";
 
+import { NOTIFICATION_NAVIGATION_EVENT } from "@/lib/notification-navigation";
+
 import { apiFetch } from "@/lib/api-client";
 import { consumeEventStream } from "@/lib/sse-client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useConversationSelection } from "@/app/workspace/components/use-conversation-selection";
+import { useUrlFilterState, choiceFilterCodec, nullableTextFilterCodec, listFilterCodec, textFilterCodec, setFilterCodec } from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
-import { useChatViewport } from "@/app/components/use-chat-viewport";
-import { useModalFocus } from "@/app/components/use-modal-focus";
-import { AlertIcon, ExternalLinkIcon } from "@/app/workspace/components/icons";
+import { InboxShell } from "@/app/workspace/inbox-shared";
+import { AlertIcon } from "@/app/workspace/components/icons";
 import { attachmentKindFromMime } from "./attachment-utils";
 import { ChatPanel } from "./chat-panel";
 import { useImagePreviews, usePasteImage } from "./clipboard-image";
 import { ConversationList } from "./conversation-list";
 import { CustomerPanel, customerTagsAnchorId, type CustomerTagging } from "./customer-panel";
 import { InboxHeader } from "./inbox-header";
+import { SendFailureDialog, type SendFailureState } from "./send-failure-dialog";
 import {
   hasPageReplied,
   lastCustomerMessage,
@@ -118,31 +121,22 @@ function dedupeConversations(conversations: InboxConversation[]) {
   });
 }
 
+const FACEBOOK_INBOX_TAB_CODEC = choiceFilterCodec<InboxTab>(["all", "unread", "important"]);
+
 export function InboxDashboard() {
   const t = useTranslations("inbox.inboxDashboard");
   const tc = useTranslations("common");
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const viewportRef = useRef<HTMLElement>(null);
-  useChatViewport(viewportRef);
+  const [selectedId, setSelectedId] = useConversationSelection();
   const [conversations, setConversations] = useState<InboxConversation[]>([]);
   const [pages, setPages] = useState<FacebookPage[]>([]);
   const [warnings, setWarnings] = useState<PageWarning[]>([]);
-  // Seeded from ?conversation=... so an open thread survives a reload and can
-  // be shared as a link; kept as the source of truth afterwards (the effect
-  // below writes the URL, never reads it back).
-  const [selectedId, setSelectedId] = useState<string | null>(
-    () => searchParams.get(CONVERSATION_PARAM),
-  );
-  const [tab, setTab] = useState<InboxTab>("all");
-  const [pageFilter, setPageFilter] = useState<string | null>(null);
-  const [tagFilters, setTagFilters] = useState<string[]>([]);
-  const [query, setQuery] = useState("");
+  const [tab, setTab] = useUrlFilterState<InboxTab>("filter", "all", FACEBOOK_INBOX_TAB_CODEC);
+  const [pageFilter, setPageFilter] = useUrlFilterState("page", null, nullableTextFilterCodec);
+  const [tagFilters, setTagFilters] = useUrlFilterState("tag", [], listFilterCodec);
+  const [query, setQuery] = useUrlFilterState("q", "", textFilterCodec);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [readIds, setReadIds] = useState<Set<string>>(new Set());
-  const [importantIds, setImportantIds] = useState<Set<string>>(new Set());
+  const [importantIds, setImportantIds] = useUrlFilterState("star", new Set<string>(), setFilterCodec);
   const [resolvedIds, setResolvedIds] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -162,11 +156,7 @@ export function InboxDashboard() {
    * retry, so the fallback is to hand the agent a link into Facebook's own
    * inbox rather than silently dropping the message.
    */
-  const [sendFailure, setSendFailure] = useState<{
-    message: string;
-    conversation: InboxConversation;
-    draft: string;
-  } | null>(null);
+  const [sendFailure, setSendFailure] = useState<SendFailureState | null>(null);
   const [tags, setTags] = useState<CustomerTag[]>([]);
   const [tagDraft, setTagDraft] = useState("");
   const [tagBusy, setTagBusy] = useState(false);
@@ -175,43 +165,35 @@ export function InboxDashboard() {
   const [syncing, setSyncing] = useState(false);
   // Below md the list and the chat are separate screens.
   const [mobileView, setMobileView] = useState<"list" | "chat">(
-    () => (searchParams.get(CONVERSATION_PARAM) ? "chat" : "list"),
+    () => (selectedId ? "chat" : "list"),
   );
-  // Below xl the customer panel is a drawer.
+  // Below 2xl the customer panel is a drawer.
   const [customerDrawerOpen, setCustomerDrawerOpen] = useState(false);
-  const customerDrawerRef = useRef<HTMLDivElement>(null);
-  useModalFocus(customerDrawerOpen, customerDrawerRef);
-  useEffect(() => {
-    if (!customerDrawerOpen) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setCustomerDrawerOpen(false); };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [customerDrawerOpen]);
 
   const attachmentPreviewUrls = useImagePreviews(attachments);
 
   useEffect(() => {
+    setImportantIds((current) => current.size > 0 ? current : readStoredIds(IMPORTANT_STORAGE_KEY));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate per-browser flags after mount
-    setImportantIds(readStoredIds(IMPORTANT_STORAGE_KEY));
     setResolvedIds(readStoredIds(RESOLVED_STORAGE_KEY));
-  }, []);
+  }, [setImportantIds]);
 
   useEffect(() => {
     if (conversations.length === 0) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off re-keying of per-browser flags once threads are known
     setImportantIds((current) => {
       const next = migrateStoredIds(current, conversations);
       if (!next) return current;
       writeStoredIds(IMPORTANT_STORAGE_KEY, next);
       return next;
     });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- migrate stored ids after conversations load
     setResolvedIds((current) => {
       const next = migrateStoredIds(current, conversations);
       if (!next) return current;
       writeStoredIds(RESOLVED_STORAGE_KEY, next);
       return next;
     });
-  }, [conversations]);
+  }, [conversations, setImportantIds]);
 
   /** Max attachments per message, matching the backend's cap on a single send. */
   const MAX_ATTACHMENTS = 10;
@@ -291,11 +273,6 @@ export function InboxDashboard() {
 
       setPages(json.pages ?? []);
       setWarnings(json.warnings ?? []);
-      setSelectedId((current) =>
-        current && nextConversations.some((conversation) => conversation.threadId === current)
-          ? current
-          : (nextConversations[0]?.threadId ?? null),
-      );
       if (!silent) setError(null);
     } catch (caughtError) {
       if (caughtError instanceof DOMException && caughtError.name === "AbortError") return;
@@ -303,7 +280,6 @@ export function InboxDashboard() {
       setConversations([]);
       setPages([]);
       setWarnings([]);
-      setSelectedId(null);
       setError(caughtError instanceof Error ? caughtError.message : tc("genericError"));
     } finally {
       if (!signal?.aborted && !silent) setLoading(false);
@@ -317,18 +293,7 @@ export function InboxDashboard() {
     return () => controller.abort();
   }, [loadInbox]);
 
-  // Mirrors the open thread into the URL. `replace`, not `push`: switching
-  // threads is not a page the back button should have to walk back through.
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (selectedId) params.set(CONVERSATION_PARAM, selectedId);
-    else params.delete(CONVERSATION_PARAM);
-    const nextQuery = params.toString();
-    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
-      scroll: false,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedId is the source of truth; re-running on a searchParams identity change would fight the user
-  }, [selectedId]);
+
 
   /**
    * Subscribes to the backend's SSE stream directly (the backend JWT is
@@ -436,8 +401,8 @@ export function InboxDashboard() {
   }, [loadInbox]);
 
   const isUnread = useCallback(
-    (conversation: InboxConversation) => conversation.unreadCount > 0 && !readIds.has(conversation.threadId),
-    [readIds],
+    (conversation: InboxConversation) => conversation.unreadCount > 0,
+    [],
   );
 
   const conversationsById = useMemo(
@@ -500,10 +465,10 @@ export function InboxDashboard() {
 
         return matchesTab && matchesPage && matchesTag && matchesQuery;
       })
-      // Pinned first (most recently pinned highest), everything else by
-      // recency. Re-sorted here as well as on the server so an optimistic pin
-      // moves the row without waiting for a refetch.
+      // Manual unread marks lead until opened, then pins and message recency.
       .sort((a, b) => {
+        const manualOrder = (b.markedUnreadAt ?? "").localeCompare(a.markedUnreadAt ?? "");
+        if (manualOrder) return manualOrder;
         if (Boolean(a.pinnedAt) !== Boolean(b.pinnedAt)) return a.pinnedAt ? -1 : 1;
         if (a.pinnedAt && b.pinnedAt) return b.pinnedAt.localeCompare(a.pinnedAt);
         return (b.updatedTime ?? "").localeCompare(a.updatedTime ?? "");
@@ -511,9 +476,52 @@ export function InboxDashboard() {
   }, [conversations, tab, pageFilter, tagFilters, query, isUnread, isImportant]);
 
   const selectedConversation =
-    filteredConversations.find((conversation) => conversation.threadId === selectedId) ??
-    filteredConversations[0] ??
+    conversations.find((conversation) => conversation.threadId === selectedId) ??
     null;
+
+  useEffect(() => {
+    const onNotification = (event: Event) => {
+      const link = (event as CustomEvent<{ link?: string }>).detail?.link;
+      if (!link) return;
+      const target = new URL(link, window.location.origin);
+      if (target.origin !== window.location.origin || target.pathname !== "/workspace/facebook/inbox") return;
+      setPageFilter(target.searchParams.get("page"));
+      const targetTab = target.searchParams.get("filter");
+      setTab(targetTab === "unread" || targetTab === "important" ? targetTab : "all");
+      setTagFilters(target.searchParams.getAll("tag"));
+      setQuery(target.searchParams.get("q") ?? "");
+      if (target.searchParams.has("star")) setImportantIds(new Set(target.searchParams.getAll("star")));
+      setMobileView("chat");
+    };
+    window.addEventListener(NOTIFICATION_NAVIGATION_EVENT, onNotification);
+    return () => window.removeEventListener(NOTIFICATION_NAVIGATION_EVENT, onNotification);
+  }, [setImportantIds, setPageFilter, setQuery, setTab, setTagFilters]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronize the mobile pane with external URL navigation
+    setMobileView("chat");
+    setDraft("");
+    setAttachments([]);
+    setSendError(null);
+    setError(null);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    if (selectedConversation || loading) return;
+    const controller = new AbortController();
+    apiFetch<InboxConversation>(`inbox/conversations/${encodeURIComponent(selectedId)}`, {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
+    }).then(conversation => {
+      if (controller.signal.aborted) return;
+      setConversations(previous => previous.some(row => row.threadId === conversation.threadId)
+        ? previous : [...previous, conversation]);
+    }).catch(error => {
+      if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Không tải được hội thoại từ thông báo.");
+    });
+    return () => controller.abort();
+  }, [loading, selectedConversation, selectedId]);
 
   const stats = useMemo<InboxStats>(
     () => ({
@@ -534,17 +542,6 @@ export function InboxDashboard() {
     for (const conversation of conversations) seen.set(conversation.page.id, conversation.page);
     return [...seen.values()];
   }, [conversations]);
-
-  // Visible even when the browser tab is in the background — the nudge a
-  // pure in-page badge can't give. Reset on unmount so leaving the inbox
-  // doesn't leave a stale "(3) Inbox" title on another page.
-  useEffect(() => {
-    document.title =
-      stats.unread > 0 ? t("pageTitleWithUnread", { count: stats.unread }) : t("pageTitle");
-  }, [stats.unread, t]);
-  useEffect(() => () => {
-    document.title = "Martech100";
-  }, []);
 
   /** Only 20 messages load by default; scrolling to the top fetches the previous page. */
   const canLoadOlder = Boolean(
@@ -628,22 +625,41 @@ export function InboxDashboard() {
     const conversation = conversations.find((item) => item.threadId === conversationId);
     if (conversation) refreshIfStale(conversation);
 
-    const alreadyRead = readIds.has(conversationId);
-    setReadIds((current) => {
-      if (current.has(conversationId)) return current;
-      const next = new Set(current);
-      next.add(conversationId);
-      return next;
-    });
-    // Persisted server-side immediately, independently of anything Facebook
-    // itself does. Fire-and-forget: the optimistic `readIds` update above
-    // already reflects "read" on screen either way.
-    if (!alreadyRead) {
-      void apiFetch(`inbox/conversations/${conversationId}/read`, {
-        method: "PATCH",
-      }).catch(() => undefined);
-    }
+    if (conversation?.unreadCount) void handleReadState(conversation, false);
   };
+
+  const readStatePending = useRef(new Set<string>());
+  const handleReadState = useCallback(async (conversation: InboxConversation, unread: boolean) => {
+    const id = conversation.threadId;
+    if (readStatePending.current.has(id)) return;
+    readStatePending.current.add(id);
+    setError(null);
+    try {
+      const result = await apiFetch<{ unreadCount: number; markedUnreadAt: string | null }>(
+        `inbox/conversations/${encodeURIComponent(id)}/${unread ? "unread" : "read"}`,
+        { method: "PATCH" },
+      );
+      setConversations(current => current.map(item => item.threadId === id ? { ...item, ...result } : item));
+      if (unread && selectedId === id) {
+        setSelectedId(null);
+        setMobileView("list");
+      }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : tc("genericError"));
+    } finally {
+      readStatePending.current.delete(id);
+    }
+  }, [selectedId, setSelectedId, tc]);
+
+  // Mark URL/notification selections once when their messages become available.
+  // Refreshing the list must not consume a teammate's newly placed unread mark.
+  const readSelectionRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!selectedId) { readSelectionRef.current = null; return; }
+    if (!selectedConversation || readSelectionRef.current === selectedId) return;
+    readSelectionRef.current = selectedId;
+    if (selectedConversation.unreadCount > 0) void handleReadState(selectedConversation, false);
+  }, [selectedId, selectedConversation, handleReadState]);
 
   const toggleImportant = (conversationId: string) => {
     setImportantIds((current) => {
@@ -976,46 +992,36 @@ export function InboxDashboard() {
       mobileTitle={t("mobileTitle")}
       navBadges={{ inbox: stats.unread }}
     >
-      <main
-        ref={viewportRef}
-        className={
-          mobileView === "chat"
-            ? "flex h-[calc(var(--chat-viewport-height,100dvh)-72px)] min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 md:gap-4 md:px-5 md:pb-4 md:pt-4 lg:gap-[18px] lg:pt-5"
-            : "flex h-[calc(var(--chat-viewport-height,100dvh)-72px)] w-full min-w-0 flex-col gap-4 overflow-hidden px-4 pb-4 pt-4 sm:px-5 lg:gap-[18px] lg:pt-5"
+      <InboxShell
+        mobileView={mobileView}
+        header={<InboxHeader stats={stats} loading={loading} pageCount={pages.length} />}
+        banners={
+          error || warnings.length > 0 ? (
+            <>
+              {error && (
+                <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+                  <AlertIcon className="h-4 w-4 shrink-0" />
+                  {error}
+                </div>
+              )}
+              {warnings.length > 0 && (
+                <details className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
+                  <summary className="cursor-pointer font-medium">
+                    {t("fanpagesFailedToLoad", { count: warnings.length })}
+                  </summary>
+                  <ul className="mt-1.5 space-y-1">
+                    {warnings.map((warning) => (
+                      <li key={warning.pageId}>
+                        {warning.pageName}: {warning.message}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </>
+          ) : undefined
         }
-      >
-        {/* Below md the chat is its own screen: drop the title/KPI block so the
-            header, messages and composer fit in one viewport. */}
-        <div className={mobileView === "chat" ? "hidden shrink-0 md:block" : "shrink-0"}>
-          <InboxHeader stats={stats} loading={loading} pageCount={pages.length} />
-        </div>
-
-        {(error || warnings.length > 0) && (
-          <div className="shrink-0 space-y-2">
-            {error && (
-              <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-                <AlertIcon className="h-4 w-4 shrink-0" />
-                {error}
-              </div>
-            )}
-            {warnings.length > 0 && (
-              <details className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
-                <summary className="cursor-pointer font-medium">
-                  {t("fanpagesFailedToLoad", { count: warnings.length })}
-                </summary>
-                <ul className="mt-1.5 space-y-1">
-                  {warnings.map((warning) => (
-                    <li key={warning.pageId}>
-                      {warning.pageName}: {warning.message}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </div>
-        )}
-
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(340px,390px)_minmax(0,1fr)_minmax(300px,328px)]">
+        list={
           <ConversationList
             className={mobileView === "chat" ? "hidden md:flex" : "flex"}
             conversations={filteredConversations}
@@ -1040,10 +1046,12 @@ export function InboxDashboard() {
             tagFilters={tagFilters}
             onTagFiltersChange={setTagFilters}
             onTogglePin={(conversation) => void handleTogglePin(conversation)}
+            onReadState={(conversation, unread) => void handleReadState(conversation, unread)}
             newArrivalCount={newArrivalCount}
             onDismissNewArrivals={() => setNewArrivalCount(0)}
           />
-
+        }
+        chat={
           <ChatPanel
             className={mobileView === "list" ? "hidden md:flex" : "flex"}
             conversation={selectedConversation}
@@ -1072,7 +1080,8 @@ export function InboxDashboard() {
             loadingOlder={loadingOlder}
             onLoadOlder={() => void loadOlderMessages()}
           />
-
+        }
+        detail={
           <CustomerPanel
             className="hidden 2xl:flex"
             variant="column"
@@ -1080,144 +1089,30 @@ export function InboxDashboard() {
             isResolved={selectedIsResolved}
             tagging={tagging}
           />
-        </div>
-
-        {customerDrawerOpen && (
-          <div ref={customerDrawerRef} className="fixed inset-0 z-50 2xl:hidden" role="dialog" aria-modal="true" aria-label={t("customerInfo")}>
-            <button
-              type="button"
-              aria-label={t("closeCustomerInfo")}
-              onClick={() => setCustomerDrawerOpen(false)}
-              className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]"
+        }
+        detailDrawerOpen={customerDrawerOpen}
+        detailDrawerAriaLabel={t("customerInfo")}
+        detailDrawerCloseLabel={t("closeCustomerInfo")}
+        onCloseDetailDrawer={() => setCustomerDrawerOpen(false)}
+        detailDrawer={
+          <CustomerPanel
+            className="flex w-full"
+            variant="drawer"
+            conversation={selectedConversation}
+            isResolved={selectedIsResolved}
+            tagging={tagging}
+            onClose={() => setCustomerDrawerOpen(false)}
+          />
+        }
+        overlays={
+          sendFailure ? (
+            <SendFailureDialog
+              failure={sendFailure}
+              onClose={() => setSendFailure(null)}
             />
-            <CustomerPanel
-              className="absolute inset-y-0 right-0 flex w-[min(92vw,360px)]"
-              variant="drawer"
-              conversation={selectedConversation}
-              isResolved={selectedIsResolved}
-              tagging={tagging}
-              onClose={() => setCustomerDrawerOpen(false)}
-            />
-          </div>
-        )}
-      </main>
-
-      {sendFailure && (
-        <SendFailureDialog
-          failure={sendFailure}
-          onClose={() => setSendFailure(null)}
-        />
-      )}
-    </DashboardShell>
-  );
-}
-
-/**
- * Shown when Messenger refuses a reply. The usual cause is the 24-hour
- * window: Facebook only lets a Page answer within 24h of the customer's last
- * message, and no amount of retrying changes that. Rather than lose the
- * draft, hand the agent the thread on Facebook — where the Page inbox can
- * still reply under human-agent rules — with the text ready to paste.
- */
-function SendFailureDialog({
-  failure,
-  onClose,
-}: {
-  failure: { message: string; conversation: InboxConversation; draft: string };
-  onClose: () => void;
-}) {
-  const t = useTranslations("inbox.inboxDashboard");
-  const tc = useTranslations("common");
-  const [copied, setCopied] = useState(false);
-  const { conversation, draft, message } = failure;
-
-  // The thread link when we have one; otherwise the Page's own inbox, which
-  // is as close as we can get without Facebook's thread id.
-  const facebookUrl =
-    conversation.link ??
-    `https://www.facebook.com/${conversation.page.id}/inbox`;
-
-  const copyDraft = async () => {
-    if (!draft) return;
-    try {
-      await navigator.clipboard.writeText(draft);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="send-failure-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-    >
-      <button
-        type="button"
-        aria-label={tc("close")}
-        onClick={onClose}
-        className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]"
+          ) : undefined
+        }
       />
-      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-[#E5EBF5] bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#111827]">
-        <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300">
-            <AlertIcon className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2
-              id="send-failure-title"
-              className="text-[15px] font-bold text-[#17243D] dark:text-slate-100"
-            >
-              {t("sendFailureTitle")}
-            </h2>
-            <p className="mt-1 text-[13px] text-[#52627A] dark:text-slate-400">{message}</p>
-            <p className="mt-2 text-[12px] text-[#71819A] dark:text-slate-500">
-              {t.rich("sendFailureHint", {
-                name: conversation.customer.name,
-                strong: (chunks) => <strong>{chunks}</strong>,
-              })}
-            </p>
-          </div>
-        </div>
-
-        {draft && (
-          <div className="mt-3 rounded-xl border border-[#E5EBF5] bg-[#F7F9FE] p-3 dark:border-slate-700 dark:bg-slate-900">
-            <p className="whitespace-pre-wrap break-words text-[13px] text-[#354B6B] dark:text-slate-200">
-              {draft}
-            </p>
-          </div>
-        )}
-
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
-          {draft && (
-            <button
-              type="button"
-              onClick={copyDraft}
-              className="h-9 rounded-xl border border-[#DCE4F0] px-3 text-[13px] font-semibold text-[#52627A] transition hover:bg-[#F1F5FB] dark:border-slate-700 dark:text-slate-300 dark:hover:bg-white/5"
-            >
-              {copied ? t("copied") : t("copyContent")}
-            </button>
-          )}
-          <a
-            href={facebookUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-9 items-center gap-1.5 rounded-xl bg-[#2563EB] px-3 text-[13px] font-semibold text-white transition hover:bg-[#1D4ED8]"
-          >
-            {t("messageViaFacebook")}
-            <ExternalLinkIcon className="h-3.5 w-3.5" />
-          </a>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 rounded-xl px-3 text-[13px] font-semibold text-[#71819A] transition hover:bg-[#F1F5FB] dark:text-slate-400 dark:hover:bg-white/5"
-          >
-            {tc("close")}
-          </button>
-        </div>
-      </div>
-    </div>
+    </DashboardShell>
   );
 }

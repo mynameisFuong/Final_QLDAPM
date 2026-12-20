@@ -22,8 +22,7 @@ import { getToken } from "@/lib/auth-token-store";
 
 function resolveUrl(input: string): string {
   if (input.startsWith("/") || /^https?:\/\//i.test(input)) return input;
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
-  if (!base) throw new Error("Thiếu biến môi trường NEXT_PUBLIC_API_BASE_URL.");
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/$/, "") ?? "";
   return `${base}/api/v1/${input}`;
 }
 
@@ -55,6 +54,7 @@ export class ApiError extends Error {
     readonly details?: string,
     /** The full parsed error body, for callers that need a field beyond the common ones above. */
     readonly body?: Record<string, unknown> | null,
+    readonly retryAfter?: string | null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -155,7 +155,7 @@ async function apiFetchOnce<T>(
       );
     }
 
-    throw new ApiError(message, response.status, code, json?.details, json);
+    throw new ApiError(message, response.status, code, json?.details, json, response.headers.get("retry-after"));
   }
 
   if (unreadable) {

@@ -16,12 +16,31 @@ const asBigInt = (value: number | null) =>
   value === null ? null : BigInt(value);
 
 export function usernameFromTikTokChannelUrl(channelUrl: string): string {
+  const trimmed = channelUrl.trim();
+  if (!trimmed) {
+    throw new BadRequestException(
+      I18nContext.current()?.t('tiktok.invalidChannelUrl') ??
+        'URL kênh TikTok không hợp lệ.',
+    );
+  }
+  if (!trimmed.includes(':') && !trimmed.includes('/')) {
+    const handle = trimmed.startsWith('@') ? trimmed.slice(1) : trimmed;
+    if (!/^[A-Za-z0-9._]{1,64}$/.test(handle)) {
+      throw new BadRequestException(
+        I18nContext.current()?.t('tiktok.invalidUsername') ??
+          'Username TikTok không hợp lệ.',
+      );
+    }
+    return handle;
+  }
+
   let parsed: URL;
   try {
-    parsed = new URL(channelUrl);
+    parsed = new URL(trimmed);
   } catch {
     throw new BadRequestException(
-      I18nContext.current()!.t('tiktok.invalidChannelUrl'),
+      I18nContext.current()?.t('tiktok.invalidChannelUrl') ??
+        'URL kênh TikTok không hợp lệ.',
     );
   }
   const hostname = parsed.hostname.toLowerCase().replace(/\.$/, '');
@@ -30,24 +49,28 @@ export function usernameFromTikTokChannelUrl(channelUrl: string): string {
     (hostname !== 'tiktok.com' && !hostname.endsWith('.tiktok.com'))
   )
     throw new BadRequestException(
-      I18nContext.current()!.t('tiktok.onlyTiktokDomain'),
+      I18nContext.current()?.t('tiktok.onlyTiktokDomain') ??
+        'Chỉ chấp nhận URL kênh thuộc tên miền tiktok.com.',
     );
   const match = parsed.pathname.match(/^\/@([^/]+)\/?$/);
   if (!match)
     throw new BadRequestException(
-      I18nContext.current()!.t('tiktok.urlMustMatchUsernameFormat'),
+      I18nContext.current()?.t('tiktok.urlMustMatchUsernameFormat') ??
+        'URL phải có dạng https://www.tiktok.com/@username.',
     );
   let username: string;
   try {
     username = decodeURIComponent(match[1]);
   } catch {
     throw new BadRequestException(
-      I18nContext.current()!.t('tiktok.invalidUsernameInUrl'),
+      I18nContext.current()?.t('tiktok.invalidUsernameInUrl') ??
+        'Username trong URL TikTok không hợp lệ.',
     );
   }
   if (!/^[A-Za-z0-9._]{1,64}$/.test(username))
     throw new BadRequestException(
-      I18nContext.current()!.t('tiktok.invalidUsername'),
+      I18nContext.current()?.t('tiktok.invalidUsername') ??
+        'Username TikTok không hợp lệ.',
     );
   return username;
 }

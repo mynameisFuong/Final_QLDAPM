@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useUrlFilterState, textFilterCodec, jsonFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { FacebookPage } from "./types";
@@ -41,14 +42,16 @@ function resolvePeriodRange(period: string, customRange?: CustomDateRange) {
   return rangeForDays(Number(period));
 }
 
+const FACEBOOK_RANGE_CODEC = jsonFilterCodec<CustomDateRange | undefined>();
+
 export function OverviewDashboard() {
   const t = useTranslations("workspaceFacebook.overview");
   const [pages, setPages] = useState<FacebookPage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [period, setPeriod] = useState("7");
-  const [customRange, setCustomRange] = useState<CustomDateRange | undefined>();
-  const [searchValue, setSearchValue] = useState("");
+  const [period, setPeriod] = useUrlFilterState("period", "7", textFilterCodec);
+  const [customRange, setCustomRange] = useUrlFilterState<CustomDateRange | undefined>("range", undefined, FACEBOOK_RANGE_CODEC);
+  const [searchValue, setSearchValue] = useUrlFilterState("q", "", textFilterCodec);
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState<string | null>(null);

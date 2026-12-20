@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useUrlFilterState, textFilterCodec, choiceFilterCodec, jsonFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -60,13 +61,18 @@ import type {
   ReachSource,
 } from "@/types/insights";
 
+const PAGE_DATE_CODEC = choiceFilterCodec<DateRangePresetId>(["7d", "28d", "month", "custom"]);
+const PAGE_RANGE_CODEC = jsonFilterCodec<CustomDateRange | undefined>();
+const REACH_CODEC = choiceFilterCodec<ReachSource>(["all", "organic", "paid", "viral"]);
+const SENTIMENT_CODEC = choiceFilterCodec<EngagementSentiment>(["both", "positive", "negative"]);
+
 export function PagesInsightsDashboard({
   initialPageId = "all",
 }: {
   initialPageId?: string;
 }) {
   const t = useTranslations("miscPages");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlFilterState("q", "", textFilterCodec);
   // Pinned by the /pages/[pageId] route: that Page only, filter hidden.
   const isPinnedToRoute = initialPageId !== "all";
   const router = useRouter();
@@ -95,11 +101,11 @@ export function PagesInsightsDashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPageIds]);
 
-  const [preset, setPreset] = useState<DateRangePresetId>("28d");
-  const [customRange, setCustomRange] = useState<CustomDateRange | undefined>();
+  const [preset, setPreset] = useUrlFilterState<DateRangePresetId>("date", "28d", PAGE_DATE_CODEC);
+  const [customRange, setCustomRange] = useUrlFilterState<CustomDateRange | undefined>("range", undefined, PAGE_RANGE_CODEC);
   const [granularity, setGranularity] = useState<TrendGranularity>("day");
-  const [reachSource, setReachSource] = useState<ReachSource>("all");
-  const [sentiment, setSentiment] = useState<EngagementSentiment>("both");
+  const [reachSource, setReachSource] = useUrlFilterState<ReachSource>("reach", "all", REACH_CODEC);
+  const [sentiment, setSentiment] = useUrlFilterState<EngagementSentiment>("sentiment", "both", SENTIMENT_CODEC);
   const [syncing, setSyncing] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
   // Bumped after a sync so the loader below re-runs against fresh rows.

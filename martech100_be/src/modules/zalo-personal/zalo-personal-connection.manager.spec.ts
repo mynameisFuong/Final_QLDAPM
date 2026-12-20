@@ -336,6 +336,37 @@ describe('ZaloPersonalConnectionManager', () => {
       ).rejects.toMatchObject({
         response: { code: 'ZALO_GROUP_ACTION_FAILED' },
       });
+      api.leaveGroup = jest.fn().mockResolvedValue({ errorMembers: [] });
+      await expect(
+        h.manager.leaveGroup(
+          '00000000-0000-4000-8000-000000000010',
+          '200',
+          'GROUP',
+        ),
+      ).resolves.toBeUndefined();
+      expect(api.leaveGroup).toHaveBeenCalledWith('200');
+      jest
+        .mocked(api.leaveGroup)
+        .mockRejectedValueOnce(new ZaloApiError('not a member', 166));
+      await expect(
+        h.manager.leaveGroup(
+          '00000000-0000-4000-8000-000000000010',
+          '200',
+          'GROUP',
+        ),
+      ).resolves.toBeUndefined();
+      jest
+        .mocked(api.leaveGroup)
+        .mockRejectedValueOnce(new ZaloApiError('owner must transfer', 170));
+      await expect(
+        h.manager.leaveGroup(
+          '00000000-0000-4000-8000-000000000010',
+          '200',
+          'GROUP',
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'ZALO_LEAVE_GROUP_FAILED' },
+      });
     } finally {
       h.manager.disconnect('00000000-0000-4000-8000-000000000010');
     }

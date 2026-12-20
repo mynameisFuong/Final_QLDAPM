@@ -1,0 +1,59 @@
+{
+  "name": "martech100-desktop",
+  "productName": "Martech100",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Martech100 Control Center Desktop",
+  "author": "Martech100",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "node desktop-config.cjs && electron .",
+    "test": "node --test desktop.test.cjs",
+    "dist:win": "node desktop-config.cjs && electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "node desktop-config.cjs && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dmg --publish never",
+    "pack:mac": "node desktop-config.cjs && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dir --publish never"
+  },
+  "build": {
+    "appId": "com.martech100.desktop",
+    "productName": "Martech100",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "url-policy.cjs",
+      "settings-store.cjs",
+      "renderer/**/*",
+      "assets/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "build-config/desktop-config.json",
+        "to": "desktop-config.json"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Martech100"
+    },
+    "mac": {
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.business"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
+  }
+}

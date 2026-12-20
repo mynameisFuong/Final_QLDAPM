@@ -45,32 +45,40 @@ export class WebhookAppsService {
   }
 
   /** The caller's own apps plus the apps of every org they administer. */
-  listMine(userId: string) {
-    return this.prisma.webhookApp.findMany({
-      where: {
-        OR: [
-          { userId },
-          { organization: { members: { some: { userId, role: 'ADMIN' } } } },
-        ],
-      },
+  async listMine(userId: string, orgId?: string) {
+    if (orgId) await this.scope.assertAdminOf(userId, orgId);
+    const apps = await this.prisma.webhookApp.findMany({
+      where: orgId
+        ? { orgId }
+        : {
+            OR: [
+              { userId },
+              {
+                organization: { members: { some: { userId, role: 'ADMIN' } } },
+              },
+            ],
+          },
       orderBy: { createdAt: 'desc' },
       include: {
         _count: { select: { webhooks: true } },
         ...ORGANIZATION_SELECT,
       },
     });
+    return orgId ? apps.map((app) => this.publicApp(app)) : apps;
   }
 
   /**
    * Throws unless the caller owns the app outright, or it belongs to an org
    * they administer.
    */
-  private async getOwnedApp(userId: string, appId: string) {
+  private async getOwnedApp(userId: string, appId: string, orgId?: string) {
     const app = await this.prisma.webhookApp.findUnique({
       where: { id: appId },
       include: ORGANIZATION_SELECT,
     });
-    if (!app) throw new NotFoundException('Không tìm thấy app.');
+    if (!app || (orgId && app.orgId !== orgId))
+      throw new NotFoundException('Không tìm thấy app.');
+    if (orgId) await this.scope.assertAdminOf(userId, orgId);
     if (
       app.userId !== userId &&
       !(app.orgId && (await this.scope.isAdminOf(userId, app.orgId)))
@@ -79,13 +87,28 @@ export class WebhookAppsService {
     return app;
   }
 
-  async getOne(userId: string, appId: string) {
-    const app = await this.getOwnedApp(userId, appId);
+  async getOne(userId: string, appId: string, orgId?: string) {
+    const app = await this.getOwnedApp(userId, appId, orgId);
     const webhooks = await this.prisma.webhook.findMany({
       where: { appId: app.id },
       orderBy: { createdAt: 'desc' },
     });
+    if (orgId)
+      return {
+        ...this.publicApp(app),
+        webhooks: webhooks.map((hook) => this.publicHook(hook)),
+      };
     return { ...app, webhooks };
+  }
+
+  private publicApp<T extends { appSecret: string }>(app: T) {
+    const { appSecret: _secret, ...safe } = app;
+    return safe;
+  }
+
+  private publicHook<T extends { url: string }>(hook: T) {
+    const { url: _url, ...safe } = hook;
+    return safe;
   }
 
   async rename(userId: string, appId: string, name: string) {
@@ -124,12 +147,13 @@ export class WebhookAppsService {
     });
   }
 
-  async listWebhooks(userId: string, appId: string) {
-    await this.getOwnedApp(userId, appId);
-    return this.prisma.webhook.findMany({
+  async listWebhooks(userId: string, appId: string, orgId?: string) {
+    await this.getOwnedApp(userId, appId, orgId);
+    const hooks = await this.prisma.webhook.findMany({
       where: { appId },
       orderBy: { createdAt: 'desc' },
     });
+    return orgId ? hooks.map((hook) => this.publicHook(hook)) : hooks;
   }
 
   private async getOwnedWebhook(

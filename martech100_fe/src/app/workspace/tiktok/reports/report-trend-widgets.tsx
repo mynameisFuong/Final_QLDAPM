@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { BarChart3 } from "lucide-react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -13,327 +15,353 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  formatVideoCompact,
+  formatVideoDate,
+  formatVideoNumber,
+} from "@/app/workspace/video-shared";
 import type { TopContent } from "./report-filters";
-import { summarizeChannels } from "./report-chart-data";
 import { addCalendarDays, vietnamDay } from "./report-date-range";
+import { videoPanel, videoUi } from "../workspace-ui";
 
-const COLORS = [
-  "#2563EB",
-  "#8B5CF6",
-  "#F59E0B",
-  "#14B8A6",
-  "#EC4899",
-  "#64748B",
-];
-const numberFormat = new Intl.NumberFormat("vi-VN");
+type Metric = "views" | "interactions" | "comments" | "videos";
 
-function formatDay(value: string) {
-  const [year, month, day] = value.split("-");
-  return `${day}/${month}/${year.slice(-2)}`;
-}
+const METRIC_META: Record<Metric, { color: string }> = {
+  views: { color: "#2563EB" },
+  interactions: { color: "#E11D48" },
+  comments: { color: "#8B5CF6" },
+  videos: { color: "#10B981" },
+};
 
-type MetricTimelinePoint = {
-  date: string;
-  accountOpenId: string;
-  views: number;
-  comments: number;
-  interactions: number;
+const AXIS_TICK = {
+  fontFamily: "inherit",
+  fontSize: 11,
+  fontWeight: 500,
+  fill: "#64748B",
+};
+
+const TOOLTIP_CONTENT_STYLE = {
+  borderRadius: 12,
+  border: "1px solid rgba(120,160,220,0.22)",
+  background: "#0F1E36",
+  color: "#EEF4FC",
+  fontFamily: "inherit",
+  fontSize: 12,
+  padding: "8px 12px",
+  boxShadow: "0 12px 28px rgba(15, 23, 42, 0.28)",
+};
+
+const TOOLTIP_LABEL_STYLE = {
+  color: "#94A3B8",
+  fontWeight: 600,
+  marginBottom: 4,
+};
+
+const TOOLTIP_ITEM_STYLE = {
+  color: "#F8FAFC",
+  fontWeight: 600,
+  padding: 0,
 };
 
 export function ReportTrendWidgets({
   content,
-  connectedTikTokAccounts,
-  metricsTimeline,
   from,
   to,
   loading,
+  metric,
+  onMetric,
 }: {
   content: TopContent[];
-  connectedTikTokAccounts: Array<{ openId: string; displayName: string }>;
-  metricsTimeline: MetricTimelinePoint[];
   from: string;
   to: string;
   loading: boolean;
+  metric: Metric;
+  onMetric: (metric: Metric) => void;
 }) {
-  const { daily, channels } = useMemo(() => {
-    const byDay = new Map<
-      string,
-      {
-        date: string;
-        views: number | null;
-        interactions: number | null;
-        comments: number | null;
-        count: number;
-      }
-    >();
-    const dayCount = Math.round(
-      (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-        86_400_000,
-    );
-    for (let offset = 0; offset <= dayCount; offset++) {
-      const date = addCalendarDays(from, offset);
-      byDay.set(date, {
-        date,
-        views: null,
-        interactions: null,
-        comments: null,
-        count: 0,
-      });
-    }
+  const t = useTranslations("workspaceTiktok.unified");
 
-    const accountIds = new Set(
-      connectedTikTokAccounts.map((account) => account.openId),
+  const daily = useMemo(() => {
+    const count =
+      Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+    const rows = Array.from(
+      { length: Math.max(0, Math.min(count, 366)) },
+      (_, i) => ({
+        date: addCalendarDays(from, i),
+        views: 0,
+        interactions: 0,
+        comments: 0,
+        videos: 0,
+      }),
     );
-    const visibleTimeline = metricsTimeline.filter((point) =>
-      accountIds.has(point.accountOpenId),
-    );
-    for (const publishedDay of visibleTimeline) {
-      const point = byDay.get(publishedDay.date);
-      if (point) {
-        point.views = (point.views ?? 0) + publishedDay.views;
-        point.interactions =
-          (point.interactions ?? 0) + publishedDay.interactions;
-        point.comments = (point.comments ?? 0) + publishedDay.comments;
-        point.count += 1;
+    const byDay = new Map(rows.map((row) => [row.date, row]));
+    for (const item of content) {
+      if (!item.publishedAt) continue;
+      const row = byDay.get(vietnamDay(new Date(item.publishedAt)));
+      if (row) {
+        row.views += item.views ?? 0;
+        row.interactions += item.interactions;
+        row.comments += item.comments;
+        row.videos++;
       }
     }
+    return rows;
+  }, [content, from, to]);
 
-    // Preserve the generic publish-day aggregation when no TikTok timeline
-    // is available (for example, a report containing only Facebook content).
-    if (visibleTimeline.length === 0) {
-      for (const item of content) {
-        const published = item.publishedAt ? new Date(item.publishedAt) : null;
-        const key =
-          published && !Number.isNaN(published.getTime())
-            ? vietnamDay(published)
-            : "";
-        const point = byDay.get(key);
-        if (point) {
-          point.views = (point.views ?? 0) + (item.views ?? 0);
-          point.interactions = (point.interactions ?? 0) + item.interactions;
-          point.comments = (point.comments ?? 0) + item.comments;
-          point.count += 1;
-        }
-      }
-    }
-
-    return {
-      daily: [...byDay.values()],
-      channels: summarizeChannels(content, connectedTikTokAccounts),
-    };
-  }, [content, connectedTikTokAccounts, from, metricsTimeline, to]);
-
-  const hasContent = content.length > 0;
-  const hasTikTok = content.some((item) => item.platform === "TikTok");
-  const hasDatedContent = daily.some((row) => row.count > 0);
-  const datedPointCount = daily.filter((row) => row.count > 0).length;
-  const totalInteractions = channels.reduce(
-    (sum, channel) => sum + channel.value,
-    0,
+  const distribution = useMemo(
+    () =>
+      (["likes", "comments", "shares"] as const).map((key, i) => ({
+        name: t(key === "comments" ? "commentsMetric" : key),
+        value: content.reduce((sum, item) => sum + item[key], 0),
+        color: ["#2563EB", "#8B5CF6", "#14B8A6"][i],
+      })),
+    [content, t],
   );
 
+  const totalInteractions = useMemo(
+    () => distribution.reduce((sum, row) => sum + row.value, 0),
+    [distribution],
+  );
+
+  const metricLabel = (key: Metric) =>
+    t(
+      key === "videos"
+        ? "videosMetric"
+        : key === "comments"
+          ? "commentsMetric"
+          : key,
+    );
+
+  const activeColor = METRIC_META[metric].color;
+
   return (
-    <section
-      className="mt-3.5 grid gap-3.5 xl:grid-cols-[minmax(0,1.65fr)_minmax(330px,0.9fr)]"
-      aria-label="Biểu đồ báo cáo"
-    >
-      <article className="min-w-0 rounded-2xl border border-[#E5EBF5] bg-white p-5 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
-        <h2 className="text-base font-bold text-[#17243D] dark:text-white">
-          Xu hướng hoạt động
-        </h2>
-        <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-400">
-          Số liệu hiện tại của video, tổng hợp theo {datedPointCount} ngày đăng
-          thực tế từ {formatDay(from)} đến {formatDay(to)}.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-4 text-xs text-[#71819A] dark:text-slate-400">
-          {hasTikTok && (
-            <span className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Lượt xem
-              TikTok
-            </span>
-          )}
-          <span className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-violet-500" /> Tương
-            tác
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-pink-500" /> Bình luận
-          </span>
+    <section className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
+      <article className={`min-w-0 ${videoPanel}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className={`text-[15px] font-bold ${videoUi.textPrimary}`}>
+              {t("trend")}
+            </h2>
+            <p className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
+              {t("trendNotice")} · {formatVideoDate(from)} –{" "}
+              {formatVideoDate(to)}
+            </p>
+          </div>
+          <div
+            className={`inline-flex flex-wrap rounded-xl p-0.5 ${videoUi.inset}`}
+            role="group"
+            aria-label={t("trend")}
+          >
+            {(["views", "interactions", "comments", "videos"] as const).map(
+              (key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={metric === key}
+                  onClick={() => onMetric(key)}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    metric === key
+                      ? "bg-white text-[#13213A] shadow-sm dark:bg-[#2563EB]/25 dark:text-white"
+                      : `${videoUi.textSecondary} hover:text-[#13213A] dark:hover:text-white`
+                  }`}
+                >
+                  {metricLabel(key)}
+                </button>
+              ),
+            )}
+          </div>
         </div>
-        <div className="mt-5 h-[260px] w-full">
+
+        <div className="mt-5 h-72 w-full">
           {loading ? (
-            <div className="h-full animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
-          ) : hasDatedContent ? (
+            <div className="h-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]" />
+          ) : !content.length ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#DCE4F0] text-center dark:border-[rgba(120,160,220,0.2)]">
+              <BarChart3 className={`h-8 w-8 ${videoUi.textMuted}`} />
+              <p className={`text-sm font-medium ${videoUi.textSecondary}`}>
+                {t("empty")}
+              </p>
+            </div>
+          ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart
+              <AreaChart
                 data={daily}
-                margin={{ top: 8, right: 12, bottom: 0, left: 4 }}
+                margin={{ top: 14, right: 12, left: -12, bottom: 0 }}
               >
+                <defs>
+                  <linearGradient
+                    id={`tt-report-${metric}`}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="0%"
+                      stopColor={activeColor}
+                      stopOpacity={0.26}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor={activeColor}
+                      stopOpacity={0.02}
+                    />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid
-                  stroke="#E9EEF6"
-                  strokeDasharray="3 4"
+                  stroke="rgba(148,163,184,0.18)"
+                  strokeDasharray="4 6"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="date"
-                  tickFormatter={formatDay}
-                  tick={{ fill: "#8492A8", fontSize: 11 }}
+                  tickFormatter={(value: string) =>
+                    value.slice(5).split("-").reverse().join("/")
+                  }
+                  tick={AXIS_TICK}
+                  minTickGap={22}
                   axisLine={false}
                   tickLine={false}
-                  minTickGap={24}
+                  dy={6}
                 />
                 <YAxis
-                  width={68}
-                  tick={{ fill: "#8492A8", fontSize: 11 }}
+                  width={54}
+                  tick={AXIS_TICK}
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
+                  tickFormatter={(value) => formatVideoCompact(Number(value))}
                 />
                 <Tooltip
-                  labelFormatter={(label) => formatDay(String(label))}
-                  formatter={(value, name) => [
-                    numberFormat.format(Number(value ?? 0)),
-                    name === "views"
-                      ? "Lượt xem TikTok"
-                      : name === "comments"
-                        ? "Bình luận"
-                        : "Tương tác",
+                  contentStyle={TOOLTIP_CONTENT_STYLE}
+                  labelStyle={TOOLTIP_LABEL_STYLE}
+                  itemStyle={TOOLTIP_ITEM_STYLE}
+                  formatter={(value) => [
+                    formatVideoNumber(Number(value ?? 0)),
+                    metricLabel(metric),
                   ]}
+                  labelFormatter={(value) =>
+                    String(value).split("-").reverse().join("/")
+                  }
                 />
-                {hasTikTok && (
-                  <Line
-                    type="monotone"
-                    connectNulls
-                    dataKey="views"
-                    name="views"
-                    stroke="#2563EB"
-                    strokeWidth={2.5}
-                    dot={
-                      datedPointCount <= 31 ? { r: 3, strokeWidth: 2 } : false
-                    }
-                    activeDot={{ r: 4 }}
-                  />
-                )}
-                <Line
+                <Area
+                  isAnimationActive={false}
                   type="monotone"
-                  connectNulls
-                  dataKey="interactions"
-                  name="interactions"
-                  stroke="#8B5CF6"
+                  dataKey={metric}
+                  name={metricLabel(metric)}
+                  stroke={activeColor}
                   strokeWidth={2.5}
-                  dot={datedPointCount <= 31 ? { r: 3, strokeWidth: 2 } : false}
-                  activeDot={{ r: 4 }}
+                  fill={`url(#tt-report-${metric})`}
+                  activeDot={{ r: 5, strokeWidth: 2, stroke: "#FFFFFF" }}
                 />
-                <Line
-                  type="monotone"
-                  connectNulls
-                  dataKey="comments"
-                  name="comments"
-                  stroke="#EC4899"
-                  strokeWidth={2.5}
-                  dot={datedPointCount <= 31 ? { r: 3, strokeWidth: 2 } : false}
-                  activeDot={{ r: 4 }}
-                />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
-          ) : (
-            <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-[#8492A8] dark:border-slate-700">
-              Chưa có nội dung có ngày đăng trong kỳ này.
-            </div>
           )}
         </div>
       </article>
 
-      <article className="min-w-0 rounded-2xl border border-[#E5EBF5] bg-white p-5 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
-        <h2 className="text-base font-bold text-[#17243D] dark:text-white">
-          Phân bổ theo kênh
-        </h2>
-        <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-400">
-          Tỷ trọng tương tác của nội dung khớp bộ lọc.
-        </p>
-        {loading ? (
-          <div className="mt-5 h-[220px] animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
-        ) : channels.length > 0 ? (
-          <>
-            <div className="relative mt-3 h-[220px]">
-              {totalInteractions > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={channels}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius={65}
-                      outerRadius={92}
-                      paddingAngle={2}
-                      stroke="none"
-                    >
-                      {channels.map((channel, index) => (
-                        <Cell
-                          key={channel.id}
-                          fill={COLORS[index % COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) =>
-                        numberFormat.format(Number(value ?? 0))
-                      }
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="absolute left-1/2 top-1/2 h-[184px] w-[184px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[27px] border-slate-200 dark:border-slate-700" />
-              )}
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <strong className="text-xl text-[#17243D] dark:text-white">
-                  {numberFormat.format(totalInteractions)}
-                </strong>
-                <span className="text-xs text-[#8492A8]">tương tác</span>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {channels.map((channel, index) => (
-                <div
-                  key={channel.id}
-                  className="flex items-start justify-between gap-3 text-xs"
+      <article className={`min-w-0 ${videoPanel}`}>
+        <div>
+          <h2 className={`text-[15px] font-bold ${videoUi.textPrimary}`}>
+            {t("distribution")}
+          </h2>
+          <p className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
+            {formatVideoDate(from)} – {formatVideoDate(to)}
+          </p>
+        </div>
+
+        <div className="relative mt-4 h-52 w-full">
+          {loading ? (
+            <div className="h-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]" />
+          ) : totalInteractions > 0 ? (
+            <>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    isAnimationActive={false}
+                    data={distribution}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius="64%"
+                    outerRadius="88%"
+                    paddingAngle={3}
+                    cornerRadius={6}
+                    stroke="none"
+                  >
+                    {distribution.map((row) => (
+                      <Cell key={row.name} fill={row.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={TOOLTIP_CONTENT_STYLE}
+                    labelStyle={TOOLTIP_LABEL_STYLE}
+                    itemStyle={TOOLTIP_ITEM_STYLE}
+                    formatter={(value, name) => [
+                      formatVideoNumber(Number(value ?? 0)),
+                      String(name ?? ""),
+                    ]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span
+                  className={`text-xl font-bold leading-tight tabular-nums ${videoUi.textPrimary}`}
                 >
-                  <span className="flex min-w-0 items-start gap-2 text-[#65748D] dark:text-slate-400">
+                  {formatVideoCompact(totalInteractions)}
+                </span>
+                <span className={`mt-0.5 text-[11px] font-medium ${videoUi.textMuted}`}>
+                  {t("interactions")}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#DCE4F0] text-center dark:border-[rgba(120,160,220,0.2)]">
+              <BarChart3 className={`h-7 w-7 ${videoUi.textMuted}`} />
+              <p className={`text-xs font-medium ${videoUi.textSecondary}`}>
+                {t("empty")}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {distribution.map((row) => {
+            const pct =
+              totalInteractions > 0
+                ? (row.value / totalInteractions) * 100
+                : 0;
+            return (
+              <div key={row.name}>
+                <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                  <span
+                    className={`inline-flex items-center gap-2 font-medium ${videoUi.textSecondary}`}
+                  >
                     <span
-                      className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor:
-                          channel.value > 0
-                            ? COLORS[index % COLORS.length]
-                            : "#94A3B8",
-                      }}
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: row.color }}
+                      aria-hidden="true"
                     />
-                    <span className="min-w-0">
-                      <span className="block truncate">
-                        {channel.name}
-                        {channel.platform === "Facebook" ? " · Facebook" : ""}
-                      </span>
-                      {channel.contentCount === 0 && (
-                        <span className="block text-[11px] text-[#8492A8] dark:text-slate-500">
-                          Chưa có nội dung khớp bộ lọc
-                        </span>
-                      )}
+                    {row.name}
+                  </span>
+                  <span className={`font-semibold tabular-nums ${videoUi.textPrimary}`}>
+                    {formatVideoNumber(row.value)}{" "}
+                    <span className={`font-medium ${videoUi.textMuted}`}>
+                      ({pct.toFixed(1)}%)
                     </span>
                   </span>
-                  <strong className="shrink-0 text-[#34465F] dark:text-slate-200">
-                    {numberFormat.format(channel.value)}
-                  </strong>
                 </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="mt-5 flex h-[220px] items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-[#8492A8] dark:border-slate-700">
-            {hasContent
-              ? "Nội dung chưa có tương tác để phân bổ."
-              : "Chưa có kênh hoặc nội dung khớp bộ lọc."}
-          </div>
-        )}
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.08]">
+                  <div
+                    className="h-full rounded-full transition-[width] duration-500"
+                    style={{
+                      width: row.value > 0 ? `${Math.max(4, pct)}%` : "0%",
+                      backgroundColor: row.color,
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </article>
     </section>
   );

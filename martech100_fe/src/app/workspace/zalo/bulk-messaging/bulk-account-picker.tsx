@@ -26,7 +26,7 @@ const connectionLabels: Record<ZaloPersonalAccount["status"], string> = {
   error: "Lỗi kết nối",
 };
 
-const INTEGRATIONS_HREF = "/workspace/zalo/integrations";
+const INTEGRATIONS_HREF = "/platforms/connections?platform=zalo&manage=zalo";
 
 const AccountOption = memo(function AccountOption({
   account,
@@ -67,7 +67,7 @@ const AccountOption = memo(function AccountOption({
         <strong>{account.displayName || "Nick Zalo"}</strong>
         <span title={busyWith ? `Đang chạy chiến dịch “${busyWith}”` : undefined}>
           <i className={account.connected && !busyWith ? styles.online : styles.offline} />
-          {busyWith ? "Đang chạy chiến dịch khác" : connectionLabels[account.status]}
+          {account.statusCheckError ? "Chưa xác minh được kết nối" : busyWith ? "Đang chạy chiến dịch khác" : connectionLabels[account.status]}
         </span>
       </span>
       {selected && share !== undefined && (
@@ -121,7 +121,7 @@ export function BulkAccountPicker({
           <button
             type="button"
             className={styles.chip}
-            disabled={disabled || allSelected}
+            disabled={disabled || !!error || allSelected}
             onClick={accounts.selectAll}
           >
             Chọn tất cả
@@ -136,22 +136,22 @@ export function BulkAccountPicker({
           </button>
         </div>
       )}
+      {error && (
+        <div className={styles.inlineError} role="alert">
+          <CircleAlert size={17} />
+          <div>
+            <p>{error}</p>
+            {!!accounts.accounts.length && <p>Đang hiển thị danh sách từ lần cập nhật thành công gần nhất.</p>}
+            <button type="button" onClick={reload}>Thử lại</button>
+          </div>
+        </div>
+      )}
       {loading && !accounts.accounts.length ? (
         <div className={styles.accountSkeleton}>
           <LoaderCircle size={18} className={styles.spin} /> Đang lấy danh sách
           nick…
         </div>
-      ) : error ? (
-        <div className={styles.inlineError} role="alert">
-          <CircleAlert size={17} />
-          <div>
-            <p>{error}</p>
-            <button type="button" onClick={reload}>
-              Thử lại
-            </button>
-          </div>
-        </div>
-      ) : !accounts.accounts.length ? (
+      ) : !accounts.accounts.length ? (error ? null : (
         <div className={styles.emptyAccounts}>
           <MessageSquareText size={26} />
           <strong>Bạn chưa liên kết nick Zalo</strong>
@@ -160,14 +160,14 @@ export function BulkAccountPicker({
             Quản lý tài khoản <ArrowRight size={15} />
           </Link>
         </div>
-      ) : (
+      )) : (
         <div className={styles.accounts} role="group" aria-labelledby="sender-heading">
           {accounts.accounts.map((account) => (
             <AccountOption
               key={account.accountId}
               account={account}
               selected={selected.includes(account.accountId)}
-              disabled={disabled}
+              disabled={disabled || !!error}
               busyWith={busy[account.accountId]}
               share={shares[account.accountId]}
               onToggle={toggle}
@@ -175,6 +175,7 @@ export function BulkAccountPicker({
           ))}
         </div>
       )}
+      {accounts.accounts.some(account => account.externalUserId?.startsWith("local-zalo-bulk-demo-v1:")) && <p className={styles.emptyAccounts} role="status">Nick [DEMO] mô phỏng kết quả gửi, không gửi tin nhắn ra Zalo thật. Người nhận được tra cứu từ danh bạ đã lưu của nick demo trong Martech.</p>}
       {!!accounts.accounts.length && (
         <Link href={INTEGRATIONS_HREF} className={styles.textLink}>
           Quản lý nick đã liên kết <ArrowRight size={13} />

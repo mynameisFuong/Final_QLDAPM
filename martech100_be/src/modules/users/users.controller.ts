@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
@@ -26,6 +27,7 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @McpScope('account:read')
   @Get('me')
   me(@CurrentUser() user: AuthenticatedUser) {
     return this.usersService.findOne(user.id);

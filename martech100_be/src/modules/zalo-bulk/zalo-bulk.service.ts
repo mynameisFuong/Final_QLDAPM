@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   MessageEvent,
   NotFoundException,
@@ -11,6 +12,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'crypto';
+import * as bcrypt from 'bcrypt';
 import {
   Observable,
   Subject,
@@ -27,9 +29,12 @@ import {
   timer,
   takeUntil,
 } from 'rxjs';
+import { localDemoDatabaseEnabled } from '../../common/local-demo-database';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   ImportZaloBulkDto,
+  BulkApprovalIntentDto,
+  CreateBulkApprovalDto,
   BulkPageDto,
   BulkRecipientsDto,
 } from './zalo-bulk.dto';
@@ -161,6 +166,18 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
     this.assets = new ZaloBulkAssetStore(prisma);
     this.workerRequested =
       config.get<string>('ZALO_BULK_WORKER_ENABLED') !== 'false';
+  }
+
+  async localDemoAccounts(userId: string) {
+    if (!localDemoDatabaseEnabled('ZALO_BULK_LOCAL_DEMO')) return [];
+    return this.prisma.zaloPersonalConnection.findMany({
+      where: {
+        userId,
+        externalUserId: { startsWith: 'local-zalo-bulk-demo-v1:' },
+        status: { not: 'DISCONNECTED' },
+      },
+      select: { id: true },
+    });
   }
 
   get workerEnabled() {
@@ -965,16 +982,207 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async schedule(userId: string, id: string, input: string) {
+  private async assertApprovalMembership(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    orgId: string,
+  ) {
+    const membership = await tx.organizationMember.findUnique({
+      where: { orgId_userId: { orgId, userId } },
+      select: { role: true },
+    });
+    if (membership?.role !== 'ADMIN') throw new ForbiddenException();
+  }
+
+  private async assertCampaignSources(
+    tx: Prisma.TransactionClient,
+    orgId: string,
+    campaignId: string,
+    lanes: { accountId: string }[],
+  ) {
+    const sources = [
+      { kind: 'ZALO_CAMPAIGN', sourceId: campaignId },
+      ...lanes.map((lane) => ({
+        kind: 'ZALO_ACCOUNT',
+        sourceId: lane.accountId,
+      })),
+    ];
+    const assignments = await tx.mcpOrganizationSource.count({
+      where: { orgId, OR: sources },
+    });
+    if (assignments !== sources.length) throw new ForbiddenException();
+  }
+
+  private async approvalPreview(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+    dto: BulkApprovalIntentDto,
+  ) {
+    await this.assertApprovalMembership(tx, userId, dto.orgId);
+    const campaign = await tx.zaloBulkCampaign.findFirst({
+      where: { id, userId },
+      include: {
+        lanes: {
+          orderBy: { id: 'asc' },
+          select: { accountId: true, revision: true },
+        },
+      },
+    });
+    if (!campaign) throw new NotFoundException();
+    await this.assertCampaignSources(tx, dto.orgId, id, campaign.lanes);
+    const supported =
+      dto.action === 'schedule'
+        ? ['DRAFT', 'SCHEDULED']
+        : ['DRAFT', 'SCHEDULED', 'RUNNING', 'PAUSED'];
+    if (!supported.includes(campaign.status)) throw new ConflictException();
+    if (dto.action === 'cancel' && dto.scheduledAt !== undefined)
+      throw new BadRequestException();
+    const scheduledAt =
+      dto.action === 'schedule'
+        ? parseBulkSchedule(
+            dto.scheduledAt!,
+            await databaseNow(tx),
+          ).toISOString()
+        : null;
+    const snapshot = createHash('sha256')
+      .update(
+        JSON.stringify([
+          userId,
+          dto.orgId,
+          campaign.id,
+          dto.action,
+          campaign.revision,
+          campaign.status,
+          campaign.fingerprint,
+          campaign.lanes,
+          scheduledAt,
+        ]),
+      )
+      .digest('hex');
+    return {
+      campaignId: id,
+      action: dto.action,
+      orgId: dto.orgId,
+      name: campaign.name,
+      recipientCount: campaign.total,
+      revision: campaign.revision,
+      accountIds: campaign.lanes.map((lane) => lane.accountId),
+      scheduledAt,
+      snapshot,
+    };
+  }
+
+  previewApproval(userId: string, id: string, dto: BulkApprovalIntentDto) {
+    return this.prisma.$transaction(async (tx) => {
+      await lockCampaign(tx, id);
+      return this.approvalPreview(tx, userId, id, dto);
+    });
+  }
+
+  async createApproval(userId: string, id: string, dto: CreateBulkApprovalDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash)))
+      throw new ForbiddenException();
+    return this.prisma.$transaction(async (tx) => {
+      await lockCampaign(tx, id);
+      const preview = await this.approvalPreview(tx, userId, id, dto);
+      if (preview.snapshot !== dto.snapshot)
+        throw new ConflictException({ error: 'BULK_APPROVAL_STALE' });
+      const now = await databaseNow(tx);
+      const approval = await tx.zaloBulkApproval.create({
+        data: {
+          campaignId: id,
+          userId,
+          orgId: dto.orgId,
+          action: dto.action,
+          snapshot: preview.snapshot,
+          scheduledAt: preview.scheduledAt,
+          expiresAt: new Date(now.getTime() + 5 * 60_000),
+        },
+      });
+      return { approvalId: approval.id, expiresAt: approval.expiresAt };
+    });
+  }
+
+  private async consumeApproval(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    campaignId: string,
+    action: 'schedule' | 'cancel',
+    approval: { id: string; orgId: string },
+    input?: string,
+  ) {
+    await this.assertApprovalMembership(tx, userId, approval.orgId);
+    const record = await tx.zaloBulkApproval.findFirst({
+      where: {
+        id: approval.id,
+        campaignId,
+        userId,
+        orgId: approval.orgId,
+        action,
+      },
+    });
+    if (!record)
+      throw new ForbiddenException({ error: 'BULK_APPROVAL_REQUIRED' });
+    // A replay returns the current summary without repeating a transition.
+    if (input !== undefined && input !== record.scheduledAt?.toISOString())
+      throw new ConflictException({ error: 'BULK_APPROVAL_STALE' });
+    if (record.consumedAt) {
+      const lanes = await tx.zaloBulkLane.findMany({
+        where: { campaignId },
+        select: { accountId: true },
+      });
+      await this.assertCampaignSources(tx, approval.orgId, campaignId, lanes);
+      return false;
+    }
+    const now = await databaseNow(tx);
+    if (record.expiresAt <= now)
+      throw new ConflictException({ error: 'BULK_APPROVAL_EXPIRED' });
+    const preview = await this.approvalPreview(tx, userId, campaignId, {
+      orgId: approval.orgId,
+      action,
+      scheduledAt: input,
+    });
+    if (preview.snapshot !== record.snapshot)
+      throw new ConflictException({ error: 'BULK_APPROVAL_STALE' });
+    await tx.zaloBulkApproval.update({
+      where: { id: record.id },
+      data: { consumedAt: now },
+    });
+    return true;
+  }
+
+  async schedule(
+    userId: string,
+    id: string,
+    input: string,
+    approval?: { id: string; orgId: string },
+  ) {
     const existing = await this.owned(userId, id);
-    if (!['DRAFT', 'SCHEDULED'].includes(existing.status))
+    if (!approval && !['DRAFT', 'SCHEDULED'].includes(existing.status))
       throw new ConflictException(
         'Chỉ chiến dịch nháp hoặc đã hẹn giờ mới đổi được lịch.',
       );
-    if (!this.workerEnabled) throw this.workerDisabled();
-    const scheduledAt = parseBulkSchedule(input, await this.now());
     await this.prisma.$transaction(async (tx) => {
       await lockCampaign(tx, id);
+      if (
+        approval &&
+        !(await this.consumeApproval(
+          tx,
+          userId,
+          id,
+          'schedule',
+          approval,
+          input,
+        ))
+      )
+        return;
+      if (!this.workerEnabled) throw this.workerDisabled();
+      const scheduledAt = parseBulkSchedule(input, await databaseNow(tx));
       const campaign = await tx.zaloBulkCampaign.findFirstOrThrow({
         where: { id, userId },
       });
@@ -1190,10 +1398,19 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
     return { contentType: asset.contentType, data: Buffer.from(asset.data) };
   }
 
-  async cancel(userId: string, id: string) {
+  async cancel(
+    userId: string,
+    id: string,
+    approval?: { id: string; orgId: string },
+  ) {
     await this.prisma.$transaction(
       async (tx) => {
         await lockCampaign(tx, id);
+        if (
+          approval &&
+          !(await this.consumeApproval(tx, userId, id, 'cancel', approval))
+        )
+          return;
         const current = await tx.zaloBulkCampaign.findFirst({
           where: { id, userId },
           select: { id: true },

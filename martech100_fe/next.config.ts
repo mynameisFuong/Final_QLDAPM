@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Produces a self-contained .next/standalone build for the Docker image.
-  output: "standalone",
+  // Unified server.js hosts Next.js directly; keep standalone opt-in via env.
+  ...(process.env.NEXT_OUTPUT_STANDALONE === "true" ? { output: "standalone" as const } : {}),
   // The floating dev badge can cover the mobile navigation/composer controls.
   // Compile/runtime errors still surface through Next's error overlay.
   devIndicators: false,

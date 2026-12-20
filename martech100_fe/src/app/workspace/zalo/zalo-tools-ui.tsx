@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import type { ReactNode } from "react";
 
 export const toolInput =
-  "w-full rounded-lg border border-slate-600 bg-transparent px-3 py-2 text-sm";
+  "w-full rounded-lg border border-[#DCE4F0] bg-transparent px-3 py-2 text-sm dark:border-[rgba(120,160,220,0.2)]";
 export const toolButton =
-  "min-h-11 rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40";
+  "min-h-11 rounded-lg border border-[#DCE4F0] px-3 py-2 text-sm hover:bg-[#F4F7FC] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[rgba(120,160,220,0.2)] dark:hover:bg-[#111F35]";
 
 export function ToolFeedback({
   loading,
@@ -24,14 +26,13 @@ export function ToolFeedback({
     checkStatus: () => Promise<void>;
   };
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const message = error ?? action?.error;
   const confirmation = notice ?? action?.notice;
   return (
     <>
       {(loading || action?.pending) && (
-        <p role="status" className="text-sm">
-          Đang tải…
-        </p>
+        <p role="status" className="text-sm">{tz("loading")}</p>
       )}
       {message && (
         <p role="alert" className="break-words text-sm text-red-300">
@@ -49,9 +50,7 @@ export function ToolFeedback({
           className={toolButton}
           disabled={action.pending}
           onClick={() => void action.checkStatus()}
-        >
-          Kiểm tra kết quả thao tác
-        </button>
+        >{tz("checkActionResult")}</button>
       )}
     </>
   );
@@ -83,9 +82,10 @@ export function ToolPagination({
   loading: boolean;
   onPage: (page: number) => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   return (
     <nav
-      aria-label="Phân trang"
+      aria-label={tz("pagination")}
       className="flex items-center justify-between gap-2"
     >
       <button
@@ -93,9 +93,7 @@ export function ToolPagination({
         className={toolButton}
         disabled={loading || page === 1}
         onClick={() => onPage(page - 1)}
-      >
-        Trang trước
-      </button>
+      >{tz("previousPage")}</button>
       <span className="text-sm">Trang {page}</span>
       <button
         type="button"

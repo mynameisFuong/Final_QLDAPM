@@ -42,6 +42,7 @@ export interface ZaloOAuthConnection {
 /** One linked Zalo nick. A user may hold several. */
 export interface ZaloPersonalAccount {
   accountId: string;
+  statusCheckError?: "TIMEOUT" | "UNAVAILABLE";
   connected: boolean;
   status: ZaloPersonalStatus;
   displayName?: string;
@@ -156,6 +157,9 @@ function unwrapAccount(response: unknown): ZaloPersonalAccount {
 
   return {
     accountId: account.accountId,
+    ...(account.statusCheckError === "TIMEOUT" || account.statusCheckError === "UNAVAILABLE"
+      ? { statusCheckError: account.statusCheckError }
+      : {}),
     connected: account.connected,
     status: account.status,
     displayName: getOptionalString(account, "displayName"),
@@ -214,7 +218,7 @@ async function requestZaloIntegration(
   init?: RequestInit,
 ): Promise<unknown> {
   let response: Response;
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/$/, "") ?? "";
   const token = getToken();
 
   try {

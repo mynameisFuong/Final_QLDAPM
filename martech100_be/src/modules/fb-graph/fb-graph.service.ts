@@ -755,6 +755,7 @@ export class FbGraphService {
       const response = await firstValueFrom(
         this.httpService.post<T>(`${this.baseUrl}${path}`, body, {
           params: { access_token: accessToken },
+          timeout: 15000,
         }),
       );
       return response.data;

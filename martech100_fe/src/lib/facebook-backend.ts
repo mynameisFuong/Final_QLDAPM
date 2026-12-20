@@ -1,3 +1,4 @@
+import { getClientAttributionHeaders } from "@/lib/client-ip";
 import "server-only";
 
 import { headers } from "next/headers";
@@ -81,6 +82,7 @@ export async function requestFacebookBackend(
       method,
       cache: "no-store",
       headers: {
+        ...getClientAttributionHeaders(await headers()),
         Accept: "application/json",
         Authorization: `Bearer ${accessToken}`,
         ...(method === "POST" ? { "Content-Type": "application/json" } : {}),

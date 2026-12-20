@@ -1,0 +1,131 @@
+{
+  "nav": {
+    "youtube": "YouTube",
+    "reports": "Báo cáo",
+    "growth": "So sánh kênh",
+    "videos": "Video",
+    "upload": "Đăng video",
+    "comments": "Bình luận",
+    "accounts": "Tài khoản"
+  },
+  "common": {
+    "allChannels": "Tất cả kênh",
+    "sync": "Đồng bộ",
+    "syncAll": "Đồng bộ tất cả",
+    "syncing": "Đang đồng bộ…",
+    "exportExcel": "Xuất Excel",
+    "viewAll": "Xem tất cả",
+    "openYoutube": "Mở trên YouTube",
+    "openYoutubeStudio": "Mở YouTube Studio (A/B test)",
+    "goToComments": "Bình luận",
+    "goToAccounts": "Quản lý tài khoản",
+    "oauthBadge": "Quản trị (OAuth)",
+    "publicBadge": "Theo dõi công khai",
+    "noChannels": "Chưa có kênh YouTube nào. Hãy kết nối OAuth hoặc thêm kênh theo dõi công khai ở mục Tài khoản."
+  },
+  "reports": {
+    "title": "Báo cáo YouTube",
+    "description": "Tổng hợp lượt xem, thời lượng xem, tương tác và top video theo khoảng thời gian đã chọn.",
+    "searchPlaceholder": "Tìm video trong báo cáo…",
+    "kpi": {
+      "views": "Lượt xem",
+      "watchHours": "Giờ xem",
+      "interactions": "Tương tác",
+      "netSubscribers": "Đăng ký tăng ròng",
+      "videosInPeriod": "Video trong kỳ",
+      "likes": "Thích",
+      "dislikes": "Không thích",
+      "comments": "Bình luận",
+      "shares": "Chia sẻ"
+    },
+    "trendTitle": "Xu hướng theo ngày",
+    "trendSubtitle": "Diễn biến hiệu quả trong kỳ đã chọn",
+    "engagementTitle": "Phân bổ tương tác",
+    "engagementSubtitle": "Tỷ trọng theo từng loại tương tác",
+    "topVideosTitle": "Top video nổi bật",
+    "topVideosSubtitle": "Xếp hạng theo lượt xem trong khoảng thời gian đã chọn",
+    "noTopVideos": "Chưa có video nào trong khoảng thời gian này.",
+    "needsConnection": "Kết nối OAuth YouTube để xem số liệu Analytics theo ngày.",
+    "needsReconnect": "Quyền YouTube Analytics đã hết hạn hoặc thiếu phạm vi. Hãy kết nối lại.",
+    "apiDenied": "Hãy bật YouTube Analytics API trong Google Cloud Console và kiểm tra quyền kênh.",
+    "unavailable": "YouTube Analytics chưa phản hồi. Hãy thử lại sau.",
+    "syncComplete": "Đã đồng bộ video và chỉ số Analytics khả dụng.",
+    "syncIncomplete": "Đồng bộ chưa hoàn tất: {details}. Vui lòng thử lại các kênh gặp lỗi.",
+    "syncStage": {
+      "videos": "Video",
+      "analytics": "Analytics"
+    },
+    "table": {
+      "video": "Video",
+      "channel": "Kênh",
+      "published": "Ngày đăng",
+      "views": "Lượt xem",
+      "likes": "Thích",
+      "comments": "Bình luận",
+      "actions": "Thao tác"
+    },
+    "selectChannel": "Chọn kênh YouTube",
+    "selectMetric": "Chỉ số biểu đồ",
+    "loadChannelsError": "Không tải được danh sách kênh YouTube.",
+    "syncError": "Không thể đồng bộ dữ liệu YouTube."
+  },
+  "growth": {
+    "title": "So sánh kênh YouTube",
+    "description": "Đối chiếu hiệu quả đăng video, lượt xem và tương tác giữa các kênh YouTube so với kỳ trước.",
+    "searchPlaceholder": "Tìm kênh YouTube…",
+    "metrics": {
+      "videos": "Video đăng",
+      "views": "Lượt xem",
+      "interactions": "Tương tác",
+      "comments": "Bình luận"
+    },
+    "chartTitle": "So sánh hiệu quả theo ngày",
+    "tableTitle": "Bảng xếp hạng tăng trưởng từng kênh",
+    "compareNote": "So sánh kỳ {from} – {to} với kỳ trước {prevFrom} – {prevTo}",
+    "empty": "Chưa có kênh YouTube nào để so sánh."
+  },
+  "videos": {
+    "title": "Thư viện video YouTube",
+    "description": "Quản lý, lọc và kiểm tra hiệu quả toàn bộ video từ các kênh YouTube đã kết nối và theo dõi.",
+    "searchPlaceholder": "Tìm theo tiêu đề video…",
+    "allTypes": "Mọi loại",
+    "typeVideo": "Video thường",
+    "typeShorts": "Shorts",
+    "sortNewest": "Mới nhất",
+    "sortOldest": "Cũ nhất",
+    "sortViews": "Lượt xem cao nhất",
+    "sortEngagement": "Tương tác cao nhất",
+    "deleteVideo": "Xóa video"
+  },
+  "upload": {
+    "title": "Đăng video YouTube",
+    "description": "Tải tệp MP4 và đăng trực tiếp lên một hoặc nhiều kênh YouTube đã kết nối OAuth.",
+    "leftTitle": "Nội dung & tệp video",
+    "rightTitle": "Chọn kênh đích & tiến độ",
+    "noConnectedChannels": "Chưa có kênh nào kết nối Google OAuth. Hãy kết nối tại mục Tài khoản để đăng video."
+  },
+  "comments": {
+    "title": "Bình luận YouTube",
+    "description": "Đọc, tìm kiếm, trả lời và kiểm duyệt bình luận tập trung theo từng kênh và video.",
+    "selectChannel": "Chọn kênh YouTube"
+  },
+  "accounts": {
+    "title": "Tài khoản YouTube",
+    "description": "Quản lý tập trung toàn bộ kênh OAuth, kênh theo dõi công khai và phân quyền tổ chức.",
+    "tabAccounts": "Danh sách kênh",
+    "tabOrganization": "Tổ chức & Thành viên",
+    "connectOAuth": "Kết nối OAuth",
+    "trackPublic": "Theo dõi công khai",
+    "guide": "Hướng dẫn",
+    "filterAll": "Tất cả",
+    "filterOAuth": "Quản trị (OAuth)",
+    "filterPublic": "Theo dõi công khai",
+    "searchPlaceholder": "Tìm kênh theo tên, @handle hoặc ID…",
+    "subscribers": "Người đăng ký",
+    "videos": "Video đã lưu",
+    "totalViews": "Tổng lượt xem",
+    "viewVideos": "Xem video",
+    "disconnect": "Ngắt kết nối",
+    "deleteData": "Xóa dữ liệu"
+  }
+}

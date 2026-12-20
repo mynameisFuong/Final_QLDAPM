@@ -76,7 +76,7 @@ export type ReportFilters = {
 };
 
 export const DEFAULT_FILTERS: ReportFilters = {
-  platform: "all",
+  platform: "TikTok",
   accountId: "all",
   viewRange: "all",
   minInteractions: "",
@@ -89,89 +89,6 @@ export const DEFAULT_FILTERS: ReportFilters = {
   search: "",
   sort: "interactions",
 };
-
-export function changePlatform(filters: ReportFilters, platform: ReportFilters["platform"]): ReportFilters {
-  return {
-    ...filters,
-    platform,
-    accountId: "all",
-    viewRange: "all",
-    minEngagement: "",
-    durationRange: "all",
-    syncStatus: "all",
-    quickFilter: filters.quickFilter === "syncAttention" ? "all" : filters.quickFilter,
-    sort: platform !== "TikTok" && (filters.sort === "views" || filters.sort === "engagement")
-      ? "interactions"
-      : filters.sort,
-  };
-}
-
-function normalizeSearch(value: string) {
-  return value.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d");
-}
-
-function minimum(value: string) {
-  if (!value.trim()) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
-
-function sortValue(item: TopContent, sort: ReportFilters["sort"]) {
-  switch (sort) {
-    case "views": return item.views ?? -Infinity;
-    case "engagement": return item.engagementRate ?? -Infinity;
-    case "recent": return item.publishedAt ? Date.parse(item.publishedAt) || 0 : 0;
-    case "comments": return item.comments;
-    case "shares": return item.shares;
-    default: return item.interactions;
-  }
-}
-
-export function filterReportContent(content: TopContent[], filters: ReportFilters): TopContent[] {
-  const needle = normalizeSearch(filters.search.trim());
-  const minInteractions = minimum(filters.minInteractions);
-  const minComments = minimum(filters.minComments);
-  const minShares = minimum(filters.minShares);
-  const minEngagement = minimum(filters.minEngagement);
-  const range = VIEW_RANGES[filters.viewRange];
-  const duration = DURATION_RANGES[filters.durationRange];
-
-  return content.filter((item) => {
-    if (filters.platform !== "all" && item.platform !== filters.platform) return false;
-    if (filters.platform === "TikTok") {
-      if (filters.accountId !== "all" && item.accountId !== filters.accountId) return false;
-      if (filters.viewRange !== "all" && (item.views === undefined || item.views < range.min || item.views >= range.max)) return false;
-      if (minEngagement !== null && (item.engagementRate === undefined || item.engagementRate < minEngagement)) return false;
-      if (filters.durationRange !== "all" && (item.durationSeconds === undefined || item.durationSeconds < duration.min || item.durationSeconds >= duration.max)) return false;
-      if (filters.syncStatus !== "all" && item.syncStatus !== filters.syncStatus) return false;
-    }
-    if (minInteractions !== null && item.interactions < minInteractions) return false;
-    if (minComments !== null && item.comments < minComments) return false;
-    if (minShares !== null && item.shares < minShares) return false;
-    if (filters.quickFilter === "discussed" && item.comments === 0) return false;
-    if (filters.quickFilter === "shared" && item.shares === 0) return false;
-    if (filters.quickFilter === "noInteractions" && item.interactions !== 0) return false;
-    if (filters.quickFilter === "syncAttention" && item.platform === "TikTok" && item.syncStatus === "SUCCESS") return false;
-    if (filters.quickFilter === "syncAttention" && item.platform !== "TikTok") return false;
-    return !needle || normalizeSearch(`${item.title} ${item.searchText ?? ""} ${item.channel} ${item.platform}`).includes(needle);
-  }).sort((left, right) => {
-    const primary = sortValue(right, filters.sort) - sortValue(left, filters.sort);
-    return (Number.isNaN(primary) ? 0 : primary)
-      || right.interactions - left.interactions
-      || (right.views ?? 0) - (left.views ?? 0)
-      || left.id.localeCompare(right.id);
-  });
-}
-
-export function accountMatchesReportFilters(
-  account: { openId: string; lastSyncStatus?: string },
-  filters: ReportFilters,
-) {
-  if (filters.accountId !== "all" && account.openId !== filters.accountId) return false;
-  if (filters.syncStatus !== "all" && account.lastSyncStatus !== filters.syncStatus) return false;
-  if (filters.quickFilter === "syncAttention" && account.lastSyncStatus === "SUCCESS") return false;
-  return true;
-}
 
 export function summarizeContent(content: TopContent[]) {
   const totals = content.reduce((sum, item) => ({
@@ -186,19 +103,4 @@ export function summarizeContent(content: TopContent[]) {
     videoCount: content.length,
     engagementRate: totals.views > 0 ? totals.interactions / totals.views * 100 : null,
   };
-}
-
-export function createReportCsv(content: TopContent[]) {
-  const rows = [
-    ["Xếp hạng", "Nền tảng", "Kênh", "Nội dung", "Ngày đăng", "Lượt xem", "Tương tác", "ER (%)", "URL"],
-    ...content.map((item, index) => [
-      index + 1, item.platform, item.channel, item.title, item.publishedAt ?? "",
-      item.views ?? "", item.interactions, item.engagementRate?.toFixed(2) ?? "", item.url ?? "",
-    ]),
-  ];
-  return "\uFEFF" + rows.map((row) => row.map((cell) => {
-    const value = String(cell);
-    const safeValue = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-    return `"${safeValue.replaceAll('"', '""')}"`;
-  }).join(",")).join("\r\n");
 }

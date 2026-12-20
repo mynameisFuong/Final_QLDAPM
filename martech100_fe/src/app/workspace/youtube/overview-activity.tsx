@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useUrlFilterState, choiceFilterCodec, positiveNumberFilterCodec } from "@/lib/use-url-filter-state";
 import { ChevronLeft, ChevronRight, Eye, Film, Heart, MessageCircle, Play, RotateCcw, Users } from "lucide-react";
 import { EmptyState, formatCompactVi, youtubeCardClass } from "./overview-components";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -9,6 +10,7 @@ import { apiFetch, ApiError } from "@/lib/api-client";
 type RecentVideo = { id: string; title: string; thumbnail: string | null; publishedAt: string | null; views: string | null; likes: string | null; comments: string | null; channel: { id: string; title: string; handle: string | null } };
 type TopChannel = { id: string; title: string; thumbnail: string | null; handle: string | null; videos: string | null; views: string | null; subscribers: string | null };
 type RankKey = "videos" | "views" | "subscribers";
+const RANK_CODEC = choiceFilterCodec<RankKey>(["videos", "views", "subscribers"]);
 type ActivityResponse = { recentVideos?: RecentVideo[]; recentPage?: number; recentHasMore?: boolean; topChannels?: Record<RankKey, TopChannel[]>; rankingPage?: number; topHasMore?: Record<RankKey, boolean>; message?: string };
 
 const compact = (value: string | null) => value === null ? "—" : formatCompactVi(value);
@@ -41,7 +43,14 @@ export function TopChannels({ data, loading, tab, page, onTabChange, onPageChang
 
 export function OverviewActivity() {
   const [data, setData] = useState<ActivityResponse | null>(null); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<RankKey>("videos"); const [recentPage, setRecentPage] = useState(1); const [rankingPage, setRankingPage] = useState(1); const [reload, setReload] = useState(0);
-  useEffect(() => { const controller = new AbortController(); setLoading(true); setError(null); void apiFetch<ActivityResponse>(`youtube/overview/activity?recentPage=${recentPage}&rankingPage=${rankingPage}`, { signal: controller.signal }).then((body) => { if (!controller.signal.aborted) setData(body); }).catch((cause) => { if (!controller.signal.aborted) setError(cause instanceof ApiError || cause instanceof Error ? cause.message : "Không tải được hoạt động."); }).finally(() => { if (!controller.signal.aborted) setLoading(false); }); return () => controller.abort(); }, [recentPage, rankingPage, reload]);
+  const [tab, setTab] = useUrlFilterState<RankKey>("ranking", "videos", RANK_CODEC); const [recentPage, setRecentPage] = useUrlFilterState("recentPage", 1, positiveNumberFilterCodec); const [rankingPage, setRankingPage] = useUrlFilterState("rankingPage", 1, positiveNumberFilterCodec); const [reload, setReload] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the request status when the URL page changes
+    setLoading(true);
+    setError(null);
+    void apiFetch<ActivityResponse>(`youtube/overview/activity?recentPage=${recentPage}&rankingPage=${rankingPage}`, { signal: controller.signal }).then((body) => { if (!controller.signal.aborted) setData(body); }).catch((cause) => { if (!controller.signal.aborted) setError(cause instanceof ApiError || cause instanceof Error ? cause.message : "Không tải được hoạt động."); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [recentPage, rankingPage, reload]);
   return <div className="mb-6 grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(360px,1fr)]"><RecentActivity data={data} loading={loading} error={error} page={recentPage} onPageChange={setRecentPage} onRetry={() => setReload((value) => value + 1)} /><TopChannels data={data} loading={loading} tab={tab} page={rankingPage} onTabChange={(value) => { setTab(value); setRankingPage(1); }} onPageChange={setRankingPage} /></div>;
 }

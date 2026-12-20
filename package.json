@@ -1,0 +1,21 @@
+{
+  "name": "martech100",
+  "version": "1.0.0",
+  "description": "Martech100 unified single-process NestJS + Next.js monorepo",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "install:all": "npm --prefix martech100_be ci && npm --prefix martech100_fe ci",
+    "prisma:generate": "npm --prefix martech100_be run prisma:generate",
+    "prisma:deploy": "npm --prefix martech100_be run prisma:deploy",
+    "build:be": "npm --prefix martech100_be run prisma:generate && npm --prefix martech100_be run build",
+    "build:fe": "npm --prefix martech100_fe run build",
+    "build": "npm run build:be && npm run build:fe",
+    "start": "NODE_ENV=production node server.js",
+    "dev": "npm run build:be && node server.js --dev",
+    "test:routing": "node --test tests/server-routing.test.mjs",
+    "deploy": "bash deploy.sh"
+  }
+}

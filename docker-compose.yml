@@ -1,0 +1,40 @@
+# Default: external/existing MySQL configured via `DATABASE_URL` in `./martech100_be/.env`
+# (upgrade-safe: never silently replaces an existing database).
+#   Existing/external DB: docker compose up -d --build
+#   Fresh local DB bundle: docker compose -f docker-compose.yml -f docker-compose.local-db.yml up -d --build
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: martech100_app
+    restart: unless-stopped
+    env_file:
+      - ./martech100_be/.env
+    environment:
+      NODE_ENV: production
+      PORT: ${PORT:-3030}
+      HOSTNAME: 0.0.0.0
+      # Same-process loopback for Next.js BFF route handlers.
+      BACKEND_API_URL: http://127.0.0.1:${PORT:-3030}
+      # Default false on existing DB upgrades; override with RUN_MIGRATIONS=true when running schema updates.
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-false}
+    volumes:
+      - app_uploads:/app/martech100_be/uploads
+    ports:
+      - '${PORT:-3030}:${PORT:-3030}'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:' + (process.env.PORT || '3030') + '/api/v1/health/ready', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+volumes:
+  app_uploads:

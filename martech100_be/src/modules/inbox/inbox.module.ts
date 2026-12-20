@@ -1,3 +1,4 @@
+import { FacebookSendAttemptService } from './facebook-send-attempt.service';
 import { Module } from '@nestjs/common';
 import { TokenEncryptionService } from '../../common/crypto/token-encryption.service';
 import { FbGraphModule } from '../fb-graph/fb-graph.module';
@@ -21,6 +22,7 @@ import { WebhookAppsModule } from '../webhook-apps/webhook-apps.module';
   ],
   controllers: [InboxController, InboxWebhookController],
   providers: [
+    FacebookSendAttemptService,
     InboxQueryService,
     InboxSyncService,
     InboxEventsService,

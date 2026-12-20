@@ -227,6 +227,93 @@ describe('bulk adapter (no Zalo network calls)', () => {
       outcome: 'UNKNOWN_ERROR',
       pause: false,
     });
+    expect(
+      classifyBulkError(
+        new ZaloApiError('Zalo: Bạn đang bị chặn nhắn tin với người lạ.', 802),
+      ),
+    ).toMatchObject({
+      code: 'STRANGER_MESSAGE_BLOCKED',
+      providerCode: '802',
+      pause: true,
+      safeToRetry: true,
+      backoff: false,
+    });
+    expect(
+      classifyBulkError(
+        new ZaloApiError('Zalo: Bạn đang bị cấm nhắn tin cho người lạ.', 120),
+      ),
+    ).toMatchObject({
+      code: 'STRANGER_MESSAGE_BLOCKED',
+      providerCode: '120',
+      pause: true,
+      safeToRetry: true,
+      backoff: false,
+    });
+    expect(
+      classifyBulkError(
+        new ZaloApiError(
+          'Tìm số điện thoại quá nhiều lần trong 1 giờ có thể bị xem là hoạt động bất thường',
+          312,
+        ),
+        true,
+      ),
+    ).toMatchObject({
+      code: 'LOOKUP_HOURLY_LIMIT',
+      providerCode: '312',
+      pause: false,
+      safeToRetry: true,
+      backoff: true,
+      retryAfterMs: 65 * 60_000,
+    });
+    expect(
+      classifyBulkError(
+        new ZaloApiError(
+          'Tìm số điện thoại quá nhiều lần trong 1 ngày có thể bị xem là hoạt động bất thường',
+          313,
+        ),
+        true,
+      ),
+    ).toMatchObject({
+      code: 'LOOKUP_DAILY_LIMIT',
+      providerCode: '313',
+      pause: true,
+      safeToRetry: true,
+      backoff: false,
+    });
+    for (const code of [119, 122, 127]) {
+      expect(
+        classifyBulkError(new ZaloApiError('Không thể nhận tin nhắn', code)),
+      ).toMatchObject({
+        code: 'RECIPIENT_CANNOT_MESSAGE',
+        outcome: 'CANNOT_MESSAGE',
+        providerCode: String(code),
+        pause: false,
+      });
+    }
+    expect(
+      classifyBulkError(
+        new ZaloApiError(
+          'Người dùng này đã bị chặn do vi phạm chính sách của Zalo',
+          210,
+        ),
+        true,
+      ),
+    ).toMatchObject({
+      code: 'RECIPIENT_ACCOUNT_BLOCKED',
+      outcome: 'CANNOT_MESSAGE',
+      providerCode: '210',
+      pause: false,
+      safeToRetry: false,
+    });
+    expect(
+      classifyBulkError(new ZaloApiError('Số điện thoại không hợp lệ', 219), true),
+    ).toMatchObject({
+      code: 'ZALO_USER_NOT_FOUND',
+      outcome: 'NOT_FOUND',
+      providerCode: '219',
+      pause: false,
+      safeToRetry: false,
+    });
   });
   it('only Zalo API messages are persisted as detail, never raw transport errors', () => {
     expect(failureDetail(new Error('cookie=secret'))).toBeNull();

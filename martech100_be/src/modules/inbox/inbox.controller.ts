@@ -1,3 +1,4 @@
+import { selectedMcpOrg } from '../../common/mcp-org';
 import {
   BadRequestException,
   Body,
@@ -5,7 +6,10 @@ import {
   Get,
   Logger,
   MessageEvent,
+  NotFoundException,
   Param,
+  ParseUUIDPipe,
+  ServiceUnavailableException,
   Patch,
   Post,
   Query,
@@ -19,20 +23,26 @@ import {
 import { FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { Observable, interval, map, merge, concatMap, filter } from 'rxjs';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
+import { MessageOrigin } from '../crm/dto/employee-performance.dto';
 import { CrmAccessService } from '../crm/crm-access.service';
 import { EmployeePerformanceRecorder } from '../crm/employee-performance-recorder.service';
 import { ListConversationsDto } from './dto/list-conversations.dto';
 import { ListOlderMessagesDto } from './dto/list-older-messages.dto';
 import { PinConversationDto } from './dto/pin-conversation.dto';
-import { SendInboxMessageDto } from './dto/send-inbox-message.dto';
+import {
+  SendInboxMessageDto,
+  SimulateInboxReplyDto,
+} from './dto/send-inbox-message.dto';
 import { SyncInboxDto } from './dto/sync-inbox.dto';
 import { InboxAttachmentStorageService } from './inbox-attachment-storage.service';
 import { InboxEventsService } from './inbox-events.service';
 import { InboxQueryService } from './inbox-query.service';
 import { InboxSyncService } from './inbox-sync.service';
+import { FacebookSendAttemptService } from './facebook-send-attempt.service';
 import { I18nContext } from 'nestjs-i18n';
 
 /** Keeps the SSE connection alive through proxies/load balancers that drop an idle stream. */
@@ -69,6 +79,7 @@ export class InboxController {
     private readonly access: CrmAccessService,
     private readonly attachments: InboxAttachmentStorageService,
     @Optional() private readonly performance?: EmployeePerformanceRecorder,
+    @Optional() private readonly sendAttempts?: FacebookSendAttemptService,
   ) {}
 
   /** Every synced conversation, read from the database; `?onlyUnanswered=true` narrows to threads waiting on a reply. */
@@ -143,6 +154,7 @@ export class InboxController {
    * `InboxSyncService.sendMessage`). A caption may ride along with them.
    * Returns an array: one entry per Facebook message actually sent.
    */
+  @McpScope('messages:write')
   @Post('messages')
   @UseInterceptors(
     FilesInterceptor('files', MAX_ATTACHMENTS_PER_MESSAGE, {
@@ -161,7 +173,58 @@ export class InboxController {
       );
     }
 
-    await this.access.assertFacebookReply(user.id, dto.pageId);
+    const orgId = selectedMcpOrg(user);
+    await this.access.assertFacebookReply(user.id, dto.pageId, orgId);
+    if ((user.delegated || dto.origin === 'BOT') && !dto.requestId)
+      throw new BadRequestException({ error: 'FACEBOOK_REQUEST_ID_REQUIRED' });
+    if (dto.requestId) {
+      if (
+        files?.length ||
+        !text ||
+        text.length > 2000 ||
+        dto.pageId.length > 191
+      )
+        throw new BadRequestException('Idempotent send requires text only.');
+      if (!this.sendAttempts) throw new ServiceUnavailableException();
+      await this.syncService.assertKnownFacebookThread(
+        dto.pageId,
+        dto.recipientId,
+      );
+      return this.sendAttempts.execute(
+        user.id,
+        dto.requestId,
+        {
+          pageId: dto.pageId,
+          orgId,
+          recipientId: dto.recipientId,
+          text,
+          origin: user.delegated ? MessageOrigin.BOT : dto.origin,
+        },
+        async (confirm) => {
+          const context = await this.performance?.prepare(
+            user.id,
+            user.delegated ? MessageOrigin.BOT : dto.origin,
+          );
+          const result = await this.syncService.sendMessage(
+            user.id,
+            dto.pageId,
+            dto.recipientId,
+            text,
+            undefined,
+            confirm,
+          );
+          const messageId = result[result.length - 1]?.id;
+          if (context && messageId)
+            await this.performance?.confirmed(
+              context,
+              'FACEBOOK',
+              dto.pageId,
+              messageId,
+            );
+          return result;
+        },
+      );
+    }
     const context = await this.performance?.prepare(user.id, dto.origin);
     const result = await this.syncService.sendMessage(
       user.id,
@@ -185,6 +248,37 @@ export class InboxController {
     return result;
   }
 
+  @Post('demo/replies')
+  simulateDemoReply(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SimulateInboxReplyDto,
+  ) {
+    return this.syncService.simulateDemoReply(user.id, dto);
+  }
+
+  @McpScope('messages:read')
+  @Get('facebook/send-attempts/:requestId')
+  async facebookSendStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('requestId', new ParseUUIDPipe({ version: '4' })) requestId: string,
+  ) {
+    if (!this.sendAttempts) throw new ServiceUnavailableException();
+    const attempt = await this.sendAttempts.status(user.id, requestId);
+    const orgId = selectedMcpOrg(user);
+    if ((attempt.orgId ?? undefined) !== orgId) throw new NotFoundException();
+    await this.access.assertFacebookReply(user.id, attempt.pageId, orgId);
+    return {
+      requestId,
+      status:
+        attempt.status === 'PENDING' &&
+        Date.now() - attempt.updatedAt.getTime() > 60_000
+          ? 'UNCERTAIN'
+          : attempt.status,
+      updatedAt: attempt.updatedAt,
+      messages: attempt.result,
+    };
+  }
+
   /**
    * Streams back a file the Page sent out (see InboxAttachmentStorageService).
    * Public like a Facebook CDN link: the name is an unguessable random id,
@@ -205,6 +299,21 @@ export class InboxController {
    * The next page of older messages, for "scrolled to the top, load more".
    * `before` is the `createdTime` of the oldest message currently shown.
    */
+  @McpScope('messages:read')
+  @Get('conversations/:threadId')
+  getConversation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('threadId') threadId: string,
+  ) {
+    return user.delegated
+      ? this.queryService.getConversation(
+          user.id,
+          threadId,
+          selectedMcpOrg(user),
+        )
+      : this.queryService.getConversation(user.id, threadId);
+  }
+
   @Get('conversations/:threadId/messages')
   getOlderMessages(
     @CurrentUser() user: AuthenticatedUser,
@@ -227,6 +336,14 @@ export class InboxController {
     @Body() dto: PinConversationDto,
   ) {
     return this.queryService.setPinned(user.id, threadId, dto.pinned);
+  }
+
+  @Patch('conversations/:threadId/unread')
+  markUnread(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('threadId') threadId: string,
+  ) {
+    return this.queryService.markUnread(user.id, threadId);
   }
 
   @Patch('conversations/:threadId/read')

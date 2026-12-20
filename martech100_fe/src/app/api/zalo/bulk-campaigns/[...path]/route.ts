@@ -1,3 +1,4 @@
+import { getClientAttributionHeaders } from "@/lib/client-ip";
 import { type NextRequest } from "next/server";
 import {
   apiErrorResponse,
@@ -5,28 +6,37 @@ import {
   getApiBaseUrl,
   getApiToken,
 } from "@/lib/api-server";
-import { forwardZaloIntegrationRequest } from "@/lib/zalo-integration-backend";
 
 const endpoint = "/zalo-personal/bulk-campaigns";
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const privateHeaders = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 
 async function rawProxy(request: NextRequest, path: string[]) {
-  const token = await getApiToken();
+  const isAsset = path.at(-2) === "assets";
+  const isExport = path.at(-1) === "export";
+  const token =
+    (await getApiToken()) ??
+    (isAsset ? request.nextUrl.searchParams.get("access_token") : null);
   if (!token)
     return Response.json(
       { error: "Phiên đăng nhập đã hết hạn." },
       { status: 401 },
     );
-  const query = request.nextUrl.search;
+  const forwardParams = new URLSearchParams(request.nextUrl.searchParams);
+  forwardParams.delete("access_token");
+  const query = forwardParams.toString() ? `?${forwardParams.toString()}` : "";
   const controller = new AbortController();
-  const handshake = setTimeout(() => controller.abort(), 30_000);
+  const handshake = setTimeout(
+    () => controller.abort(),
+    isExport ? 185_000 : 30_000,
+  );
   let response: Response;
   try {
     response = await fetch(
       `${getApiBaseUrl()}/api/v1${endpoint}/${path.join("/")}${query}`,
       {
         headers: {
+          ...getClientAttributionHeaders(request.headers),
           Authorization: `Bearer ${token}`,
           Accept: request.headers.get("accept") ?? "*/*",
         },
@@ -60,12 +70,13 @@ async function rawProxy(request: NextRequest, path: string[]) {
         },
       })
     : null;
+  const disposition = response.headers.get("content-disposition");
   return new Response(body, {
     status: response.status,
     headers: {
       "Content-Type":
         response.headers.get("content-type") ?? "application/octet-stream",
-      "Content-Disposition": response.headers.get("content-disposition") ?? "",
+      ...(disposition ? { "Content-Disposition": disposition } : {}),
       ...privateHeaders,
       ...(path.at(-1) === "events"
         ? {
@@ -73,7 +84,7 @@ async function rawProxy(request: NextRequest, path: string[]) {
             "Cache-Control": "private, no-cache, no-store, no-transform",
           }
         : {}),
-      ...(path.at(-2) === "assets"
+      ...(isAsset && response.ok
         ? {
             "Cache-Control": "private, max-age=86400, immutable",
             "X-Content-Type-Options": "nosniff",
@@ -89,14 +100,8 @@ export async function GET(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const { path } = await context.params;
-  if (path.length === 1 && path[0] === "accounts") {
-    return forwardZaloIntegrationRequest(
-      "/integrations/zalo-personal/accounts",
-      "GET",
-    );
-  }
   const valid =
-    (path.length === 1 && (path[0] === "template" || uuid.test(path[0]))) ||
+    (path.length === 1 && (path[0] === "accounts" || path[0] === "template" || uuid.test(path[0]))) ||
     (path.length === 2 &&
       uuid.test(path[0]) &&
       ["events", "export", "recipients"].includes(path[1])) ||

@@ -7,6 +7,13 @@ import { isFailedStatus, reasonLabel } from "./bulk-reasons";
 import { StatusBadge } from "./bulk-status";
 import styles from "./bulk-messaging.module.css";
 
+const AFFECTED_STATUSES: Record<BulkAction, ReadonlySet<string>> = {
+  start: new Set(["DRAFT", "SCHEDULED", "PAUSED"]),
+  resume: new Set(["PAUSED"]),
+  pause: new Set(["RUNNING", "SCHEDULED"]),
+  cancel: new Set(["DRAFT", "SCHEDULED", "RUNNING", "PAUSED"]),
+};
+
 const LaneCard = memo(function LaneCard({
   lane,
   action,
@@ -22,11 +29,15 @@ const LaneCard = memo(function LaneCard({
     (sum, value) => sum + (value ?? 0),
     0,
   );
+  const displayStatus =
+    action && AFFECTED_STATUSES[action].has(lane.status)
+      ? optimisticStatus[action]
+      : lane.status;
   return (
     <li className={styles.nickCard}>
       <span className={styles.nickHead}>
         <strong>{lane.accountName || "Nick Zalo"}</strong>
-        <StatusBadge status={action ? optimisticStatus[action] : lane.status} />
+        <StatusBadge status={displayStatus} />
       </span>
       <span className={styles.nickMeta}>
         {lane.total.toLocaleString("vi-VN")} khách được phân bổ

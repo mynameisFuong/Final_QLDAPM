@@ -71,13 +71,20 @@ export class ZaloBulkWebhookService
    * stream does, waking on the same campaign signal.
    */
   async onApplicationBootstrap(): Promise<void> {
-    const latest = await this.prisma.zaloBulkEvent.findFirst({
-      orderBy: { id: 'desc' },
-      select: { id: true },
-    });
-    // Start at the newest row: a restart delivers what happens from now on,
-    // never a replay of campaigns that already ran.
-    this.cursor = latest?.id ?? 0n;
+    try {
+      const latest = await this.prisma.zaloBulkEvent.findFirst({
+        orderBy: { id: 'desc' },
+        select: { id: true },
+      });
+      // Start at the newest row: a restart delivers what happens from now on,
+      // never a replay of campaigns that already ran.
+      this.cursor = latest?.id ?? 0n;
+    } catch (error) {
+      this.cursor = 0n;
+      this.logger.warn(
+        `Zalo bulk webhook cursor init skipped: ${(error as Error).message}`,
+      );
+    }
     this.subscription = merge(
       this.signals.changes$,
       timer(SAFETY_SWEEP_MS, SAFETY_SWEEP_MS),
@@ -132,12 +139,13 @@ export class ZaloBulkWebhookService
       // Advance past ignored kinds too, so the cursor never stalls on them.
       this.cursor = row.id;
       if (!webhook) continue;
+      const payload = (row.data as Record<string, unknown>) ?? {};
       await webhook.emit(row.campaign.userId, {
-        ...(row.data as Record<string, unknown>),
+        accountId: row.campaign.accountId,
+        ...payload,
         userId: row.campaign.userId,
         campaignId: row.campaign.id,
         campaignName: row.campaign.name,
-        accountId: row.campaign.accountId,
         occurredAt: row.createdAt.toISOString(),
       });
     }

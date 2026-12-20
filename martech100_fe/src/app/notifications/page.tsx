@@ -1,5 +1,7 @@
 "use client";
 
+import { openNotificationLink } from "@/lib/notification-navigation";
+
 import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -76,16 +78,16 @@ export default function NotificationsPage() {
 
   const feed = useMemo(() => buildFeed(notifications), [notifications]);
 
-  async function openNotification(notification: AppNotification) {
-    if (!notification.readAt) await markRead(notification.id);
-    if (notification.link) router.push(notification.link);
+  function openNotification(notification: AppNotification) {
+    if (!notification.readAt) void markRead(notification.id);
+    openNotificationLink(notification.link, href => router.push(href));
   }
 
-  async function openMessageGroup(item: Extract<FeedItem, { kind: "message-group" }>) {
-    await Promise.all(
+  function openMessageGroup(item: Extract<FeedItem, { kind: "message-group" }>) {
+    void Promise.all(
       item.notifications.filter((notification) => !notification.readAt).map((notification) => markRead(notification.id)),
     );
-    if (item.latest.link) router.push(item.latest.link);
+    openNotificationLink(item.latest.link, href => router.push(href));
   }
 
   return (

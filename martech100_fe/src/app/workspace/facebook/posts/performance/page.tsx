@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useUrlFilterState, listFilterCodec, textFilterCodec, choiceFilterCodec, jsonFilterCodec } from "@/lib/use-url-filter-state";
 import { Eye, FileSpreadsheet, Heart, MousePointerClick, Percent } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
@@ -16,12 +17,15 @@ import { fetchInsightPages, fetchPostsForScope } from "@/lib/insights-client";
 import { downloadWorkbook, timestampForFilename } from "@/lib/excel-export";
 import type { DateRangePresetId, PageOption, PostMetric } from "@/types/insights";
 
+const POST_DATE_CODEC = choiceFilterCodec<DateRangePresetId>(["7d", "28d", "month", "custom"]);
+const POST_RANGE_CODEC = jsonFilterCodec<CustomDateRange | undefined>();
+
 export default function PostsInsightsPage() {
   const t = useTranslations("posts.postsPage");
-  const [search, setSearch] = useState("");
-  const [selectedPageIds, setSelectedPageIds] = useState<string[]>([]);
-  const [preset, setPreset] = useState<DateRangePresetId>("28d");
-  const [customRange, setCustomRange] = useState<CustomDateRange | undefined>();
+  const [search, setSearch] = useUrlFilterState("q", "", textFilterCodec);
+  const [selectedPageIds, setSelectedPageIds] = useUrlFilterState("pageId", [], listFilterCodec);
+  const [preset, setPreset] = useUrlFilterState<DateRangePresetId>("date", "28d", POST_DATE_CODEC);
+  const [customRange, setCustomRange] = useUrlFilterState<CustomDateRange | undefined>("range", undefined, POST_RANGE_CODEC);
 
   const [pages, setPages] = useState<PageOption[]>([]);
   const [allPosts, setAllPosts] = useState<PostMetric[]>([]);

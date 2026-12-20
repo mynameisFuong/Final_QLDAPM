@@ -12,6 +12,7 @@ import configuration from './config/configuration';
 import { validate } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { MailModule } from './modules/mail/mail.module';
 import { UsersModule } from './modules/users/users.module';
 import { FbGraphModule } from './modules/fb-graph/fb-graph.module';
 import { FbTokenModule } from './modules/fb-token/fb-token.module';
@@ -40,6 +41,11 @@ import { ZaloWebhookModule } from './modules/zalo-webhook/zalo-webhook.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: [
+        join(__dirname, '..', '..', '.env'),
+        join(__dirname, '..', '.env'),
+        '.env',
+      ],
       load: [configuration],
       validate,
       // .env composes the redirect and CORS URLs out of ${PORT} / ${FE_PORT};
@@ -65,6 +71,7 @@ import { ZaloWebhookModule } from './modules/zalo-webhook/zalo-webhook.module';
     }),
     ScheduleModule.forRoot(),
     PrismaModule,
+    MailModule,
     HealthModule,
     AuthModule,
     UsersModule,

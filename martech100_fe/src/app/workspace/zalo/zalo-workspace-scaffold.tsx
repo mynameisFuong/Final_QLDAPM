@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { PageHeader } from "@/app/workspace/components";
 import type { WorkspaceNavId } from "@/app/workspace/workspace-nav";
@@ -19,7 +19,7 @@ export function ZaloWorkspaceScaffold({
   searchPlaceholder: string;
   children: (query: string, onQueryChange: (value: string) => void) => ReactNode;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useUrlFilterState("q", "", textFilterCodec);
 
   return (
     <DashboardShell

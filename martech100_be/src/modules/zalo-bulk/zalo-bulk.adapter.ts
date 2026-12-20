@@ -1,3 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import {
+  assertLocalDemoDatabase,
+  localDemoDatabaseEnabled,
+} from '../../common/local-demo-database';
 import { HttpException, Inject, Injectable } from '@nestjs/common';
 import { ZaloApiError } from 'zca-js';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -21,6 +26,7 @@ import {
   BulkOutcome,
   BulkProviderError,
   BULK_IMAGE_TIMEOUT_MS,
+  BULK_LOOKUP_HOURLY_COOLDOWN_MS,
   BULK_LOOKUP_TIMEOUT_MS,
   BULK_PROVIDER_TIMEOUT_MS,
   BULK_READY_TIMEOUT_MS,
@@ -29,8 +35,14 @@ import {
 const RATE_LIMITED_PATTERN = /rate.?limit|too many|quá nhiều|hạn mức/;
 const PROTECTED_PATTERN =
   /captcha|checkpoint|spam|tạm khóa|tạm khoá|temporarily blocked/;
+const STRANGER_MESSAGE_BLOCKED_PATTERN =
+  /(bị chặn|bị cấm) nhắn tin (với|cho) người lạ/;
+const LOOKUP_HOURLY_LIMIT_PATTERN =
+  /tìm số điện thoại quá nhiều lần trong 1 giờ/;
+const LOOKUP_DAILY_LIMIT_PATTERN =
+  /tìm số điện thoại quá nhiều lần trong 1 ngày/;
 const CANNOT_MESSAGE_PATTERN =
-  /không thể nhận tin nhắn từ bạn|không nhận tin nhắn từ người lạ|cannot receive messages from you|privacy settings/;
+  /không thể nhận tin nhắn từ bạn|không nhận tin nhắn từ người lạ|không muốn nhận tin nhắn|cannot receive messages from you|privacy settings/;
 const SEARCH_RESTRICTED_PATTERN =
   /(không|chưa) cho phép (người lạ |ai )?tìm kiếm|tìm kiếm.{0,30}(riêng tư|bị chặn|bị hạn chế)|search.{0,30}(privacy|not allowed|disabled)/;
 const TRANSPORT_PATTERN =
@@ -52,9 +64,13 @@ const OFFLINE_CODES = [
   'ZALO_EXPIRED',
   'ZALO_ACCOUNT_UNAVAILABLE',
 ];
+const STRANGER_MESSAGE_BLOCKED_CODES = ['802', '120'];
+const LOOKUP_HOURLY_LIMIT_CODES = ['312'];
+const LOOKUP_DAILY_LIMIT_CODES = ['313'];
 const SEARCH_RESTRICTED_CODES = ['212'];
-const NOT_FOUND_CODES = ['216'];
-const CANNOT_MESSAGE_CODES = ['123'];
+const NOT_FOUND_CODES = ['216', '219'];
+const RECIPIENT_BLOCKED_CODES = ['210'];
+const CANNOT_MESSAGE_CODES = ['119', '122', '123', '127'];
 
 const lookupTimeout = () =>
   new BulkProviderError(
@@ -151,6 +167,36 @@ export function classifyBulkError(
     return preDispatchFailure('ACCOUNT_OFFLINE', true);
   const status = error instanceof HttpException ? error.getStatus() : null;
   const message = error instanceof Error ? error.message.toLowerCase() : '';
+  if (
+    (code && LOOKUP_HOURLY_LIMIT_CODES.includes(code)) ||
+    LOOKUP_HOURLY_LIMIT_PATTERN.test(message)
+  )
+    return new BulkProviderError(
+      'LOOKUP_HOURLY_LIMIT',
+      'UNKNOWN_ERROR',
+      false,
+      code,
+      true,
+      true,
+      detail,
+      BULK_LOOKUP_HOURLY_COOLDOWN_MS,
+    );
+  if (
+    (code && LOOKUP_DAILY_LIMIT_CODES.includes(code)) ||
+    LOOKUP_DAILY_LIMIT_PATTERN.test(message)
+  )
+    return failure('LOOKUP_DAILY_LIMIT', 'UNKNOWN_ERROR', true, true, false);
+  if (
+    (code && STRANGER_MESSAGE_BLOCKED_CODES.includes(code)) ||
+    STRANGER_MESSAGE_BLOCKED_PATTERN.test(message)
+  )
+    return failure(
+      'STRANGER_MESSAGE_BLOCKED',
+      'UNKNOWN_ERROR',
+      true,
+      true,
+      false,
+    );
   if (status === 429 || RATE_LIMITED_PATTERN.test(message))
     return failure('PROVIDER_RATE_LIMITED', 'UNKNOWN_ERROR', true, true, true);
   if (PROTECTED_PATTERN.test(message))
@@ -160,6 +206,8 @@ export function classifyBulkError(
   if (lookup) {
     if (code && NOT_FOUND_CODES.includes(code))
       return failure('ZALO_USER_NOT_FOUND', 'NOT_FOUND', false);
+    if (code && RECIPIENT_BLOCKED_CODES.includes(code))
+      return failure('RECIPIENT_ACCOUNT_BLOCKED', 'CANNOT_MESSAGE', false);
     if (
       (code && SEARCH_RESTRICTED_CODES.includes(code)) ||
       SEARCH_RESTRICTED_PATTERN.test(message)
@@ -179,6 +227,8 @@ export function classifyBulkError(
       );
     return failure('PROVIDER_UNKNOWN_ERROR', 'UNVERIFIED', false, true);
   }
+  if (code && RECIPIENT_BLOCKED_CODES.includes(code))
+    return failure('RECIPIENT_ACCOUNT_BLOCKED', 'CANNOT_MESSAGE', false);
   if (
     (code && CANNOT_MESSAGE_CODES.includes(code)) ||
     CANNOT_MESSAGE_PATTERN.test(message)
@@ -208,6 +258,7 @@ export async function bulkDeadline<T>(
 @Injectable()
 export class ZaloBulkAdapter {
   private readonly assets: ZaloBulkAssetStore;
+  private readonly demoAccounts = new Map<string, string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -219,6 +270,17 @@ export class ZaloBulkAdapter {
   }
 
   async ready(userId: string, accountId: string): Promise<string> {
+    const account = await this.prisma.zaloPersonalConnection.findFirst({
+      where: { id: accountId, userId },
+      select: { connectionId: true, status: true, externalUserId: true },
+    });
+    if (account?.externalUserId?.startsWith('local-zalo-bulk-demo-v1:')) {
+      assertLocalDemoDatabase('ZALO_BULK_LOCAL_DEMO');
+      this.demoAccounts.set(accountId, userId);
+      return `local-zalo-bulk-demo:${accountId}`;
+    }
+    if (localDemoDatabaseEnabled('ZALO_BULK_LOCAL_DEMO'))
+      throw new BulkProviderError('LOCAL_DEMO_ONLY', 'UNKNOWN_ERROR', true);
     if (this.connector instanceof UnconfiguredZaloPersonalConnector)
       throw new BulkProviderError(
         'CONNECTOR_UNAVAILABLE',
@@ -228,10 +290,6 @@ export class ZaloBulkAdapter {
         true,
         true,
       );
-    const account = await this.prisma.zaloPersonalConnection.findFirst({
-      where: { id: accountId, userId },
-      select: { connectionId: true, status: true },
-    });
     const offline = () =>
       new BulkProviderError(
         'ACCOUNT_OFFLINE',
@@ -263,6 +321,28 @@ export class ZaloBulkAdapter {
   }
 
   async lookup(connectionId: string, phone: string) {
+    if (connectionId.startsWith('local-zalo-bulk-demo:')) {
+      assertLocalDemoDatabase('ZALO_BULK_LOCAL_DEMO');
+      const accountId = connectionId.slice('local-zalo-bulk-demo:'.length);
+      if (!this.demoAccounts.has(accountId))
+        throw new BulkProviderError('ACCOUNT_OFFLINE', 'UNKNOWN_ERROR', true);
+      const friend = await this.prisma.zaloFriend.findFirst({
+        where: {
+          accountId,
+          account: { userId: this.demoAccounts.get(accountId)! },
+          profile: { path: '$.phoneNumber', equals: phone },
+        },
+        select: { zaloUserId: true, name: true },
+      });
+      return friend
+        ? {
+            userId: friend.zaloUserId,
+            displayName: friend.name ?? '[DEMO] Khách',
+          }
+        : null;
+    }
+    if (localDemoDatabaseEnabled('ZALO_BULK_LOCAL_DEMO'))
+      throw new BulkProviderError('LOCAL_DEMO_ONLY', 'UNKNOWN_ERROR', true);
     try {
       return await bulkDeadline(
         this.connector.findContactByPhone(
@@ -283,6 +363,12 @@ export class ZaloBulkAdapter {
     targetUserId: string,
     displayName: string | null,
   ) {
+    if (this.demoAccounts.has(accountId)) {
+      assertLocalDemoDatabase('ZALO_BULK_LOCAL_DEMO');
+      return;
+    }
+    if (localDemoDatabaseEnabled('ZALO_BULK_LOCAL_DEMO'))
+      throw new BulkProviderError('LOCAL_DEMO_ONLY', 'UNKNOWN_ERROR', true);
     await this.sync
       .ensureDirectConversation(accountId, targetUserId, displayName)
       .catch(() => undefined);
@@ -334,6 +420,17 @@ export class ZaloBulkAdapter {
     attachment: ZaloPersonalOutgoingAttachment | undefined,
     timeout: number,
   ) {
+    if (this.demoAccounts.has(accountId)) {
+      assertLocalDemoDatabase('ZALO_BULK_LOCAL_DEMO');
+      if (this.demoAccounts.get(accountId) !== userId)
+        throw new BulkProviderError('ACCOUNT_OFFLINE', 'UNKNOWN_ERROR', true);
+      return {
+        messageId: `local-demo-${randomUUID()}`,
+        warning: null as string | null,
+      };
+    }
+    if (localDemoDatabaseEnabled('ZALO_BULK_LOCAL_DEMO'))
+      throw new BulkProviderError('LOCAL_DEMO_ONLY', 'UNKNOWN_ERROR', true);
     try {
       const result = await bulkDeadline(
         this.sync.sendMessage(

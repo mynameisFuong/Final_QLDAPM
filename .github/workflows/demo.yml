@@ -1,0 +1,13 @@
+name: Test demo with MySQL 8
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh docker/demo-env.sh
+      - run: docker compose --env-file .env.demo -f compose.demo.yml up --build --wait --wait-timeout 180
+      - run: docker compose --env-file .env.demo -f compose.demo.yml exec -T app node tests/smoke-demo.mjs

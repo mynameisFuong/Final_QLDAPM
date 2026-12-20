@@ -22,11 +22,16 @@ describe('OrganizationsService (multi-org membership)', () => {
     user: { update: jest.fn(), findMany: jest.fn() },
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
+  const query = {
+    setUnread: jest
+      .fn()
+      .mockResolvedValue({ unreadCount: 0, markedUnreadAt: null }),
+  };
   const service = new OrganizationsService(
     prisma,
     {} as never,
     {} as never,
-    {} as never,
+    query as never,
     {} as never,
     {} as never,
     {} as never,
@@ -34,6 +39,71 @@ describe('OrganizationsService (multi-org membership)', () => {
   );
 
   beforeEach(() => jest.clearAllMocks());
+
+  describe('shared Zalo read state', () => {
+    it('writes the account owner state when an authorized org admin opens or marks their thread', async () => {
+      prisma.organizationMember.findUnique.mockResolvedValue({ role: 'ADMIN' });
+      await service.setMemberConversationUnread(
+        'org',
+        'admin',
+        'owner',
+        'thread',
+        true,
+      );
+      await service.setMemberConversationUnread(
+        'org',
+        'admin',
+        'owner',
+        'thread',
+        false,
+      );
+      expect(query.setUnread).toHaveBeenNthCalledWith(
+        1,
+        'owner',
+        'thread',
+        true,
+      );
+      expect(query.setUnread).toHaveBeenNthCalledWith(
+        2,
+        'owner',
+        'thread',
+        false,
+      );
+      expect(prisma.organizationMember.findUnique).toHaveBeenCalledWith({
+        where: { orgId_userId: { orgId: 'org', userId: 'owner' } },
+      });
+    });
+    it('rejects actors without org admin permission', async () => {
+      prisma.organizationMember.findUnique.mockResolvedValue({
+        role: 'MEMBER',
+      });
+      await expect(
+        service.setMemberConversationUnread(
+          'org',
+          'member',
+          'owner',
+          'thread',
+          true,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(query.setUnread).not.toHaveBeenCalled();
+    });
+    it('rejects targets outside the organization', async () => {
+      prisma.organizationMember.findUnique
+        .mockResolvedValueOnce({ role: 'ADMIN' })
+        .mockResolvedValueOnce(null);
+      await expect(
+        service.setMemberConversationUnread(
+          'org',
+          'admin',
+          'foreign',
+          'thread',
+          true,
+        ),
+      ).rejects.toThrow();
+      expect(query.setUnread).not.toHaveBeenCalled();
+    });
+  });
 
   describe('createOrganization', () => {
     it('lets a user who already belongs to one org create a second one', async () => {
@@ -141,8 +211,16 @@ describe('OrganizationsService (multi-org membership)', () => {
   describe('updateMemberRole', () => {
     it('lets an org admin promote another member to admin', async () => {
       prisma.organizationMember.findUnique
-        .mockResolvedValueOnce({ orgId: 'org-a', userId: 'admin-1', role: 'ADMIN' }) // assertAdmin(caller)
-        .mockResolvedValueOnce({ orgId: 'org-a', userId: 'target-1', role: 'MEMBER' }) // target lookup
+        .mockResolvedValueOnce({
+          orgId: 'org-a',
+          userId: 'admin-1',
+          role: 'ADMIN',
+        }) // assertAdmin(caller)
+        .mockResolvedValueOnce({
+          orgId: 'org-a',
+          userId: 'target-1',
+          role: 'MEMBER',
+        }) // target lookup
         .mockResolvedValueOnce({
           orgId: 'org-a',
           userId: 'admin-1',

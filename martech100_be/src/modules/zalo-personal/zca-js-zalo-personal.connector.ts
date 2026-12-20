@@ -13,8 +13,10 @@ import {
   ZaloPersonalConnectorContext,
   ZaloPersonalConnectorStatus,
   ZaloPersonalContact,
+  ZaloPersonalDeleteChatLastMessage,
   ZaloPersonalFriendRequestOutcome,
   ZaloPersonalFriendRequestStatus,
+  ZaloPersonalReceivedFriendRequest,
   ZaloPersonalGroupMember,
   ZaloPersonalGroupSummary,
   ZaloPersonalHistoryPage,
@@ -558,6 +560,36 @@ export class ZcaJsZaloPersonalConnector implements ZaloPersonalConnector {
     message: string,
   ): Promise<ZaloPersonalFriendRequestOutcome> {
     return this.manager.sendFriendRequest(connectionId, userId, message);
+  }
+
+  listReceivedFriendRequests(
+    connectionId: string,
+  ): Promise<ZaloPersonalReceivedFriendRequest[]> {
+    return this.manager.listReceivedFriendRequests(connectionId);
+  }
+
+  acceptFriendRequest(connectionId: string, userId: string): Promise<void> {
+    return this.manager.acceptFriendRequest(connectionId, userId);
+  }
+
+  rejectFriendRequest(connectionId: string, userId: string): Promise<void> {
+    return this.manager.rejectFriendRequest(connectionId, userId);
+  }
+
+  removeFriend(connectionId: string, userId: string): Promise<void> {
+    return this.manager.removeFriend(connectionId, userId);
+  }
+
+  deleteChat(
+    context: ZaloPersonalThreadContext,
+    lastMessage: ZaloPersonalDeleteChatLastMessage,
+  ): Promise<void> {
+    return this.manager.deleteChat(
+      context.connectionId,
+      context.threadId,
+      context.threadType,
+      lastMessage,
+    );
   }
 
   addGroupMembers(

@@ -7,6 +7,7 @@ export interface CrmScope {
   userId: string;
   scopeKey: string;
   orgId?: string;
+  requireSourceAssignment?: boolean;
   admin: boolean;
   pageIds: string[];
   zaloIds: string[];
@@ -50,6 +51,7 @@ export class CrmAccessService {
     userId: string,
     db: Prisma.TransactionClient = this.prisma,
     orgId?: string,
+    requireSourceAssignment = false,
   ): Promise<CrmScope> {
     // CRM has one implicit workspace: keep the earliest membership when a
     // user joins additional organizations. Never combine their roles/accounts.
@@ -66,7 +68,9 @@ export class CrmAccessService {
           });
     if (orgId !== undefined && !membership)
       throw new ForbiddenException('Assignee is not in this organization');
-    const admin = await this.isAdmin(userId, db, membership);
+    const admin = !requireSourceAssignment
+      ? await this.isAdmin(userId, db, membership)
+      : membership?.role === 'ADMIN';
     const owners =
       membership && admin
         ? (
@@ -113,15 +117,30 @@ export class CrmAccessService {
       where: { pageId: { in: facebookPageIds } },
       select: { id: true },
     });
+    const assignments = !requireSourceAssignment
+      ? undefined
+      : await db.mcpOrganizationSource.findMany({
+          where: { orgId, kind: { in: ['FACEBOOK_PAGE', 'ZALO_ACCOUNT'] } },
+          select: { kind: true, sourceId: true },
+        });
+    const allowed = (kind: string, id: string) =>
+      assignments === undefined ||
+      assignments.some((row) => row.kind === kind && row.sourceId === id);
+    const allowedAccounts = accounts.filter((account) =>
+      allowed('ZALO_ACCOUNT', account.id),
+    );
     return {
       userId,
       scopeKey: membership ? `org:${membership.orgId}` : `user:${userId}`,
       orgId: membership?.orgId,
+      ...(requireSourceAssignment ? { requireSourceAssignment: true } : {}),
       admin,
-      pageIds: pages.map((p) => p.id),
-      zaloIds: accounts.map((a) => a.id),
+      pageIds: pages
+        .filter((p) => allowed('FACEBOOK_PAGE', p.id))
+        .map((p) => p.id),
+      zaloIds: allowedAccounts.map((a) => a.id),
       zaloOwnIds: Object.fromEntries(
-        accounts.map((a) => [a.id, a.externalUserId]),
+        allowedAccounts.map((a) => [a.id, a.externalUserId]),
       ),
     };
   }
@@ -191,7 +210,22 @@ export class CrmAccessService {
     return scope.pageIds.includes(conversation.pageId);
   }
 
-  async assertFacebookReply(userId: string, facebookPageId: string) {
+  async assertFacebookReply(
+    userId: string,
+    facebookPageId: string,
+    orgId?: string,
+  ) {
+    const orgScope =
+      orgId === undefined
+        ? undefined
+        : await this.scope(userId, undefined, orgId, true);
+    if (orgScope) {
+      const page = await this.prisma.facebookPage.findFirst({
+        where: { pageId: facebookPageId, id: { in: orgScope.pageIds } },
+        select: { id: true },
+      });
+      if (!page) throw new ForbiddenException();
+    }
     const granted = await this.prisma.userPagePermission.count({
       where: {
         userId,
@@ -205,7 +239,7 @@ export class CrmAccessService {
     // An explicit grant is missing — only an admin falls back to owning the
     // Facebook connection that surfaced this Page (see scope() above); a
     // plain member still needs canReplyMessage approved on their own row.
-    const admin = await this.isAdmin(userId);
+    const admin = orgScope?.admin ?? (await this.isAdmin(userId));
     const owned =
       admin &&
       (await this.prisma.facebookPageAccessConnection.count({

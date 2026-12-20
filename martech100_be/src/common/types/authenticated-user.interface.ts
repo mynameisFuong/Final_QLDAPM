@@ -5,4 +5,5 @@ export interface AuthenticatedUser {
   username: string;
   email: string;
   role: UserRole;
+  delegated?: { orgId?: string; scopes: string[] };
 }

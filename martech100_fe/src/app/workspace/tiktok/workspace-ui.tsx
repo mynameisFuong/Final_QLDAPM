@@ -1,0 +1,91 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import {
+  VideoChannelCard,
+  VideoPageHeader,
+  VideoPeriodFilter,
+  VideoStatCard,
+  VideoStatGrid,
+  VideoViewToggle,
+  videoUi,
+  type VideoPeriodValue,
+} from "@/app/workspace/video-shared";
+
+export {
+  VideoChannelCard,
+  VideoPageHeader,
+  VideoPeriodFilter,
+  VideoStatCard,
+  VideoStatGrid,
+  VideoViewToggle,
+  videoUi,
+  type VideoPeriodValue,
+};
+
+export const videoPanel = `${videoUi.card} p-5`;
+export const videoControl = `${videoUi.input} h-9 min-w-0 px-3 text-xs font-medium`;
+export const videoButton = `${videoUi.secondaryButton} h-9`;
+export type VideoPeriod = "7" | "30" | "90" | "custom";
+
+export function TikTokPageHeader({
+  page,
+  actions,
+}: {
+  page: "reports" | "growth" | "videos" | "posts" | "comments" | "accounts";
+  actions?: ReactNode;
+}) {
+  const t = useTranslations("workspaceTiktok.unified");
+  return (
+    <VideoPageHeader
+      breadcrumbs={[
+        { label: "Martech100", href: "/" },
+        { label: "TikTok", href: "/workspace/tiktok/reports" },
+        { label: t(page) },
+      ]}
+      title={t(`${page}Title`)}
+      description={t(`${page}Description`)}
+      actions={actions}
+    />
+  );
+}
+
+export function TikTokPeriodFilter({
+  period,
+  from,
+  to,
+  onPeriod,
+  onFrom,
+  onTo,
+}: {
+  period: VideoPeriod;
+  from: string;
+  to: string;
+  onPeriod: (value: VideoPeriod) => void;
+  onFrom: (value: string) => void;
+  onTo: (value: string) => void;
+}) {
+  const t = useTranslations("workspaceTiktok.unified");
+  return (
+    <VideoPeriodFilter
+      period={period}
+      from={from}
+      to={to}
+      onPeriodChange={(next) => {
+        if (next !== "all") onPeriod(next);
+      }}
+      onFromChange={onFrom}
+      onToChange={onTo}
+      labels={{
+        ariaLabel: t("period"),
+        days7: t("days", { count: 7 }),
+        days30: t("days", { count: 30 }),
+        days90: t("days", { count: 90 }),
+        custom: t("custom"),
+        from: t("from"),
+        to: t("to"),
+      }}
+    />
+  );
+}

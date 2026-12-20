@@ -177,7 +177,7 @@
     "unexpectedError": "Đã có lỗi xảy ra. Vui lòng thử lại.",
     "invalidAuthUrl": "Đường dẫn xác thực Facebook không hợp lệ.",
     "connectStartError": "Không thể bắt đầu kết nối Facebook. Vui lòng thử lại.",
-    "searchPlaceholder": "Tìm kiếm trong cài đặt...",
+    "searchPlaceholder": "Tìm Page theo tên, ID hoặc danh mục...",
     "mobileTitle": "Cài đặt Facebook",
     "breadcrumbSettings": "Cài đặt",
     "title": "Kết nối Facebook",

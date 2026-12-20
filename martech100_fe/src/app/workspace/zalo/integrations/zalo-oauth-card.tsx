@@ -16,7 +16,11 @@ import {
  * method exists alongside it. Stating that here keeps someone from picking
  * this method and then wondering where the inbox is.
  */
-export function ZaloOAuthCard() {
+export function ZaloOAuthCard({
+  hideWhenUnconfigured = false,
+}: {
+  hideWhenUnconfigured?: boolean;
+} = {}) {
   const t = useTranslations("workspaceZaloDashboard.oauthCard");
   const { connection, error, pendingAction, connect, disconnect, retry } =
     useZaloOAuthConnection();
@@ -34,6 +38,10 @@ export function ZaloOAuthCard() {
   const isPending = pendingAction !== null;
   const isConnected = connection?.connected === true;
   const isConfigured = connection?.configured !== false;
+
+  if (hideWhenUnconfigured && !isLoading && !error && !isConfigured && !isConnected) {
+    return null;
+  }
 
   return (
     <article className="dashboard-hover-lift flex min-h-[310px] min-w-0 flex-col rounded-2xl border border-[#E4EAF3] bg-white p-5 shadow-[0_5px_18px_rgba(28,56,104,0.05)] dark:border-slate-800 dark:bg-[#111827] sm:p-6">

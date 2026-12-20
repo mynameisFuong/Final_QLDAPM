@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
   FileText,
@@ -15,11 +16,11 @@ import { zaloUploadMime } from "./zalo-phase-a-state";
 import styles from "./zalo-inbox.module.css";
 
 const DocumentPreview = lazy(() => import("./zalo-document-preview"));
-export function fileKind(filename: string) {
+export function fileKind(filename: string, t: ReturnType<typeof useTranslations<"inbox.zalo.media">>) {
   const extension = filename.split(".").pop()?.toLowerCase() ?? "";
   if (["xls", "xlsx", "csv"].includes(extension))
     return {
-      label: "Bảng tính",
+      label: t("spreadsheet"),
       Icon: FileSpreadsheet,
       color: "text-emerald-600 bg-emerald-500/10",
     };
@@ -34,7 +35,7 @@ export function fileKind(filename: string) {
     };
   if (["jpg", "jpeg", "png", "gif", "webp"].includes(extension))
     return {
-      label: "Hình ảnh",
+      label: t("image"),
       Icon: ImageIcon,
       color: "text-violet-500 bg-violet-500/10",
     };
@@ -42,18 +43,19 @@ export function fileKind(filename: string) {
     return { label: "Video", Icon: Play, color: "text-sky-500 bg-sky-500/10" };
   if (extension === "zip")
     return {
-      label: "Tệp nén",
+      label: t("archive"),
       Icon: FileArchive,
       color: "text-amber-500 bg-amber-500/10",
     };
-  return { label: "Tệp", Icon: File, color: "text-slate-500 bg-slate-500/10" };
+  return { label: t("file"), Icon: File, color: "text-slate-500 bg-slate-500/10" };
 }
 
 export function FileTypeBadge({ filename }: { filename: string }) {
-  const { Icon, color } = fileKind(filename);
+  const t = useTranslations("inbox.zalo.media");
+  const { Icon, color } = fileKind(filename, t);
   const extension = filename.split(".").pop()?.toUpperCase() ?? "";
   if (["PDF", "DOC", "DOCX", "XLS", "XLSX", "PPT", "PPTX", "TXT"].includes(extension)) {
-    return <span className={styles.documentBadge} data-kind={extension} aria-label={`Tệp ${extension}`}><Icon strokeWidth={1.5} aria-hidden="true" /><span>{extension}</span></span>;
+    return <span className={styles.documentBadge} data-kind={extension} aria-label={t("fileType", { extension })}><Icon strokeWidth={1.5} aria-hidden="true" /><span>{extension}</span></span>;
   }
   return (
     <span
@@ -71,6 +73,8 @@ export function ZaloFilePreview({
   file: File;
   onClose: () => void;
 }) {
+  const t = useTranslations("inbox.zalo.media");
+  const locale = useLocale();
   const [url, setUrl] = useState<string | null>(null);
   const mime = zaloUploadMime(file);
   useEffect(() => {
@@ -80,19 +84,19 @@ export function ZaloFilePreview({
     return () => URL.revokeObjectURL(next);
   }, [file]);
   return (
-    <InboxDialog presentation="sheet" label="Xem trước tệp" onClose={onClose}>
+    <InboxDialog presentation="sheet" label={t("filePreview")} onClose={onClose}>
       <div className="mb-4 flex min-w-0 items-center gap-3">
         <FileTypeBadge filename={file.name} />
         <div className="min-w-0">
           <p className="break-words font-semibold [overflow-wrap:anywhere]">
             {file.name}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {fileKind(file.name).label} ·{" "}
-            {(file.size / 1048576).toLocaleString("vi-VN", {
+          <p className="mt-1 text-xs text-[#52627A] dark:text-[#A3B1C6]">
+            {fileKind(file.name, t).label} ·{" "}
+            {(file.size / 1048576).toLocaleString(locale, {
               maximumFractionDigits: 2,
             })}{" "}
-            MB · Chưa gửi
+            MB · {t("unsent")}
           </p>
         </div>
       </div>
@@ -114,14 +118,14 @@ export function ZaloFilePreview({
         ) : mime === "application/pdf" ? (
           <iframe
             src={url}
-            title={`Xem trước ${file.name}`}
-            className="h-[45dvh] w-full rounded-xl border border-slate-200 bg-white"
+            title={t("previewName", { name: file.name })}
+            className="h-[45dvh] w-full rounded-xl border border-[#E3E9F3] bg-white dark:border-[rgba(120,160,220,0.16)]"
           />
         ) : (
           <Suspense
             fallback={
               <p role="status" className="p-4 text-sm">
-                Đang mở bản xem trước…
+                {t("openingPreview")}
               </p>
             }
           >
@@ -129,8 +133,8 @@ export function ZaloFilePreview({
           </Suspense>
         ))}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">
-          Chỉ gửi khi bạn xác nhận trong danh sách tệp.
+        <p className="text-xs text-[#52627A] dark:text-[#A3B1C6]">
+          {t("confirmSend")}
         </p>
         {url && (
           <a
@@ -139,7 +143,7 @@ export function ZaloFilePreview({
             className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs text-blue-500"
           >
             <ExternalLink size={14} />
-            Mở tệp gốc
+            {t("openOriginal")}
           </a>
         )}
       </div>

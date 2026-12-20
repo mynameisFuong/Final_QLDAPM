@@ -2,6 +2,7 @@ node_modules
 dist
 coverage
 .env
+.local-mysql/
 *.log
 .DS_Store
 .adminjs/

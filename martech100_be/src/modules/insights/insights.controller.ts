@@ -1,6 +1,9 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InsightSyncScope } from '@prisma/client';
+import { McpScope } from '../../common/decorators/mcp-scope.decorator';
+import { selectedMcpOrg } from '../../common/mcp-org';
+import { CrmAccessService } from '../crm/crm-access.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
 import { InsightRangeDto } from './dto/insight-range.dto';
@@ -31,12 +34,20 @@ export class InsightsController {
     private readonly adsService: InsightsAdsService,
     private readonly configService: ConfigService,
     private readonly fbTokenService: FbTokenService,
+    private readonly access: CrmAccessService,
   ) {}
 
+  private async pageScope(user: AuthenticatedUser) {
+    const orgId = selectedMcpOrg(user);
+    if (orgId === undefined) return undefined;
+    return (await this.access.scope(user.id, undefined, orgId, true)).pageIds;
+  }
+
   /** Every connected page, with its freshness. */
+  @McpScope('reports:read')
   @Get('pages')
-  listPages() {
-    return this.queryService.listPages();
+  async listPages(@CurrentUser() user: AuthenticatedUser) {
+    return this.queryService.listPages(await this.pageScope(user));
   }
 
   /** Post counts across every connected page: all-time, today, last 7 days. */
@@ -46,9 +57,21 @@ export class InsightsController {
   }
 
   /** Homepage roll-up across every linked Page: totals, daily trend, leaderboard, recent posts. */
+  @Get('hub-summary')
+  getHubSummary(@Query() range: InsightRangeDto) {
+    return this.queryService.getHubSummary(range);
+  }
+
+  @McpScope('reports:read')
   @Get('overview')
-  getPlatformOverview(@Query() range: InsightRangeDto) {
-    return this.queryService.getPlatformOverview(range);
+  async getPlatformOverview(
+    @Query() range: InsightRangeDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.queryService.getPlatformOverview(
+      range,
+      await this.pageScope(user),
+    );
   }
 
   /** Posts across every connected page — sortable by reach/views/comments/etc, paginated. Backs `channels/posts`. */
@@ -62,33 +85,52 @@ export class InsightsController {
    * Graph metrics back them. Lets the frontend build its dashboard from the
    * backend's definitions instead of duplicating the metric list.
    */
+  @McpScope('reports:read')
   @Get('metrics')
   describeMetrics() {
     return this.queryService.describeMetrics();
   }
 
   /** Every KPI total for the range, plus period-over-period change. */
+  @McpScope('reports:read')
   @Get('pages/:pageId/overview')
-  getOverview(
+  async getOverview(
+    @CurrentUser() user: AuthenticatedUser,
     @Param('pageId') pageId: string,
     @Query() range: InsightRangeDto,
   ) {
-    return this.queryService.getOverview(pageId, range);
+    return this.queryService.getOverview(
+      pageId,
+      range,
+      await this.pageScope(user),
+    );
   }
 
   /** Day-by-day series: reach, impressions, followers, engagement, inbox. */
+  @McpScope('reports:read')
   @Get('pages/:pageId/daily')
-  getDaily(@Param('pageId') pageId: string, @Query() range: InsightRangeDto) {
+  async getDaily(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('pageId') pageId: string,
+    @Query() range: InsightRangeDto,
+  ) {
+    await this.pageScope(user);
     return this.queryService.getDaily(pageId, range);
   }
 
   /** Top posts leaderboard; `sortBy` is any column of the post table. */
+  @McpScope('reports:read')
   @Get('pages/:pageId/top-posts')
-  getTopPosts(
+  async getTopPosts(
+    @CurrentUser() user: AuthenticatedUser,
     @Param('pageId') pageId: string,
     @Query() query: ListTopPostsDto,
   ) {
-    return this.queryService.getTopPosts(pageId, query);
+    return this.queryService.getTopPosts(
+      pageId,
+      query,
+      await this.pageScope(user),
+    );
   }
 
   /** Video views and retention. */

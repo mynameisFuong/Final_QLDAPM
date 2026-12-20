@@ -1,0 +1,34 @@
+# Overlay for fresh installations or local dev using a bundled MySQL 8.0 container:
+#   docker compose -f docker-compose.yml -f docker-compose.local-db.yml up -d --build
+services:
+  db:
+    image: mysql:8.0
+    container_name: martech100_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-martech100}
+      MYSQL_USER: ${MYSQL_USER:-martech100}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - '${MYSQL_PORT:-3306}:3306'
+    healthcheck:
+      test:
+        ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-u', 'root', '-p${MYSQL_ROOT_PASSWORD:-change_me_root}']
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+
+  app:
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER:-martech100}:${MYSQL_PASSWORD:-change_me}@db:3306/${MYSQL_DATABASE:-martech100}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+
+volumes:
+  mysql_data:

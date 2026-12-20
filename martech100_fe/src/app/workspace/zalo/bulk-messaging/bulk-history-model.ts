@@ -4,6 +4,7 @@ export type HistoryFilter = "all" | "CANCELLED" | "COMPLETED" | "active";
 
 export const ACTIVE_STATUSES: readonly string[] = [
   "DRAFT",
+  "SCHEDULED",
   "RUNNING",
   "PAUSED",
   "CANCELLING",

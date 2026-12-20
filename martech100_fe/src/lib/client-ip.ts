@@ -1,18 +1,18 @@
 import "server-only";
 
-/**
- * `x-forwarded-for` can be a comma-separated chain (one entry per proxy hop);
- * the first entry is the original client. Falls back to `x-real-ip`.
- *
- * When there is no reverse proxy at all (e.g. local dev, or a self-hosted
- * deployment exposed directly), Next.js's own request handling already fills
- * in `x-forwarded-for` from the raw TCP connection before any route code
- * runs, so this still resolves to a real address rather than null.
- */
+/** The ingress proxy must overwrite client-supplied forwarding headers. */
 export function getClientIp(incomingHeaders: Headers): string | null {
-  const xForwardedFor = incomingHeaders.get("x-forwarded-for");
-  if (xForwardedFor) {
-    return xForwardedFor.split(",")[0].trim();
-  }
-  return incomingHeaders.get("x-real-ip");
+  const forwarded = incomingHeaders.get("x-forwarded-for")
+    ?.split(",").map((value) => value.trim()).find(Boolean);
+  return forwarded || incomingHeaders.get("x-real-ip")?.trim() || null;
+}
+
+/** Copy browser attribution only; never copy cookies or other credentials. */
+export function getClientAttributionHeaders(incomingHeaders: Headers): Record<string, string> {
+  const ip = getClientIp(incomingHeaders);
+  const userAgent = incomingHeaders.get("user-agent");
+  return {
+    ...(ip ? { "X-Forwarded-For": ip } : {}),
+    ...(userAgent ? { "User-Agent": userAgent } : {}),
+  };
 }

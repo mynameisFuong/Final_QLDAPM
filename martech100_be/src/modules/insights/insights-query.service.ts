@@ -69,8 +69,11 @@ export class InsightsQueryService {
    * user with access to the app can see its data once it has been synced.
    * Never exposes page tokens.
    */
-  async listPages() {
+  async listPages(allowedPageIds?: string[]) {
     const pages = await this.prisma.facebookPage.findMany({
+      ...(allowedPageIds === undefined
+        ? {}
+        : { where: { id: { in: allowedPageIds } } }),
       select: {
         id: true,
         pageId: true,
@@ -159,13 +162,20 @@ export class InsightsQueryService {
     const startOfTomorrow = addDays(startOfToday, 1);
     const sevenDaysAgo = addDays(startOfToday, -6);
 
+    const activePageFilter = { page: { isActive: true } };
     const [total, today, last7Days] = await Promise.all([
-      this.prisma.pagePostInsight.count(),
+      this.prisma.pagePostInsight.count({ where: activePageFilter }),
       this.prisma.pagePostInsight.count({
-        where: { publishedAt: { gte: startOfToday, lt: startOfTomorrow } },
+        where: {
+          ...activePageFilter,
+          publishedAt: { gte: startOfToday, lt: startOfTomorrow },
+        },
       }),
       this.prisma.pagePostInsight.count({
-        where: { publishedAt: { gte: sevenDaysAgo, lt: startOfTomorrow } },
+        where: {
+          ...activePageFilter,
+          publishedAt: { gte: sevenDaysAgo, lt: startOfTomorrow },
+        },
       }),
     ]);
 
@@ -177,11 +187,27 @@ export class InsightsQueryService {
    * totals, a day-by-day trend, a Page leaderboard and the newest posts.
    * Unlike `getOverview`, this is never scoped to a single Page.
    */
-  async getPlatformOverview(dto: InsightRangeDto) {
+  async getHubSummary(dto: InsightRangeDto) {
+    const range = this.resolveRange(dto);
+    const totals = await this.prisma.pageInsightDaily.aggregate({
+      where: {
+        page: { isActive: true, linkStatus: 'LINKED' },
+        date: { gte: range.from, lte: range.to },
+      },
+      _sum: { comments: true },
+    });
+    return { totals: { comments: totals._sum.comments ?? 0 } };
+  }
+
+  async getPlatformOverview(dto: InsightRangeDto, allowedPageIds?: string[]) {
     const range = this.resolveRange(dto);
 
     const activePages = await this.prisma.facebookPage.findMany({
-      where: { isActive: true, linkStatus: 'LINKED' },
+      where: {
+        isActive: true,
+        linkStatus: 'LINKED',
+        ...(allowedPageIds === undefined ? {} : { id: { in: allowedPageIds } }),
+      },
       select: { id: true, pageId: true, pageName: true, avatarUrl: true },
     });
     const pageIds = activePages.map((page) => page.id);
@@ -272,8 +298,11 @@ export class InsightsQueryService {
           date: formatDate(date),
           posts: 0,
           comments: 0,
+          reactions: 0,
           shares: 0,
           newConversations: 0,
+          reach: 0,
+          engagements: 0,
         },
       ]),
     );
@@ -281,13 +310,36 @@ export class InsightsQueryService {
       const bucket = dailyByDate.get(formatDate(toUtcDate(row.date)));
       if (bucket) {
         bucket.comments += row.comments;
+        bucket.reactions += row.reactions;
         bucket.shares += row.shares;
         bucket.newConversations += row.newConversations;
+        bucket.reach += row.reach;
+        bucket.engagements += row.engagements;
       }
     }
+    const postReachByDate = new Map<string, number>();
+    const postEngByDate = new Map<string, number>();
     for (const post of posts) {
-      const bucket = dailyByDate.get(formatDate(toUtcDate(post.publishedAt)));
-      if (bucket) bucket.posts += 1;
+      const key = formatDate(toUtcDate(post.publishedAt));
+      const bucket = dailyByDate.get(key);
+      if (bucket) {
+        bucket.posts += 1;
+        if (post.reach > 0) {
+          postReachByDate.set(key, (postReachByDate.get(key) ?? 0) + post.reach);
+        }
+        if (post.engagements > 0) {
+          postEngByDate.set(
+            key,
+            (postEngByDate.get(key) ?? 0) + post.engagements,
+          );
+        }
+      }
+    }
+    for (const [key, bucket] of dailyByDate.entries()) {
+      if (bucket.reach === 0) bucket.reach = postReachByDate.get(key) ?? 0;
+      if (bucket.engagements === 0) {
+        bucket.engagements = postEngByDate.get(key) ?? 0;
+      }
     }
 
     const postsByPage = new Map<string, number>();
@@ -409,8 +461,12 @@ export class InsightsQueryService {
    * KPI totals for the range plus the same totals for the preceding range of
    * equal length, so the caller gets period-over-period change for free.
    */
-  async getOverview(pageId: string, dto: InsightRangeDto) {
-    const page = await this.findPageOrThrow(pageId);
+  async getOverview(
+    pageId: string,
+    dto: InsightRangeDto,
+    allowedPageIds?: string[],
+  ) {
+    const page = await this.findPageOrThrow(pageId, allowedPageIds);
     const range = this.resolveRange(dto);
     const previous: InsightsRange = {
       from: addDays(range.from, -range.days),
@@ -540,8 +596,12 @@ export class InsightsQueryService {
   // -----------------------------------------------------------------------
 
   /** "Bảng xếp hạng Top bài viết chung". */
-  async getTopPosts(pageId: string, dto: ListTopPostsDto) {
-    const page = await this.findPageOrThrow(pageId);
+  async getTopPosts(
+    pageId: string,
+    dto: ListTopPostsDto,
+    allowedPageIds?: string[],
+  ) {
+    const page = await this.findPageOrThrow(pageId, allowedPageIds);
     const range = this.resolveRange(dto);
     const sortBy = this.assertSortable(
       dto.sortBy ?? 'engagements',
@@ -610,6 +670,8 @@ export class InsightsQueryService {
       this.prisma.pagePostInsight.aggregate({
         where,
         _sum: {
+          reach: true,
+          impressions: true,
           reactions: true,
           comments: true,
           shares: true,
@@ -637,6 +699,8 @@ export class InsightsQueryService {
       },
       summary: {
         totalPosts: total,
+        reach: totals._sum.reach ?? 0,
+        impressions: totals._sum.impressions ?? 0,
         reactions: totals._sum.reactions ?? 0,
         comments: totals._sum.comments ?? 0,
         shares: totals._sum.shares ?? 0,
@@ -830,11 +894,17 @@ export class InsightsQueryService {
    * view its data. Ownership of the underlying Facebook connection no longer
    * gates visibility — only existence of the page does.
    */
-  async findPageOrThrow(pageId: string): Promise<FacebookPage> {
+  async findPageOrThrow(
+    pageId: string,
+    allowedPageIds?: string[],
+  ): Promise<FacebookPage> {
     // Accept either our row id or the Facebook page id, so callers that only
     // know the Facebook id do not have to look it up first.
     const page = await this.prisma.facebookPage.findFirst({
-      where: { OR: [{ id: pageId }, { pageId }] },
+      where: {
+        OR: [{ id: pageId }, { pageId }],
+        ...(allowedPageIds === undefined ? {} : { id: { in: allowedPageIds } }),
+      },
     });
     if (!page) {
       throw new NotFoundException(

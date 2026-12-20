@@ -1,10 +1,18 @@
 "use client";
 
+import type { ZaloPersonalAccount } from "@/services/integrations";
 import { apiFetch } from "@/lib/api-client";
+import { appendAccessToken, getToken } from "@/lib/auth-token-store";
 
 export const ZALO_BULK_PATH = "/api/zalo/bulk-campaigns";
 export type CampaignStatus =
-  "DRAFT" | "RUNNING" | "PAUSED" | "CANCELLING" | "COMPLETED" | "CANCELLED";
+  | "DRAFT"
+  | "SCHEDULED"
+  | "RUNNING"
+  | "PAUSED"
+  | "CANCELLING"
+  | "COMPLETED"
+  | "CANCELLED";
 export type RecipientStatus =
   | "PENDING"
   | "PROCESSING"
@@ -134,6 +142,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response as T;
 }
 
+export const listBulkAccounts = (signal?: AbortSignal) => request<{ accounts: ZaloPersonalAccount[]; limit: number }>("/accounts", { signal });
+
 export const listBulkCampaigns = (page: number, signal?: AbortSignal) =>
   request<BulkPage<BulkCampaignItem>>(
     `?page=${page}&limit=${CAMPAIGN_PAGE_SIZE}`,
@@ -180,7 +190,9 @@ export interface ImportResult {
 }
 
 export const bulkAssetUrl = (campaignId: string, assetId: string) =>
-  `${ZALO_BULK_PATH}/${encodeURIComponent(campaignId)}/assets/${encodeURIComponent(assetId)}`;
+  appendAccessToken(
+    `${ZALO_BULK_PATH}/${encodeURIComponent(campaignId)}/assets/${encodeURIComponent(assetId)}`,
+  );
 
 export const importBulkCampaign = (body: FormData, signal?: AbortSignal) =>
   request<ImportResult>("", {
@@ -203,9 +215,11 @@ export async function downloadBulkWorkbook(
   filename: string,
   signal?: AbortSignal,
 ) {
+  const token = getToken();
   const response = await fetch(`${ZALO_BULK_PATH}${path}`, {
     cache: "no-store",
     credentials: "same-origin",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(180_000)])
       : AbortSignal.timeout(180_000),

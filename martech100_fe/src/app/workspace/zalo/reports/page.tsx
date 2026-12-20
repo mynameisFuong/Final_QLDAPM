@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useUrlFilterState, choiceFilterCodec, textFilterCodec } from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import { CalendarDays, MessageCircle, MessagesSquare, UserRound, UsersRound } from "lucide-react";
 import {
@@ -16,6 +17,8 @@ import { useZaloWorkspaceConversations } from "../zalo-workspace-data";
 
 type Period = "7" | "30" | "90" | "all";
 const numberFormat = new Intl.NumberFormat("vi-VN");
+
+const ZALO_REPORT_PERIOD_CODEC = choiceFilterCodec<Period>(["7", "30", "90", "all"]);
 
 export default function ZaloReportsPage() {
   const t = useTranslations("workspaceZaloDashboard.reports");
@@ -35,8 +38,8 @@ function ReportsContent({ query }: { query: string }) {
   const t = useTranslations("workspaceZaloDashboard.reports");
   const { conversations, accounts, loading, error, unavailable } =
     useZaloWorkspaceConversations();
-  const [period, setPeriod] = useState<Period>("30");
-  const [accountId, setAccountId] = useState("all");
+  const [period, setPeriod] = useUrlFilterState<Period>("period", "30", ZALO_REPORT_PERIOD_CODEC);
+  const [accountId, setAccountId] = useUrlFilterState("account", "all", textFilterCodec);
   const [reportNow] = useState(() => Date.now());
 
   const scoped = useMemo(() => {

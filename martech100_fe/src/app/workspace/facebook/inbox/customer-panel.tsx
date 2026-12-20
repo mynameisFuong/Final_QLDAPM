@@ -1,5 +1,7 @@
 "use client";
 
+import { FacebookPageAvatar } from "../facebook-page-avatar";
+
 import { AnchoredPopover } from "@/app/components/anchored-popover";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -219,23 +221,14 @@ function ConversationMenu({ link }: { link?: string }) {
 }
 
 function PageAvatar({ page }: { page: FacebookPage }) {
-  if (page.pictureUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={page.pictureUrl}
-        alt=""
-        className="h-12 w-12 shrink-0 rounded-xl border border-[#E3E9F3] object-cover dark:border-[rgba(120,160,220,0.16)]"
-      />
-    );
-  }
   return (
-    <span
-      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[15px] font-semibold ring-1 ${avatarTone(page.name)}`}
-      aria-hidden
-    >
-      {initials(page.name)}
-    </span>
+    <FacebookPageAvatar
+      pageId={page.id}
+      name={page.name}
+      pictureUrl={page.pictureUrl}
+      className="h-12 w-12 text-[15px]"
+      roundedClass="rounded-xl"
+    />
   );
 }
 

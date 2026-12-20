@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ComponentType } from "react";
+import { useUrlFilterState, choiceFilterCodec } from "@/lib/use-url-filter-state";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, Eye, Heart, Info, MessageCircle, Share2, ThumbsDown, Users, X } from "lucide-react";
 import { downloadWorkbook, timestampForFilename } from "@/lib/excel-export";
@@ -17,6 +18,7 @@ export type AnalyticsResponse = {
   message?: string;
 };
 type MetricKey = "views" | "watchTime" | "subscribers";
+const YOUTUBE_METRIC_CODEC = choiceFilterCodec<MetricKey>(["views", "watchTime", "subscribers"]);
 
 export function downloadAnalyticsReport(analytics: AnalyticsResponse, channel: string | undefined, channelId: string) {
   const rows = analytics.rows ?? [];
@@ -51,7 +53,7 @@ function metricValue(row: AnalyticsRow, metric: MetricKey) {
 }
 
 export function TrendChart({ rows, loading, message, onSync }: { rows: AnalyticsRow[]; loading: boolean; message: string; onSync: () => void }) {
-  const [metric, setMetric] = useState<MetricKey>("views");
+  const [metric, setMetric] = useUrlFilterState<MetricKey>("metric", "views", YOUTUBE_METRIC_CODEC);
   const options: Array<{ key: MetricKey; label: string; color: string }> = [
     { key: "views", label: "Lượt xem", color: "#2563EB" }, { key: "watchTime", label: "Giờ xem", color: "#7C3AED" }, { key: "subscribers", label: "Đăng ký", color: "#059669" },
   ];

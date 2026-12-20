@@ -1,10 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import styles from "./zalo-inbox.module.css";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Copy, Forward, MoreHorizontal, Reply, Smile, Pin, Bookmark, CheckSquare, Info, ChevronRight, ChevronLeft, FileText, CalendarClock, Trash2, Undo2, X, Check } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
+import { conversationDisplayName, type ZaloConversation } from "./zalo-inbox-types";
 import { AnchoredPopover } from "@/app/components/anchored-popover";
 import { InboxDialog } from "./zalo-shared-media";
 import { canRecallEverywhere, isSameSourceDestination } from "./zalo-phase-a-state";
@@ -19,18 +22,19 @@ export function canForwardMessage(message: ActionMessage, capabilities: PhaseACa
   return Boolean(capabilities?.forwardText?.supported && message.message?.trim() && !message.attachment &&
     [null, "webchat", "chat.text"].includes(message.messageType) && !message.undoneAt && !message.pending);
 }
-const buttonClass = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-blue-50 focus-visible:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800";
+const buttonClass = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[#F4F7FC] focus-visible:bg-[#F4F7FC] disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-[#111F35] dark:focus-visible:bg-[#111F35]";
 
 /** Real message content is the anchor; all floating controls render outside chat overflow. */
-export function ZaloMessageActions({ message, conversationId, accountId, connected, destinations, capabilities, pinned, busy, readOnly = false, senderName, onReply, onReaction, onSelect, onRecalled, onPinsChanged, onNotice, onDone, children, className, batchMessages, batchAction, onBatchClose }: {
+export function ZaloMessageActions({ message, conversationId, accountId, connected, destinations: providedDestinations, capabilities, pinned, busy, readOnly = false, senderName, onReply, onReaction, onSelect, onRecalled, onPinsChanged, onNotice, onDone, children, className, batchMessages, batchAction, onBatchClose }: {
   message: ActionMessage; conversationId: string; accountId: string; connected: boolean;
-  destinations: Destination[]; capabilities: PhaseACapabilities | null; pinned: boolean; busy: boolean;
+  destinations?: Destination[]; capabilities: PhaseACapabilities | null; pinned: boolean; busy: boolean;
   readOnly?: boolean; senderName: string; onReply: () => void; onReaction: () => void; onSelect: () => void;
   onRecalled: (id: string, mode: "EVERYONE" | "ONLY_ME", undoneAt?: string) => void;
   onPinsChanged: () => void; onNotice: (notice: string) => void; onDone: () => void;
   children?: ReactNode; className?: string; batchMessages?: ActionMessage[];
   batchAction?: "forward" | "ONLY_ME"; onBatchClose?: () => void;
 }) {
+  const tz = useTranslations("inbox.zaloTools");
   const anchor = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -49,11 +53,40 @@ export function ZaloMessageActions({ message, conversationId, accountId, connect
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState("");
   const [mobile, setMobile] = useState(false);
-  const [reminderTitle, setReminderTitle] = useState((message.message ?? "Tin nhắn Zalo").slice(0, 500));
+  const [reminderTitle, setReminderTitle] = useState((message.message ?? tz("zaloMessage")).slice(0, 500));
   const [startsAt, setStartsAt] = useState("");
   const sources = batchMessages ?? [message];
   const canForward = !readOnly && sources.every(item => canForwardMessage(item, capabilities));
   const canReply = !readOnly && capabilities?.reply?.supported && message.canQuote && !message.pending;
+  const activeDialog = dialog ?? batchAction;
+  const [remoteDestinations, setRemoteDestinations] = useState<Destination[]>([]);
+  const destinations = providedDestinations ?? remoteDestinations;
+  useEffect(() => {
+    if (providedDestinations || activeDialog !== "forward" || readOnly) return;
+    const controller = new AbortController();
+    const load = async () => {
+      const recipients: Destination[] = [];
+      let offset = 0;
+      for (;;) {
+        const params = new URLSearchParams({ accountId, limit: "100", offset: String(offset) });
+        const page = await apiFetch<{ conversations: ZaloConversation[]; hasMore: boolean }>(
+          `inbox/zalo/conversations?${params}`, { signal: controller.signal },
+        );
+        for (const item of page.conversations) {
+          if (isSameSourceDestination(accountId, conversationId, item)) {
+            recipients.push({ ...item, name: conversationDisplayName(item) });
+          }
+        }
+        if (!page.hasMore || !page.conversations.length) break;
+        offset += page.conversations.length;
+      }
+      if (!controller.signal.aborted) setRemoteDestinations(recipients);
+    };
+    void load().catch((caught) => {
+      if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : tz("couldNotLoadRecipients"));
+    });
+    return () => controller.abort();
+  }, [accountId, activeDialog, conversationId, providedDestinations, readOnly, tz]);
   const targets = useMemo(() => destinations.filter(item => isSameSourceDestination(accountId, conversationId, item) && item.name.toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))), [destinations, accountId, conversationId, search]);
   const cancelPress = () => { if (press.current) clearTimeout(press.current.timer); press.current = null; };
   const hideHover = () => { if (hoverTimer.current) clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => {hoverTimer.current = null; setHover(false);}, 160); };
@@ -89,17 +122,17 @@ export function ZaloMessageActions({ message, conversationId, accountId, connect
   }, [menu]);
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(sources.map(item => item.message ?? "").join("\n\n")); closeMenu(); onNotice("Đã sao chép tin nhắn."); }
-    catch { closeMenu(); onNotice("Trình duyệt chưa cho phép sao chép. Hãy chọn văn bản để sao chép."); }
+    try { await navigator.clipboard.writeText(sources.map(item => item.message ?? "").join("\n\n")); closeMenu(); onNotice(tz("messageCopied")); }
+    catch { closeMenu(); onNotice(tz("yourBrowserDidNotAllowCopyingSelectThe")); }
   };
   const togglePin = async () => {
     if (pending || busy || readOnly) return;
     setPending(true);
     try {
       const result = await apiFetch<{messageId: string; mode: string; pinnedAt?: string; pinned?: boolean}>(`inbox/zalo/messages/${encodeURIComponent(message.messageId)}/pin`, {method:pinned ? "DELETE" : "POST"});
-      if (result.messageId !== message.messageId || result.mode !== "LOCAL" || (pinned ? result.pinned !== false : !result.pinnedAt)) throw new Error("Backend chưa xác nhận trạng thái ghim.");
-      onPinsChanged(); closeMenu(); onNotice(pinned ? "Đã bỏ ghim trong MARTECH." : "Đã ghim trong MARTECH.");
-    } catch (caught) { onNotice(caught instanceof Error ? caught.message : "Không cập nhật được ghim tin."); }
+      if (result.messageId !== message.messageId || result.mode !== "LOCAL" || (pinned ? result.pinned !== false : !result.pinnedAt)) throw new Error(tz("theServerHasNotConfirmedThePinStatus"));
+      onPinsChanged(); closeMenu(); onNotice(pinned ? tz("unpinnedInMartech") : tz("pinnedInMartech"));
+    } catch (caught) { onNotice(caught instanceof Error ? caught.message : tz("couldNotUpdateThePin")); }
     finally { setPending(false); }
   };
   const forward = async () => {
@@ -109,19 +142,19 @@ export function ZaloMessageActions({ message, conversationId, accountId, connect
     const total = sources.length * destinationIds.length;
     try {
       for (const source of sources) for (const destinationId of destinationIds) {
-        if (!destinations.some(item => item.conversationId === destinationId && isSameSourceDestination(accountId, conversationId, item))) throw new Error("Người nhận không thuộc tài khoản Zalo nguồn.");
+        if (!destinations.some(item => item.conversationId === destinationId && isSameSourceDestination(accountId, conversationId, item))) throw new Error(tz("theRecipientDoesNotBelongToTheSource"));
         const key = `forward:${source.messageId}:${destinationId}`;
         if (!confirmed.current.has(key)) {
           const result = await apiFetch<{forwarded: boolean; messageId: string; sourceMessageId: string; destinationConversationId: string; mode: string}>(`inbox/zalo/messages/${encodeURIComponent(source.messageId)}/forward`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:requestId(key),confirm:true,destinationConversationId:destinationId})});
-          if (result.forwarded !== true || typeof result.messageId !== "string" || !result.messageId.trim() || result.sourceMessageId !== source.messageId || result.destinationConversationId !== destinationId || result.mode !== "NATIVE_TEXT") throw new Error("Backend chưa xác nhận chuyển tiếp đúng người nhận. Không tự gửi lại.");
+          if (result.forwarded !== true || typeof result.messageId !== "string" || !result.messageId.trim() || result.sourceMessageId !== source.messageId || result.destinationConversationId !== destinationId || result.mode !== "NATIVE_TEXT") throw new Error(tz("theServerHasNotConfirmedDeliveryToThe"));
           confirmed.current.add(key);
         }
-        completed++; setProgress(`Đã xác nhận ${completed}/${total} lượt chuyển tiếp.`);
+        completed++; setProgress(tz("confirmedOfForwards", { value1: completed, value2: total }));
       }
-      onNotice(`Đã chuyển tiếp ${sources.length} tin nhắn đến ${destinationIds.length} người nhận.`);
+      onNotice(tz("forwardedMessagesToRecipients", { value1: sources.length, value2: destinationIds.length }));
       attempts.current.clear(); confirmed.current.clear(); setDestinationIds([]);
       setDialog(null); onBatchClose?.(); onDone();
-    } catch (caught) { setError(`${caught instanceof Error ? caught.message : "Không chuyển tiếp được."} Đã xác nhận ${completed}/${total}; các lượt thành công sẽ không gửi lại.`); }
+    } catch (caught) { setError(tz("confirmedOfSuccessfulDeliveriesWillNotBeRepeated", { value1: caught instanceof Error ? caught.message : tz("forwardFailed"), value2: completed, value3: total })); }
     finally { setPending(false); }
   };
   const recall = async (mode: "ONLY_ME" | "EVERYONE") => {
@@ -133,53 +166,52 @@ export function ZaloMessageActions({ message, conversationId, accountId, connect
         const key = `recall:${source.messageId}:${mode}`;
         if (!confirmed.current.has(key)) {
           const result = await apiFetch<{mode: string; undoneAt?: string; hiddenForSelfAt?: string}>(`inbox/zalo/messages/${encodeURIComponent(source.messageId)}/recall`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:requestId(key),confirm:true,mode})});
-          if (result.mode !== mode || (mode === "ONLY_ME" ? !result.hiddenForSelfAt : !result.undoneAt)) throw new Error("Backend chưa xác nhận thao tác.");
+          if (result.mode !== mode || (mode === "ONLY_ME" ? !result.hiddenForSelfAt : !result.undoneAt)) throw new Error(tz("theServerHasNotConfirmedTheAction"));
           confirmed.current.add(key); onRecalled(source.messageId, mode, result.undoneAt);
         }
         completed++;
       }
-      onNotice(mode === "ONLY_ME" ? `Đã xóa ${completed} tin nhắn chỉ ở phía bạn.` : "Đã thu hồi tin nhắn trên Zalo.");
+      onNotice(mode === "ONLY_ME" ? tz("deletedMessagesOnYourSideOnly", { value1: completed }) : tz("recalledTheMessageOnZalo"));
       setDialog(null); onBatchClose?.(); onDone();
-    } catch (caught) { setError(`${caught instanceof Error ? caught.message : "Không xác nhận được thao tác."} Đã xác nhận ${completed}/${sources.length}.`); }
+    } catch (caught) { setError(tz("confirmedOf", { value1: caught instanceof Error ? caught.message : tz("theServerHasNotConfirmedTheAction"), value2: completed, value3: sources.length })); }
     finally { setPending(false); }
   };
   const createReminder = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!connected || pending) return;
     const time = new Date(startsAt);
-    if (!reminderTitle.trim() || !Number.isFinite(time.getTime()) || time.getTime() <= Date.now()) { setError("Nhập tiêu đề và thời gian nhắc trong tương lai."); return; }
+    if (!reminderTitle.trim() || !Number.isFinite(time.getTime()) || time.getTime() <= Date.now()) { setError(tz("enterATitleAndAFutureReminderTime")); return; }
     setPending(true); setError(null);
     try {
       const result = await apiFetch<{action: string; confirmed: boolean; conversationId: string; sourceAccountId: string; reminder?: {reminderId?: string}}>(`inbox/zalo/conversations/${encodeURIComponent(conversationId)}/reminders`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:requestId(`reminder:${reminderTitle.trim()}:${time.toISOString()}`),title:reminderTitle.trim(),startsAt:time.toISOString(),repeat:0})});
-      if (result.action !== "CREATE_REMINDER" || result.confirmed !== true || result.conversationId !== conversationId || result.sourceAccountId !== accountId || !result.reminder?.reminderId) throw new Error("Backend chưa xác nhận nhắc hẹn trong hội thoại này.");
+      if (result.action !== "CREATE_REMINDER" || result.confirmed !== true || result.conversationId !== conversationId || result.sourceAccountId !== accountId || !result.reminder?.reminderId) throw new Error(tz("theServerHasNotConfirmedThisReminder"));
       attempts.current.delete(`reminder:${reminderTitle.trim()}:${time.toISOString()}`);
-      setDialog(null); onNotice("Đã tạo nhắc hẹn trên Zalo."); onDone();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Không tạo được nhắc hẹn."); }
+      setDialog(null); onNotice(tz("reminderCreatedOnZalo")); onDone();
+    } catch (caught) { setError(caught instanceof Error ? caught.message : tz("couldNotCreateTheReminder")); }
     finally { setPending(false); }
   };
-  const item = (label: string, icon: ReactNode, action: () => void, disabled = false, note?: string, danger = false) => <button type="button" role="menuitem" disabled={disabled} onClick={action} className={`${buttonClass} ${danger ? "text-red-600" : ""}`}><span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">{icon}</span><span className="min-w-0 flex-1"><span className="block">{label}</span>{note && <span className="block text-[11px] text-slate-500">{note}</span>}</span></button>;
-  const menuContent = <div ref={menuRef} className="p-1.5 text-slate-700 dark:text-slate-200">
+  const item = (label: string, icon: ReactNode, action: () => void, disabled = false, note?: string, danger = false) => <button type="button" role="menuitem" disabled={disabled} onClick={action} className={`${buttonClass} ${danger ? "text-red-600" : ""}`}><span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">{icon}</span><span className="min-w-0 flex-1"><span className="block">{label}</span>{note && <span className="block text-[11px] text-[#8290A8] dark:text-[#6B7A91]">{note}</span>}</span></button>;
+  const menuContent = <div ref={menuRef} className="p-1.5 text-[#17243D] dark:text-[#E6EDF7]">
     {submenu ? <>
-      {item("Quay lại", <ChevronLeft/>, () => setSubmenu(false))}
-      <div className="my-1 border-t border-slate-100 dark:border-slate-700"/>
-      {item("Lưu vào My Documents", <FileText/>, () => {}, true, "Chưa được hỗ trợ")}
-      {!readOnly && capabilities?.reminders?.supported && item("Tạo nhắc hẹn", <CalendarClock/>, () => openDialog("reminder"), !connected || busy)}
+      {item(tz("back"), <ChevronLeft/>, () => setSubmenu(false))}
+      <div className="my-1 border-t border-[#E8EDF5] dark:border-[rgba(120,160,220,0.12)]"/>
+      {item(tz("saveToMyDocuments"), <FileText/>, () => {}, true, tz("notSupportedYet"))}
+      {!readOnly && capabilities?.reminders?.supported && item(tz("createReminder"), <CalendarClock/>, () => openDialog("reminder"), !connected || busy)}
     </> : <>
-      {message.message?.trim() && item("Copy tin nhắn", <Copy/>, () => void copy())}
-      {canReply && item("Trả lời", <Reply/>, () => {closeMenu(); onReply();}, !connected || busy)}
-      {canForward && item("Chuyển tiếp", <Forward/>, () => openDialog("forward"), !connected || busy)}
-      {(readOnly || capabilities?.reaction?.supported) && item("Thả cảm xúc", <Smile/>, () => {closeMenu();onReaction();}, !connected || busy)}
-      {!readOnly && capabilities?.messagePin?.supported && item(pinned ? "Bỏ ghim tin nhắn" : "Ghim tin nhắn", <Pin className={pinned ? "fill-blue-100 text-blue-600" : ""}/>, () => void togglePin(), pending || busy, "Chỉ trong MARTECH")}
-      {item("Đánh dấu tin nhắn", <Bookmark/>, () => {}, true, "Chưa được hỗ trợ")}
-      {item("Chọn nhiều tin nhắn", <CheckSquare/>, () => { closeMenu(); onSelect(); })}
-      {item("Xem chi tiết", <Info/>, () => openDialog("details"))}
-      <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={submenu} onClick={() => setSubmenu(true)} className={buttonClass}><FileText className="h-4 w-4"/><span className="flex-1">Tùy chọn khác</span><ChevronRight className="h-4 w-4"/></button>
-      {!readOnly && <div className="my-1 border-t border-slate-100 dark:border-slate-700"/>}
-      {!readOnly && canRecallEverywhere(message, connected, Boolean(capabilities?.recallEveryone?.supported)) && item("Thu hồi với mọi người", <Undo2/>, () => openDialog("EVERYONE"), pending || busy, undefined, true)}
-      {!readOnly && capabilities?.deleteOnlyMe?.supported && item("Xóa chỉ ở phía tôi", <Trash2/>, () => openDialog("ONLY_ME"), !connected || pending || busy, undefined, true)}
+      {message.message?.trim() && item(tz("copyMessage"), <Copy/>, () => void copy())}
+      {canReply && item(tz("reply"), <Reply/>, () => {closeMenu(); onReply();}, !connected || busy)}
+      {canForward && item(tz("forward"), <Forward/>, () => openDialog("forward"), !connected || busy)}
+      {(readOnly || capabilities?.reaction?.supported) && item(tz("react"), <Smile/>, () => {closeMenu();onReaction();}, !connected || busy)}
+      {!readOnly && capabilities?.messagePin?.supported && item(pinned ? tz("unpinMessage") : tz("pinMessage"), <Pin className={pinned ? "fill-blue-100 text-blue-600" : ""}/>, () => void togglePin(), pending || busy, tz("onlyInMartech"))}
+      {item(tz("bookmarkMessage"), <Bookmark/>, () => {}, true, tz("notSupportedYet"))}
+      {item(tz("selectMultipleMessages"), <CheckSquare/>, () => { closeMenu(); onSelect(); })}
+      {item(tz("viewDetails"), <Info/>, () => openDialog("details"))}
+      <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={submenu} onClick={() => setSubmenu(true)} className={buttonClass}><FileText className="h-4 w-4"/><span className="flex-1">{tz("moreOptions")}</span><ChevronRight className="h-4 w-4"/></button>
+      {!readOnly && <div className="my-1 border-t border-[#E8EDF5] dark:border-[rgba(120,160,220,0.12)]"/>}
+      {!readOnly && canRecallEverywhere(message, connected, Boolean(capabilities?.recallEveryone?.supported)) && item(tz("recallForEveryone"), <Undo2/>, () => openDialog("EVERYONE"), pending || busy, undefined, true)}
+      {!readOnly && capabilities?.deleteOnlyMe?.supported && item(tz("deleteForMe"), <Trash2/>, () => openDialog("ONLY_ME"), !connected || pending || busy, undefined, true)}
     </>}
   </div>;
-  const activeDialog = dialog ?? batchAction;
   return <>
     {children && <div ref={anchor} className={className} data-self={message.isFromSelf} data-zalo-message-bubble={message.messageId}
       onMouseEnter={() => {if (!mobile) keepHover();}} onMouseLeave={hideHover}
@@ -192,37 +224,38 @@ export function ZaloMessageActions({ message, conversationId, accountId, connect
       onPointerUp={cancelPress} onPointerCancel={cancelPress}
       onClickCapture={event => {if(longPressed.current){event.preventDefault();event.stopPropagation();longPressed.current=false;}}}>
       {children}
-      {pinned && <span className="mt-1 flex items-center gap-1 text-[10px]" aria-label="Tin nhắn đã ghim"><Pin className="h-3 w-3"/>Đã ghim</span>}
-      <button ref={menuButton} type="button" aria-label="Thao tác tin nhắn" aria-haspopup="menu" aria-expanded={menu} onClick={() => {setMenu(value=>!value);setSubmenu(false);}}
-        className={`absolute bottom-0 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-500 shadow-sm ring-1 ring-slate-200 transition hover:text-blue-600 dark:bg-slate-800 dark:ring-slate-600 md:opacity-0 md:group-hover/bubble:opacity-100 md:group-focus-within/bubble:opacity-100 [@media(pointer:coarse)]:opacity-100 ${message.isFromSelf ? "right-[calc(100%+6px)]" : "left-[calc(100%+6px)]"}`}><MoreHorizontal className="h-5 w-5"/></button>
+      {pinned && <span className="mt-1 flex items-center gap-1 text-[10px]" aria-label={tz("pinnedMessage")}><Pin className="h-3 w-3"/>{tz("pinned")}</span>}
+      <button ref={menuButton} type="button" aria-label={tz("messageActions")} aria-haspopup="menu" aria-expanded={menu} onClick={() => {setMenu(value=>!value);setSubmenu(false);}}
+        className={`absolute bottom-0 flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#52627A] shadow-sm ring-1 ring-[#E3E9F3] transition hover:text-[#0068FF] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:ring-[rgba(120,160,220,0.2)] dark:hover:text-[#7CC0FF] md:opacity-0 md:group-hover/bubble:opacity-100 md:group-focus-within/bubble:opacity-100 [@media(pointer:coarse)]:opacity-100 ${message.isFromSelf ? "right-[calc(100%+6px)]" : "left-[calc(100%+6px)]"}`}><MoreHorizontal className="h-5 w-5"/></button>
     </div>}
-    {hover && !mobile && !menu && !activeDialog && <AnchoredPopover anchorRef={anchor} width={168} placement="top" align={message.isFromSelf ? "end" : "start"} role="toolbar" aria-label="Công cụ tin nhắn" className={`${styles.popover} flex gap-1 rounded-xl bg-white p-1 text-slate-600 shadow-lg ring-1 ring-slate-200 motion-safe:animate-[zalo-message-tools-in_120ms_ease-out] dark:bg-slate-800 dark:text-slate-200`} onMouseEnter={keepHover} onMouseLeave={hideHover}>
-      {canReply && <button type="button" aria-label="Trả lời tin nhắn" title="Trả lời" disabled={!connected || busy} onClick={onReply} className="rounded-lg p-2 hover:bg-blue-50 disabled:opacity-40"><Reply className="h-4 w-4"/></button>}
-      {canForward && <button type="button" aria-label="Chuyển tiếp tin nhắn" title="Chuyển tiếp" disabled={!connected || busy} onClick={() => openDialog("forward")} className="rounded-lg p-2 hover:bg-blue-50 disabled:opacity-40"><Forward className="h-4 w-4"/></button>}
-      {(readOnly || capabilities?.reaction?.supported) && <button type="button" aria-label="Thả cảm xúc" title="Thả cảm xúc" disabled={!connected || busy} onClick={() => {setHover(false);onReaction();}} className="rounded-lg p-2 hover:bg-blue-50 disabled:opacity-40"><Smile className="h-4 w-4"/></button>}
-      <button type="button" aria-label="Mở menu tin nhắn" title="Thêm" onClick={()=>setMenu(true)} className="rounded-lg p-2 hover:bg-blue-50"><MoreHorizontal className="h-4 w-4"/></button>
+    {hover && !mobile && !menu && !activeDialog && <AnchoredPopover anchorRef={anchor} width={168} placement="top" align={message.isFromSelf ? "end" : "start"} role="toolbar" aria-label={tz("messageTools")} className={`${styles.popover} flex gap-1 rounded-xl bg-white p-1 text-[#52627A] shadow-lg ring-1 ring-[#E3E9F3] motion-safe:animate-[zalo-message-tools-in_120ms_ease-out] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:ring-[rgba(120,160,220,0.2)]`} onMouseEnter={keepHover} onMouseLeave={hideHover}>
+      {canReply && <button type="button" aria-label={tz("replyToMessages")} title={tz("reply")} disabled={!connected || busy} onClick={onReply} className="rounded-lg p-2 hover:bg-blue-50 disabled:opacity-40"><Reply className="h-4 w-4"/></button>}
+      {canForward && <button type="button" aria-label={tz("forwardMessage")} title={tz("forward")} disabled={!connected || busy} onClick={() => openDialog("forward")} className="rounded-lg p-2 hover:bg-blue-50 disabled:opacity-40"><Forward className="h-4 w-4"/></button>}
+      {(readOnly || capabilities?.reaction?.supported) && <button type="button" aria-label={tz("react")} title={tz("react")} disabled={!connected || busy} onClick={() => {setHover(false);onReaction();}} className="rounded-lg p-2 hover:bg-blue-50 disabled:opacity-40"><Smile className="h-4 w-4"/></button>}
+      <button type="button" aria-label={tz("openMessageMenu")} title={tz("add")} onClick={()=>setMenu(true)} className="rounded-lg p-2 hover:bg-blue-50"><MoreHorizontal className="h-4 w-4"/></button>
     </AnchoredPopover>}
-    {menu && (mobile ? <InboxDialog label="Thao tác tin nhắn" presentation="sheet" onClose={closeMenu}>{menuContent}</InboxDialog> : <AnchoredPopover anchorRef={menuButton} width={272} align={message.isFromSelf ? "end" : "start"} role="menu" aria-label="Thao tác tin nhắn" className={`${styles.popover} rounded-xl bg-white shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700`}>{menuContent}</AnchoredPopover>)}
-    {activeDialog && <InboxDialog label={activeDialog === "forward" ? "Chuyển tiếp tin nhắn" : activeDialog === "details" ? "Chi tiết tin nhắn" : activeDialog === "reminder" ? "Tạo nhắc hẹn" : activeDialog === "ONLY_ME" ? "Xóa chỉ ở phía tôi" : "Thu hồi với mọi người"} onClose={closeDialog}>
+    {menu && (mobile ? <InboxDialog label={tz("messageActions")} presentation="sheet" onClose={closeMenu}>{menuContent}</InboxDialog> : <AnchoredPopover anchorRef={menuButton} width={272} align={message.isFromSelf ? "end" : "start"} role="menu" aria-label={tz("messageActions")} className={`${styles.popover} rounded-xl bg-white shadow-xl ring-1 ring-[#E3E9F3] dark:bg-[#0B1628] dark:ring-[rgba(120,160,220,0.2)]`}>{menuContent}</AnchoredPopover>)}
+    {activeDialog && <InboxDialog label={activeDialog === "forward" ? tz("forwardMessage") : activeDialog === "details" ? tz("messageDetails") : activeDialog === "reminder" ? tz("createReminder") : activeDialog === "ONLY_ME" ? tz("deleteForMe") : tz("recallForEveryone")} onClose={closeDialog}>
       {activeDialog === "details" ? <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm [&>dd]:break-words">
-        <dt className="text-slate-500">Người gửi</dt><dd>{senderName}</dd><dt className="text-slate-500">Thời gian</dt><dd>{new Date(message.sentAt).toLocaleString("vi-VN")}</dd><dt className="text-slate-500">Loại</dt><dd>{message.messageType ?? "Văn bản"}</dd><dt className="text-slate-500">ID tin nhắn</dt><dd>{message.messageId}</dd><dt className="text-slate-500">Nội dung</dt><dd className="whitespace-pre-wrap">{message.message ?? "[Nội dung đính kèm]"}</dd><dt className="text-slate-500">Trạng thái</dt><dd>{message.undoneAt ? "Đã thu hồi" : message.pending ? "Đang chờ xác nhận" : "Đã có trong lịch sử"}</dd><dt className="text-slate-500">Ghim MARTECH</dt><dd>{pinned ? "Đã ghim" : "Chưa ghim"}</dd>
+        <dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("sender")}</dt><dd>{senderName}</dd><dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("period")}</dt><dd>{new Date(message.sentAt).toLocaleString("vi-VN")}</dd><dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("type")}</dt><dd>{message.messageType ?? tz("text")}</dd><dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("messageId")}</dt><dd>{message.messageId}</dd><dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("content")}</dt><dd className="whitespace-pre-wrap">{message.message ?? tz("attachment")}</dd><dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("status")}</dt><dd>{message.undoneAt ? tz("recalled") : message.pending ? tz("awaitingConfirmation") : tz("inMessageHistory")}</dd><dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("martechPin")}</dt><dd>{pinned ? tz("pinned") : tz("notPinned")}</dd>
       </dl> : <>
-        <div className="mb-4 max-h-40 space-y-2 overflow-auto rounded-xl border-l-4 border-blue-500 bg-blue-50 p-3 text-sm dark:bg-slate-800"><p className="text-xs font-semibold text-blue-600">{sources.length > 1 ? `${sources.length} tin nhắn đã chọn` : senderName}</p>{sources.map(item=><p key={item.messageId} className="whitespace-pre-wrap break-words">{item.message ?? "[Nội dung đính kèm]"}</p>)}</div>
+        <div className="mb-4 max-h-40 space-y-2 overflow-auto rounded-xl border-l-4 border-[#0068FF] bg-[#EFF5FF] p-3 text-sm dark:bg-[#111F35]"><p className="text-xs font-semibold text-[#0068FF] dark:text-[#7CC0FF]">{sources.length > 1 ? tz("messagesSelected", { value1: sources.length }) : senderName}</p>{sources.map(item=><p key={item.messageId} className="whitespace-pre-wrap break-words">{item.message ?? tz("attachment")}</p>)}</div>
         {activeDialog === "forward" && <>
-          <input aria-label="Tìm người hoặc nhóm nhận" placeholder="Tìm người hoặc nhóm trong cùng nick Zalo" value={search} onChange={event=>setSearch(event.target.value)} className="mb-3 w-full rounded-xl border bg-transparent px-3 py-2.5 text-sm"/>
-          <div className="max-h-56 overflow-auto rounded-xl border">{targets.map(item=><label key={item.conversationId} className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"><input type="checkbox" disabled={pending} checked={destinationIds.includes(item.conversationId)} onChange={()=>setDestinationIds(ids=>ids.includes(item.conversationId)?ids.filter(id=>id!==item.conversationId):[...ids,item.conversationId])} className="h-4 w-4 accent-blue-600"/><span className="min-w-0 flex-1 break-words text-sm">{item.name}<span className="block text-xs text-slate-500">{item.threadType === "GROUP" ? "Nhóm" : "Cá nhân"}</span></span>{destinationIds.includes(item.conversationId)&&<Check className="h-4 w-4 text-blue-600"/>}</label>)}{!targets.length&&<p className="p-4 text-sm text-slate-500">Không có hội thoại phù hợp cùng tài khoản nguồn.</p>}</div>
-          <p className="mt-2 text-xs text-slate-500">Đã chọn {destinationIds.length} người nhận. Chuyển tiếp nội dung văn bản; không giữ liên kết tin gốc trên Zalo.</p>
+          <input aria-label={tz("findAPersonOrGroupToReceive")} placeholder={tz("findAPersonOrGroupOnTheSame")} value={search} onChange={event=>setSearch(event.target.value)} className="mb-3 w-full rounded-xl border border-[#E3E9F3] bg-transparent px-3 py-2.5 text-sm dark:border-[rgba(120,160,220,0.2)]"/>
+          <div className="max-h-56 overflow-auto rounded-xl border border-[#E3E9F3] dark:border-[rgba(120,160,220,0.16)]">{targets.map(item=><label key={item.conversationId} className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-[#F4F7FC] dark:hover:bg-[#111F35]"><input type="checkbox" disabled={pending} checked={destinationIds.includes(item.conversationId)} onChange={()=>setDestinationIds(ids=>ids.includes(item.conversationId)?ids.filter(id=>id!==item.conversationId):[...ids,item.conversationId])} className="h-4 w-4 accent-[#0068FF]"/><span className="min-w-0 flex-1 break-words text-sm">{item.name}<span className="block text-xs text-[#8290A8] dark:text-[#6B7A91]">{item.threadType === "GROUP" ? tz("group") : tz("personal")}</span></span>{destinationIds.includes(item.conversationId)&&<Check className="h-4 w-4 text-[#0068FF]"/>}</label>)}{!targets.length&&<p className="p-4 text-sm text-[#8290A8] dark:text-[#6B7A91]">{tz("noMatchingConversationOnTheSourceAccount")}</p>}</div>
+          <p className="mt-2 text-xs text-[#8290A8] dark:text-[#6B7A91]">{tz("selected")} {destinationIds.length} {tz("recipientsForwardsTheTextWithoutLinkingToThe")}</p>
         </>}
-        {(activeDialog === "ONLY_ME" || activeDialog === "EVERYONE") && <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">{activeDialog === "ONLY_ME" ? "Chỉ xóa ở tài khoản Zalo của bạn. Tin nhắn của người nhận không bị xóa. Thao tác không thể hoàn tác." : "Thu hồi sẽ áp dụng cho mọi người trên Zalo. Thao tác không thể hoàn tác."}</p>}
-        {activeDialog === "reminder" && <form onSubmit={event=>void createReminder(event)} className="space-y-3"><label className="block text-sm">Tiêu đề<input required maxLength={500} value={reminderTitle} onChange={event=>setReminderTitle(event.target.value)} className="mt-1 w-full rounded-lg border bg-transparent px-3 py-2"/></label><label className="block text-sm">Thời gian nhắc<input required type="datetime-local" value={startsAt} onChange={event=>setStartsAt(event.target.value)} className="mt-1 w-full min-w-0 rounded-lg border bg-transparent px-3 py-2"/></label><p className="text-xs text-slate-500">Tạo nhắc hẹn thật trong hội thoại Zalo này, theo múi giờ thiết bị. Không lưu quan hệ với tin nhắn gốc.</p><button disabled={pending||!connected} type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-40">{pending ? "Đang xác nhận…" : "Tạo nhắc hẹn"}</button></form>}
+        {(activeDialog === "ONLY_ME" || activeDialog === "EVERYONE") && <p className="mb-4 text-sm text-[#52627A] dark:text-[#A3B1C6]">{activeDialog === "ONLY_ME" ? tz("deleteOnlyFromYourZaloAccountRecipientsKeep") : tz("recallThisMessageForEveryoneOnZaloThis")}</p>}
+        {activeDialog === "reminder" && <form onSubmit={event=>void createReminder(event)} className="space-y-3"><label className="block text-sm">{tz("title")}<input required maxLength={500} value={reminderTitle} onChange={event=>setReminderTitle(event.target.value)} className="mt-1 w-full rounded-lg border border-[#E3E9F3] bg-transparent px-3 py-2 dark:border-[rgba(120,160,220,0.2)]"/></label><label className="block text-sm">{tz("reminderTime")}<input required type="datetime-local" value={startsAt} onChange={event=>setStartsAt(event.target.value)} className="mt-1 w-full min-w-0 rounded-lg border border-[#E3E9F3] bg-transparent px-3 py-2 dark:border-[rgba(120,160,220,0.2)]"/></label><p className="text-xs text-[#8290A8] dark:text-[#6B7A91]">{tz("createAReminderInThisZaloChatUsing")}</p><button disabled={pending||!connected} type="submit" className="rounded-lg bg-[#0068FF] px-4 py-2 text-white disabled:opacity-40">{pending ? tz("confirming") : tz("createReminder")}</button></form>}
         {progress&&<p role="status" className="mt-3 text-sm text-blue-600">{progress}</p>}
         {error&&<p role="alert" className="mt-3 break-words text-sm text-red-600">{error}</p>}
-        {activeDialog !== "reminder" && <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" disabled={pending} onClick={closeDialog} className="rounded-lg border px-4 py-2.5">Hủy</button><button type="button" disabled={pending || !connected || (activeDialog === "forward" && (!destinationIds.length || !canForward))} onClick={()=>void (activeDialog === "forward" ? forward() : recall(activeDialog as "ONLY_ME"|"EVERYONE"))} className={`rounded-lg px-4 py-2.5 text-white disabled:opacity-40 ${activeDialog === "forward" ? "bg-blue-600" : "bg-red-600"}`}>{pending ? "Đang xác nhận…" : activeDialog === "forward" ? "Xác nhận chuyển tiếp" : "Xác nhận"}</button></div>}
+        {activeDialog !== "reminder" && <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" disabled={pending} onClick={closeDialog} className="rounded-lg border px-4 py-2.5">{tz("cancel")}</button><button type="button" disabled={pending || !connected || (activeDialog === "forward" && (!destinationIds.length || !canForward))} onClick={()=>void (activeDialog === "forward" ? forward() : recall(activeDialog as "ONLY_ME"|"EVERYONE"))} className={`rounded-lg px-4 py-2.5 text-white disabled:opacity-40 ${activeDialog === "forward" ? "bg-[#0068FF]" : "bg-red-600"}`}>{pending ? tz("confirming") : activeDialog === "forward" ? tz("confirmForward") : tz("confirm")}</button></div>}
       </>}
     </InboxDialog>}
   </>;
 }
 
 export function ZaloSelectionBar({ messages, onClose, onCopy, onForward, onDelete, canForward, canDelete }: {messages: ActionMessage[]; onClose:()=>void; onCopy:()=>void; onForward:()=>void; onDelete:()=>void; canForward:boolean; canDelete:boolean}) {
-  return <div role="toolbar" aria-label="Thao tác tin nhắn đã chọn" className="flex shrink-0 flex-wrap items-center gap-2 border-t border-blue-100 bg-blue-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"><button type="button" aria-label="Hủy chọn tin nhắn" onClick={onClose} className="rounded-lg p-2 hover:bg-blue-100"><X className="h-5 w-5"/></button><span className="flex-1 font-medium">Đã chọn {messages.length}</span><button type="button" disabled={!messages.length || messages.some(item=>!item.message)} onClick={onCopy} className="rounded-lg border bg-white px-3 py-2 dark:bg-slate-800">Copy</button>{canForward&&<button type="button" disabled={!messages.length} onClick={onForward} className="rounded-lg bg-blue-600 px-3 py-2 text-white">Chuyển tiếp</button>}{canDelete&&<button type="button" disabled={!messages.length} onClick={onDelete} className="rounded-lg border border-red-200 bg-white px-3 py-2 text-red-600 dark:bg-slate-800">Xóa phía tôi</button>}</div>;
+  const tz = useTranslations("inbox.zaloTools");
+  return <div role="toolbar" aria-label={tz("selectedMessageActions")} className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[#E3E9F3] bg-[#EFF5FF] px-3 py-2 text-sm dark:border-[rgba(120,160,220,0.16)] dark:bg-[#111F35]"><button type="button" aria-label={tz("deselectMessages")} onClick={onClose} className="rounded-lg p-2 hover:bg-blue-100 dark:hover:bg-[#0068FF]/20"><X className="h-5 w-5"/></button><span className="flex-1 font-medium">{tz("selected")} {messages.length}</span><button type="button" disabled={!messages.length || messages.some(item=>!item.message)} onClick={onCopy} className="rounded-lg border border-[#E3E9F3] bg-white px-3 py-2 dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0B1628]">Copy</button>{canForward&&<button type="button" disabled={!messages.length} onClick={onForward} className="rounded-lg bg-[#0068FF] px-3 py-2 text-white">{tz("forward")}</button>}{canDelete&&<button type="button" disabled={!messages.length} onClick={onDelete} className="rounded-lg border border-red-200 bg-white px-3 py-2 text-red-600 dark:border-red-500/30 dark:bg-[#0B1628] dark:text-red-400">{tz("deleteForMe2")}</button>}</div>;
 }

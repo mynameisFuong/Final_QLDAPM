@@ -98,8 +98,14 @@ export class EmployeePerformanceService {
     userId: string,
     q: EmployeePerformanceQuery,
     summary = false,
+    orgId?: string,
   ): Promise<EmployeePerformanceReport> {
-    const scope = await this.access.scope(userId),
+    const scope = await this.access.scope(
+        userId,
+        undefined,
+        orgId,
+        orgId !== undefined,
+      ),
       range = performanceRange(q);
     if (!scope.admin && q.employeeId && q.employeeId !== userId)
       throw new ForbiddenException(
