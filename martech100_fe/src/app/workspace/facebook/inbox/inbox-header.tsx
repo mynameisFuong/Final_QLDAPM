@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import type { IconType } from "react-icons";
 import { useTranslations } from "next-intl";
-import { LuCircleCheck, LuMail, LuMessageSquareMore } from "react-icons/lu";
+import { LuChevronRight, LuCircleCheck, LuMail, LuMessageSquareMore } from "react-icons/lu";
 import { PlatformIcon } from "@/app/platforms/components/platform-icon";
 import { ui, type InboxStats } from "./inbox-model";
 
@@ -101,55 +102,64 @@ export function InboxHeader({ stats, loading, pageCount }: InboxHeaderProps) {
   const repliedNote =
     total === 0 ? t("noConversations") : t("percentOfConversations", { percent: percentOf(replied, total) });
 
+  void KpiCard;
+  void TONES;
+
   return (
-    <header className="flex shrink-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
-      <div className="min-w-0 xl:flex-1">
-        <div className="flex flex-wrap items-center gap-3 xl:gap-5">
-          <h1
-            className={`text-[28px] font-bold leading-none tracking-[-0.03em] sm:text-[34px] xl:text-[44px] ${ui.textPrimary}`}
-          >
-            {t("title")}
-          </h1>
-          <span
-            className={`inline-flex h-8 items-center gap-2 rounded-full border border-[#E3E9F3] bg-white pl-1.5 pr-3.5 text-sm font-semibold shadow-[0_4px_12px_rgba(15,35,70,0.05)] xl:h-10 xl:pl-2 xl:pr-4 xl:text-[17px] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1B2E] dark:shadow-none ${ui.textPrimary}`}
-          >
-            <PlatformIcon icon="facebook" className="h-5 w-5 xl:h-6 xl:w-6" />
-            Facebook
-          </span>
-        </div>
-        <p className={`mt-2 text-sm leading-6 xl:mt-3 xl:text-base ${ui.textSecondary}`}>
-          {t("subtitle")}
-        </p>
+    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-0.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+        <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-[12px] font-medium text-app-ink-muted sm:flex">
+          <Link href="/platforms" className="transition hover:text-app-primary">Martech100</Link>
+          <LuChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+          <Link href="/workspace/facebook" className="transition hover:text-app-primary">Facebook</Link>
+          <LuChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+          <span aria-current="page" className="font-semibold text-app-ink">{t("title")}</span>
+        </nav>
+        <h1 className={`text-[18px] font-bold leading-tight tracking-[-0.02em] sm:hidden ${ui.textPrimary}`}>
+          {t("title")}
+        </h1>
+        <span
+          className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-[11px] font-semibold text-app-ink"
+        >
+          <PlatformIcon icon="facebook" className="h-3.5 w-3.5" />
+          Facebook
+        </span>
       </div>
 
       <dl
         aria-label={t("statsAriaLabel")}
-        className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 xl:w-[min(736px,calc(100vw-700px))] xl:shrink-0 xl:gap-3.5 [&::-webkit-scrollbar]:hidden"
+        className="flex flex-wrap items-center gap-1.5 text-xs"
       >
-        <KpiCard
-          label={t("conversations")}
-          value={total}
-          note={totalNote}
-          icon={LuMessageSquareMore}
-          tone={TONES.blue}
-          pending={pending}
-        />
-        <KpiCard
-          label={t("unread")}
-          value={unread}
-          note={unreadNote}
-          icon={LuMail}
-          tone={TONES.violet}
-          pending={pending}
-        />
-        <KpiCard
-          label={t("replied")}
-          value={replied}
-          note={repliedNote}
-          icon={LuCircleCheck}
-          tone={TONES.teal}
-          pending={pending}
-        />
+        <div
+          title={totalNote}
+          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-app-ink-muted"
+        >
+          <LuMessageSquareMore className="h-3.5 w-3.5 text-app-primary" aria-hidden="true" />
+          <dt className="sr-only sm:not-sr-only">{t("conversations")}:</dt>
+          <dd className="font-bold tabular-nums text-app-ink">
+            {pending ? "—" : numberFormatter.format(total)}
+          </dd>
+        </div>
+        <div
+          title={unreadNote}
+          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-app-ink-muted"
+        >
+          <LuMail className="h-3.5 w-3.5 text-violet-500" aria-hidden="true" />
+          <dt className="sr-only sm:not-sr-only">{t("unread")}:</dt>
+          <dd className="font-bold tabular-nums text-app-ink">
+            {pending ? "—" : numberFormatter.format(unread)}
+          </dd>
+        </div>
+        <div
+          title={repliedNote}
+          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-app-ink-muted"
+        >
+          <LuCircleCheck className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+          <dt className="sr-only sm:not-sr-only">{t("replied")}:</dt>
+          <dd className="font-bold tabular-nums text-app-ink">
+            {pending ? "—" : numberFormatter.format(replied)}
+          </dd>
+        </div>
       </dl>
     </header>
   );

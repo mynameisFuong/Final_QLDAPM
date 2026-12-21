@@ -167,8 +167,9 @@ export function InboxDashboard() {
   const [mobileView, setMobileView] = useState<"list" | "chat">(
     () => (selectedId ? "chat" : "list"),
   );
-  // Below 2xl the customer panel is a drawer.
+  // Below 2xl the customer panel is a drawer; on 2xl+ it toggles inline.
   const [customerDrawerOpen, setCustomerDrawerOpen] = useState(false);
+  const [desktopCustomerOpen, setDesktopCustomerOpen] = useState(true);
 
   const attachmentPreviewUrls = useImagePreviews(attachments);
 
@@ -986,9 +987,9 @@ export function InboxDashboard() {
     <DashboardShell
       platform="facebook"
       activeItem="inbox"
-      searchValue={query}
-      onSearchChange={setQuery}
-      searchPlaceholder={t("searchPlaceholder")}
+      searchValue=""
+      onSearchChange={() => undefined}
+      showSearch={false}
       mobileTitle={t("mobileTitle")}
       navBadges={{ inbox: stats.unread }}
     >
@@ -1066,7 +1067,15 @@ export function InboxDashboard() {
             isResolved={selectedIsResolved}
             onToggleResolved={() => selectedConversation && toggleResolved(selectedConversation.threadId)}
             onBack={() => setMobileView("list")}
-            onOpenCustomer={() => setCustomerDrawerOpen(true)}
+            onOpenCustomer={() => {
+              if (typeof window !== "undefined" && window.matchMedia(XL_MEDIA_QUERY).matches) {
+                if (window.matchMedia("(min-width: 1536px)").matches) {
+                  setDesktopCustomerOpen((open) => !open);
+                  return;
+                }
+              }
+              setCustomerDrawerOpen(true);
+            }}
             onOpenTags={openTags}
             isPinned={Boolean(selectedConversation?.pinnedAt)}
             onTogglePin={() => selectedConversation && void handleTogglePin(selectedConversation)}
@@ -1082,14 +1091,17 @@ export function InboxDashboard() {
           />
         }
         detail={
-          <CustomerPanel
-            className="hidden 2xl:flex"
-            variant="column"
-            conversation={selectedConversation}
-            isResolved={selectedIsResolved}
-            tagging={tagging}
-          />
+          desktopCustomerOpen ? (
+            <CustomerPanel
+              className="hidden 2xl:flex"
+              variant="column"
+              conversation={selectedConversation}
+              isResolved={selectedIsResolved}
+              tagging={tagging}
+            />
+          ) : undefined
         }
+        detailOpen={desktopCustomerOpen}
         detailDrawerOpen={customerDrawerOpen}
         detailDrawerAriaLabel={t("customerInfo")}
         detailDrawerCloseLabel={t("closeCustomerInfo")}

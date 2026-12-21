@@ -54,7 +54,7 @@ function StatCard({
   const palette = tones[tone];
 
   return (
-    <article className="dashboard-reveal dashboard-hover-lift relative min-h-[108px] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_5px_20px_rgba(31,64,115,0.055)] dark:border-slate-800 dark:bg-[#111827]">
+    <article className="dashboard-reveal dashboard-hover-lift relative flex min-h-[108px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_5px_20px_rgba(31,64,115,0.055)] dark:border-slate-800 dark:bg-[#111827]">
       <span className={`absolute -bottom-8 -right-7 h-20 w-28 rounded-full blur-2xl ${palette.glow}`} />
       <div className="relative flex items-start gap-3.5">
         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] ${palette.icon}`}>
@@ -69,13 +69,15 @@ function StatCard({
               {value === undefined ? "—" : formatMetric(value)}
             </p>
           )}
-          <p className="mt-0.5 truncate text-[11px] text-[#8290A8] dark:text-slate-400">{description}</p>
         </div>
       </div>
-      <div aria-hidden="true" className="absolute bottom-4 right-4 flex h-8 items-end gap-1 opacity-75">
-        {[7, 12, 17, 23, 31].map((height) => (
-          <span key={height} className={`w-1.5 rounded-t-full ${palette.bar}`} style={{ height }} />
-        ))}
+      <div className="relative mt-2 flex items-end justify-between gap-2">
+        <p className="min-w-0 flex-1 truncate text-[11px] text-[#8290A8] dark:text-slate-400" title={description}>{description}</p>
+        <div aria-hidden="true" className="flex h-6 shrink-0 items-end gap-1 opacity-75">
+          {[6, 10, 14, 18, 24].map((height) => (
+            <span key={height} className={`w-1.5 rounded-t-full ${palette.bar}`} style={{ height }} />
+          ))}
+        </div>
       </div>
     </article>
   );

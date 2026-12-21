@@ -15,7 +15,7 @@ export function FilterBar({
   return (
     <section
       aria-label={resolvedLabel}
-      className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-[#E5EBF5] bg-white p-3 shadow-[0_2px_10px_rgba(28,56,104,0.04)] dark:border-slate-800 dark:bg-[#111827]"
+      className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-app-border bg-app-surface p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
     >
       {children}
     </section>
@@ -23,5 +23,4 @@ export function FilterBar({
 }
 
 export const filterControlClass =
-  "h-9 rounded-xl border border-[#DCE4F0] bg-white px-3 text-[13px] font-medium text-[#17243D] outline-none transition focus:border-[#8DB6FB] focus:ring-4 focus:ring-[#1877F2]/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-[#0B1628] dark:text-slate-100";
-
+  "h-9 rounded-xl border border-app-border bg-app-field px-3 text-[13px] font-medium text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15 disabled:cursor-not-allowed disabled:opacity-60";

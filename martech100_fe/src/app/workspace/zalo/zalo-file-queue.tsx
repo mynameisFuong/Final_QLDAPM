@@ -187,7 +187,7 @@ export function ZaloFileQueue({
           ? tz("processing")
           : tz("sendAllFilesMb", { value1: pending.length, value2: (total / 1048576).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) })}
       </button>
-      <p className="mt-2 text-center text-[11px] text-[#8290A8] dark:text-[#6B7A91]">{tz("filesAreSentWhenYouSelectSendAll")}</p>
+      <p className="mt-2 text-center text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">{tz("filesAreSentWhenYouSelectSendAll")}</p>
     </>
   );
   return (

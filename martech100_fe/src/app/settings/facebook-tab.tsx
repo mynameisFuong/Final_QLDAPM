@@ -175,7 +175,7 @@ export function FacebookTab() {
 
                   <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div>
-                      <dt className="text-xs font-semibold uppercase tracking-wide text-[#8290A8] dark:text-slate-500">
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[#8290A8] dark:text-[#B8C7DC]">
                         {t("facebookIdLabel")}
                       </dt>
                       <dd className="mt-0.5 font-mono text-[13px] text-[#354B6B] dark:text-slate-300">
@@ -183,7 +183,7 @@ export function FacebookTab() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-semibold uppercase tracking-wide text-[#8290A8] dark:text-slate-500">
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[#8290A8] dark:text-[#B8C7DC]">
                         {t("tokenExpiryLabel")}
                       </dt>
                       <dd className="mt-0.5 text-[13px] text-[#354B6B] dark:text-slate-300">

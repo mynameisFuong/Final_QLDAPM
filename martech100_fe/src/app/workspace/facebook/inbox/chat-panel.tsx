@@ -268,66 +268,44 @@ function ChatHeader({
         </p>
       </div>
 
-      <div className="ml-auto flex w-full shrink-0 flex-wrap items-center justify-end gap-1 @md:w-auto @md:gap-1.5">
+      <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
         <button
           type="button"
-          onClick={onToggleImportant}
-          aria-pressed={isImportant}
-          aria-label={t("markImportant")}
-          title={isImportant ? t("unmarkImportant") : t("markImportant")}
-          className={`${ui.iconButton} ${ui.focusRing} ${
-            isImportant
-              ? "border-amber-300! bg-amber-50! text-amber-500! dark:border-amber-400/40! dark:bg-amber-400/10! dark:text-amber-300!"
-              : ""
+          onClick={onToggleResolved}
+          aria-pressed={isResolved}
+          title={isResolved ? t("unmarkResolved") : t("markResolved")}
+          className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px]! font-semibold! leading-none! transition ${ui.focusRing} ${
+            isResolved
+              ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/85 dark:hover:bg-emerald-500"
+              : "border-app-border bg-app-surface text-app-ink hover:border-blue-300 hover:bg-app-muted"
           }`}
         >
-          <LuStar className={`h-[17px] w-[17px] ${isImportant ? "fill-current" : ""}`} aria-hidden="true" />
+          {isResolved ? (
+            <LuCircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <LuCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span className="hidden @md:inline">{isResolved ? t("resolved") : t("markResolved")}</span>
         </button>
 
-        <span className="inline-flex">
-          <button
-            type="button"
-            onClick={onOpenTags}
-            disabled={!canTag}
-            aria-label={t("tagCustomer")}
-            title={canTag ? t("tagCustomer") : t("customerNotSavedCannotTag")}
-            className={`${ui.iconButton} ${ui.focusRing}`}
-          >
-            <LuTag className="h-[17px] w-[17px]" aria-hidden="true" />
-          </button>
-        </span>
-
-        <MoreMenu conversation={conversation} isPinned={isPinned} onTogglePin={onTogglePin} />
+        <MoreMenu
+          conversation={conversation}
+          isPinned={isPinned}
+          onTogglePin={onTogglePin}
+          isImportant={isImportant}
+          onToggleImportant={onToggleImportant}
+          canTag={canTag}
+          onOpenTags={onOpenTags}
+        />
 
         <button
           type="button"
           onClick={onOpenCustomer}
           aria-label={t("customerInfo")}
           title={t("customerInfo")}
-          className={`2xl:hidden ${ui.iconButton} ${ui.focusRing}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-ink-muted transition hover:bg-app-muted hover:text-app-ink ${ui.focusRing}`}
         >
-          <LuInfo className="h-[17px] w-[17px]" aria-hidden="true" />
-        </button>
-
-        <span aria-hidden="true" className="hidden h-6 w-px bg-[#E3E9F3] @lg:block dark:bg-[rgba(120,160,220,0.14)]" />
-
-        <button
-          type="button"
-          onClick={onToggleResolved}
-          aria-pressed={isResolved}
-          title={isResolved ? t("unmarkResolved") : t("markResolved")}
-          className={`flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-[12.5px]! font-semibold! leading-none! @xl:px-2.5 transition ${ui.focusRing} ${
-            isResolved
-              ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/85 dark:hover:bg-emerald-500"
-              : "border-[#B7D0F7] bg-[#F1F6FF] text-[#1877F2] hover:border-[#1877F2] hover:bg-[#E6F0FF] dark:border-[rgba(91,155,255,0.45)] dark:bg-[#1877F2]/10 dark:text-[#8FBBFF] dark:hover:border-[#5B9BFF] dark:hover:bg-[#1877F2]/18"
-          }`}
-        >
-          {isResolved ? (
-            <LuCircleCheck className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <LuCheck className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span className="sr-only @lg:not-sr-only">{isResolved ? t("resolved") : t("markResolved")}</span>
+          <LuInfo className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
       </div>
     </header>
@@ -338,10 +316,18 @@ function MoreMenu({
   conversation,
   isPinned,
   onTogglePin,
+  isImportant,
+  onToggleImportant,
+  canTag,
+  onOpenTags,
 }: {
   conversation: InboxConversation;
   isPinned: boolean;
   onTogglePin: () => void;
+  isImportant: boolean;
+  onToggleImportant: () => void;
+  canTag: boolean;
+  onOpenTags: () => void;
 }) {
   const t = useTranslations("inbox.chatPanel");
   const [open, setOpen] = useState(false);
@@ -361,8 +347,8 @@ function MoreMenu({
         title={t("moreOptions")}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`${ui.iconButton} ${ui.focusRing} ${
-          open ? "border-[#1877F2]! text-[#1877F2]! dark:text-[#8FBBFF]!" : ""
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-ink-muted transition hover:bg-app-muted hover:text-app-ink ${ui.focusRing} ${
+          open ? "bg-app-primary-soft text-app-primary-ink" : ""
         }`}
       >
         <LuEllipsis className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -374,6 +360,34 @@ function MoreMenu({
           aria-label={t("conversationOptions")}
           className="rounded-xl border border-[#E3E9F3] bg-white p-1.5 shadow-[0_16px_40px_rgba(15,35,70,0.16)] dark:border-[rgba(120,160,220,0.18)] dark:bg-[#0F1B2E] dark:shadow-[0_18px_44px_rgba(0,0,0,0.45)]"
         >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onToggleImportant();
+              setOpen(false);
+            }}
+            className={`${itemClass} hover:bg-[#F1F6FF] dark:hover:bg-white/6`}
+          >
+            <LuStar
+              className={`h-4 w-4 ${isImportant ? "fill-current text-amber-500" : ui.textMuted}`}
+              aria-hidden="true"
+            />
+            <span className="flex-1">{isImportant ? t("unmarkImportant") : t("markImportant")}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!canTag}
+            onClick={() => {
+              onOpenTags();
+              setOpen(false);
+            }}
+            className={`${itemClass} hover:bg-[#F1F6FF] disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-white/6`}
+          >
+            <LuTag className={`h-4 w-4 ${ui.textMuted}`} aria-hidden="true" />
+            <span className="flex-1">{t("tagCustomer")}</span>
+          </button>
           <button
             type="button"
             role="menuitem"

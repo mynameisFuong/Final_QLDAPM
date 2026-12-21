@@ -2,41 +2,78 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
+export type PageBreadcrumbItem = {
+  label: string;
+  href?: string;
+};
+
 export function PageHeader({
   title,
   description,
-  eyebrow = "Zalo Workspace",
+  eyebrow,
+  breadcrumbs,
+  badge,
   actions,
 }: {
   title: string;
   description?: string;
   eyebrow?: string;
+  breadcrumbs?: PageBreadcrumbItem[];
+  badge?: ReactNode;
   actions?: ReactNode;
 }) {
+  const crumbs: PageBreadcrumbItem[] =
+    breadcrumbs && breadcrumbs.length > 0
+      ? breadcrumbs
+      : eyebrow
+        ? [{ label: "Martech100", href: "/platforms" }, { label: eyebrow }]
+        : [{ label: "Martech100", href: "/platforms" }, { label: title }];
+
   return (
-    <header className="dashboard-reveal flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <header className="dashboard-reveal flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         <nav
           aria-label="Breadcrumb"
-          className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400"
+          className="mb-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-app-ink-muted"
         >
-          <Link href="/platforms" className="transition hover:text-[#2563EB]">
-            Martech100
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="truncate text-[#465A78] dark:text-slate-300">{eyebrow}</span>
+          {crumbs.map((crumb, index) => {
+            const isLast = index === crumbs.length - 1;
+            return (
+              <span key={`${crumb.label}-${index}`} className="inline-flex items-center gap-1.5">
+                {index > 0 && <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />}
+                {crumb.href && !isLast ? (
+                  <Link href={crumb.href} className="transition hover:text-app-primary">
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span
+                    aria-current={isLast ? "page" : undefined}
+                    className={isLast ? "truncate font-semibold text-app-ink" : "truncate"}
+                  >
+                    {crumb.label}
+                  </span>
+                )}
+              </span>
+            );
+          })}
         </nav>
-        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.035em] text-[#13213A] dark:text-white sm:text-[28px]">
-          {title}
-        </h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
+            {title}
+          </h1>
+          {badge}
+        </div>
         {description && (
-          <p className="mt-1.5 max-w-3xl text-[13px] leading-5 text-[#64748B] dark:text-slate-400">
+          <p className="mt-1.5 max-w-3xl text-[13.5px] leading-5 text-app-ink-muted">
             {description}
           </p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+          {actions}
+        </div>
+      )}
     </header>
   );
 }
-

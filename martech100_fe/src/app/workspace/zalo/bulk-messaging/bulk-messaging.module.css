@@ -1,26 +1,26 @@
 .page {
-  --surface: #fff;
-  --subtle: #f6f8fc;
-  --line: #e5ebf3;
-  --text: #192c49;
-  --muted: #738198;
-  --accent: #1769e8;
-  --tint: #eff5ff;
+  --surface: var(--app-surface);
+  --subtle: var(--app-surface-muted);
+  --line: var(--app-border);
+  --text: var(--app-ink);
+  --muted: var(--app-ink-muted);
+  --accent: var(--app-primary);
+  --tint: var(--app-primary-soft);
   color: var(--text);
-  max-width: 1600px;
+  max-width: 1440px;
   width: 100%;
   margin: 0 auto;
-  padding: 30px 28px;
+  padding: 24px 24px;
   font-size: 14px;
 }
 :global(.dark) .page {
-  --surface: #101d30;
-  --subtle: #132238;
-  --line: #25354d;
-  --text: #e2ebf7;
-  --muted: #95a5bf;
-  --accent: #78acff;
-  --tint: #172f53;
+  --surface: var(--app-surface);
+  --subtle: var(--app-surface-muted);
+  --line: var(--app-border);
+  --text: var(--app-ink);
+  --muted: var(--app-ink-muted);
+  --accent: var(--app-primary-ink);
+  --tint: var(--app-primary-soft);
 }
 .header {
   display: flex;
@@ -56,11 +56,14 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 10px;
-  min-height: 40px;
-  padding: 10px 15px;
+  border-radius: 12px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
   font-weight: 650;
-  font-size: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition:
     background 0.15s,
     border-color 0.15s,
@@ -70,12 +73,13 @@
 }
 .primary {
   color: white;
-  background: #1769e8;
-  border: 1px solid #1769e8;
-  box-shadow: 0 3px 8px #1769e81a;
+  background: var(--app-primary);
+  border: 1px solid var(--app-primary);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
 }
 .primary:hover:not(:disabled) {
-  background: #0f56c7;
+  background: var(--app-primary-hover);
+  border-color: var(--app-primary-hover);
 }
 .secondary {
   background: var(--surface);
@@ -150,9 +154,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 29px;
-  width: 29px;
-  border-radius: 7px;
+  height: 36px;
+  width: 36px;
+  border-radius: 12px;
   color: var(--muted);
   cursor: pointer;
   flex-shrink: 0;

@@ -2,10 +2,8 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   CircleAlert,
-  History,
   LoaderCircle,
   MessageSquareText,
   Send,
@@ -17,31 +15,7 @@ import styles from "./bulk-messaging.module.css";
 const CREATE_HREF = "/workspace/zalo/bulk-messaging";
 export const HISTORY_HREF = `${CREATE_HREF}/history`;
 
-const tabs = [
-  { href: CREATE_HREF, label: "Tạo chiến dịch", icon: Send },
-  { href: HISTORY_HREF, label: "Lịch sử", icon: History },
-];
-
 const ignoreSearch = () => undefined;
-
-function Tabs() {
-  const pathname = (usePathname() ?? "").replace(/\/$/, "");
-  return (
-    <nav className={styles.tabs} aria-label="Gửi tin nhắn hàng loạt">
-      {tabs.map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={pathname === href ? "page" : undefined}
-          className={`${styles.tab} ${pathname === href ? styles.tabActive : ""}`}
-        >
-          <Icon size={15} />
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 function Gate({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -86,7 +60,6 @@ function Gate({ children }: { children: ReactNode }) {
           <h1>Gửi tin nhắn hàng loạt</h1>
           <p>Kết nối đúng khách hàng, theo dõi rõ từng tin nhắn.</p>
         </div>
-        <Tabs />
       </header>
       {children}
     </main>

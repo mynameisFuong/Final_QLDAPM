@@ -4,25 +4,25 @@
  * visual language.
  */
 export const videoUi = {
-  card: "rounded-2xl border border-[#E3E9F3] bg-white shadow-[0_8px_24px_rgba(15,35,70,0.04)] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0D1A2E] dark:shadow-[0_14px_32px_rgba(0,0,0,0.28)]",
+  card: "rounded-2xl border border-app-border bg-app-surface shadow-[0_2px_12px_rgba(15,23,42,0.04)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.22)]",
   cardMuted:
-    "rounded-2xl border border-[#E3E9F3] bg-[#F8FAFD] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#0A1424]",
+    "rounded-2xl border border-app-border bg-app-muted/60",
   inset:
-    "border border-[#DCE4F0] bg-[#F6F9FD] dark:border-[rgba(120,160,220,0.18)] dark:bg-[#0F1E36]",
+    "border border-app-border bg-app-field",
   input:
-    "rounded-xl border border-[#DCE4F0] bg-white text-[#17243D] placeholder:text-[#8290A8] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0F1E36] dark:text-[#E6EDF7] dark:placeholder:text-[#6B7A91] dark:focus:border-[#60A5FA]",
-  divider: "border-[#E6ECF5] dark:border-[rgba(120,160,220,0.14)]",
-  textPrimary: "text-[#13213A] dark:text-[#EEF4FC]",
-  textSecondary: "text-[#52627A] dark:text-[#A3B1C6]",
-  textMuted: "text-[#71819A] dark:text-[#7D8DA6]",
+    "rounded-xl border border-app-border bg-app-field text-app-ink placeholder:text-app-ink-muted/70 outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15",
+  divider: "border-app-border",
+  textPrimary: "text-app-ink",
+  textSecondary: "text-app-ink-muted",
+  textMuted: "text-app-ink-muted",
   primaryButton:
-    "inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.22)] transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-50",
   secondaryButton:
-    "inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE4F0] bg-white px-3.5 text-xs font-semibold text-[#31435F] transition hover:border-[#B9C9E1] hover:bg-[#F4F8FD] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0F1E36] dark:text-[#D7E2F1] dark:hover:bg-white/[0.06]",
+    "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3.5 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:cursor-not-allowed disabled:opacity-50 dark:hover:border-blue-500/40",
   dangerButton:
-    "inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20",
+    "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-300 bg-rose-50 px-3 text-[13px] font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/35 dark:bg-rose-500/12 dark:text-rose-300 dark:hover:bg-rose-500/20",
   focusRing:
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#0D1A2E]",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary/60 focus-visible:ring-offset-1",
 } as const;
 
 export const VIDEO_STAT_TONES = {

@@ -3,9 +3,9 @@
 }
 .surface * { scrollbar-width: thin; scrollbar-color: var(--z-border) transparent; }
 .chat { background: var(--z-chat); }
-.headerButton { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--z-border); background: var(--z-panel); color: var(--z-muted); transition: border-color 150ms, color 150ms, background 150ms; }
+.headerButton { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; border-radius: 9999px; border: 0; background: transparent; color: var(--z-muted); transition: color 150ms, background 150ms; }
 .headerButton:hover { background: var(--z-soft); color: var(--z-text); }
-.headerButton[aria-pressed="true"] { color: var(--z-accent-text); background: var(--z-accent-soft); border-color: rgba(0, 104, 255, 0.35); }
+.headerButton[aria-pressed="true"] { color: var(--z-accent-text); background: var(--z-accent-soft); }
 .surface [aria-label="Thông tin và thẻ hội thoại"] { max-height: 34%; background: var(--z-panel); }
 .surface [aria-label="Thông tin và thẻ hội thoại"] > div:has(> input) { padding-top: 5px; padding-bottom: 5px; }
 .timeline { background: var(--z-chat); padding: 16px 18px 20px; overflow-anchor: auto; scroll-padding-block: 18px; }
@@ -62,9 +62,9 @@
 .composer textarea:focus { border: 0; box-shadow: none; outline: none; background: transparent; }
 .composer textarea::placeholder { color: var(--z-muted); }
 .composerHint { display: none; }
-.sendButton { width: 38px; height: 40px; border-radius: 10px; box-shadow: none; background: transparent; color: var(--z-accent-text); }
-.sendButton:hover { background: var(--z-accent-soft); }
-.sendButton:disabled { color: var(--z-muted); opacity: .55; }
+.sendButton { width: 36px; height: 36px; border-radius: 9999px; box-shadow: none; background: #0068ff; color: #fff; }
+.sendButton:hover { background: #0059db; }
+.sendButton:disabled { background: var(--z-soft); color: var(--z-muted); opacity: .65; }
 .popover { border: 1px solid var(--z-border); background: var(--z-panel); color: var(--z-text); border-radius: 14px; box-shadow: 0 12px 32px rgba(28,56,104,.14); }
 .popover :is(input,select) { color: var(--z-text); background: var(--z-soft); border-color: var(--z-border); }
 .popover button:hover { background-color: var(--z-soft); }

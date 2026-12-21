@@ -40,7 +40,7 @@ export function TikTokPageHeader({
   return (
     <VideoPageHeader
       breadcrumbs={[
-        { label: "Martech100", href: "/" },
+        { label: "Martech100", href: "/platforms" },
         { label: "TikTok", href: "/workspace/tiktok/reports" },
         { label: t(page) },
       ]}

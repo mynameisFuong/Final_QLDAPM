@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Be_Vietnam_Pro, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./theme";
 import { PreHydrationPreferences } from "./components/pre-hydration-preferences";
@@ -15,9 +15,10 @@ import { AccountThemeSync } from "./account-theme-sync";
 import { AccountLocaleSync } from "./account-locale-sync";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 
-const geistSans = Geist({
+const geistSans = Be_Vietnam_Pro({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({

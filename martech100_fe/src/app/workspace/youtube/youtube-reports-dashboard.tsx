@@ -386,7 +386,7 @@ export function YouTubeReportsDashboard() {
       mobileTitle={t("reports.title")}
     >
       <main className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
-        {/* Tier 1: Unified Header + Filters */}
+        {/* Tier 1: Unified Header */}
         <VideoPageHeader
           breadcrumbs={[
             { label: "Martech100", href: "/platforms" },
@@ -397,38 +397,14 @@ export function YouTubeReportsDashboard() {
           description={t("reports.description")}
           actions={
             <>
-              <select
-                aria-label={t("reports.selectChannel")}
-                value={channelId}
-                onChange={(event) => setChannelId(event.target.value)}
-                disabled={channelsLoading}
-                className={`h-9 max-w-[220px] px-3 text-xs font-semibold ${videoUi.input}`}
-              >
-                <option value="all">{t("common.allChannels")}</option>
-                {channels.map((ch) => (
-                  <option key={ch.id} value={ch.id}>
-                    {ch.title}
-                  </option>
-                ))}
-              </select>
-
-              <VideoPeriodFilter
-                period={period}
-                from={customFrom}
-                to={customTo}
-                onPeriodChange={setPeriod}
-                onFromChange={setCustomFrom}
-                onToChange={setCustomTo}
-              />
-
               <button
                 type="button"
                 onClick={() => void handleSync()}
                 disabled={syncing || channelsLoading}
-                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
+                className={`${videoUi.secondaryButton} ${videoUi.focusRing}`}
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
+                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
                 />
                 {syncing ? t("common.syncing") : t("common.sync")}
               </button>
@@ -445,14 +421,43 @@ export function YouTubeReportsDashboard() {
                     );
                   }
                 }}
-                className={`h-9 ${videoUi.primaryButton} ${videoUi.focusRing}`}
+                className={`${videoUi.primaryButton} ${videoUi.focusRing}`}
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-4 w-4" />
                 {t("common.exportExcel")}
               </button>
             </>
           }
         />
+
+        <section
+          aria-label="Bộ lọc báo cáo YouTube"
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-app-border bg-app-surface p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+        >
+          <select
+            aria-label={t("reports.selectChannel")}
+            value={channelId}
+            onChange={(event) => setChannelId(event.target.value)}
+            disabled={channelsLoading}
+            className={`h-9 max-w-[240px] px-3 text-[13px] font-medium ${videoUi.input}`}
+          >
+            <option value="all">{t("common.allChannels")}</option>
+            {channels.map((ch) => (
+              <option key={ch.id} value={ch.id}>
+                {ch.title}
+              </option>
+            ))}
+          </select>
+
+          <VideoPeriodFilter
+            period={period}
+            from={customFrom}
+            to={customTo}
+            onPeriodChange={setPeriod}
+            onFromChange={setCustomFrom}
+            onToChange={setCustomTo}
+          />
+        </section>
 
         {error && (
           <div

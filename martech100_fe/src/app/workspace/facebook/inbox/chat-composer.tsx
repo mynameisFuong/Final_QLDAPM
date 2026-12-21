@@ -23,7 +23,7 @@ const VERTICAL_PADDING = 26;
 const MAX_ROWS = 5;
 
 const toolButton =
-  "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E3E9F3] bg-white text-[#52627A] transition hover:border-[#C9D8EE] hover:text-[#17243D] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-[#E3E9F3] disabled:hover:text-[#52627A] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:hover:border-[rgba(120,160,220,0.32)] dark:hover:text-white dark:disabled:hover:border-[rgba(120,160,220,0.16)] dark:disabled:hover:text-[#A3B1C6]";
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-primary transition hover:bg-app-muted disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#60A5FA]";
 
 export function ChatComposer({
   draft,
@@ -168,8 +168,8 @@ export function ChatComposer({
           onRemove={removeAttachment}
         />
       )}
-      <div className="flex flex-wrap items-end gap-2 @sm:flex-nowrap">
-        <div className="flex w-full shrink-0 items-center gap-1.5 pb-1 @sm:w-auto sm:gap-2">
+      <div className="flex flex-wrap items-end gap-1.5 @sm:flex-nowrap">
+        <div className="flex w-full shrink-0 items-center gap-0.5 pb-0.5 @sm:w-auto">
           <input
             ref={fileInputRef}
             type="file"
@@ -300,7 +300,7 @@ export function ChatComposer({
           placeholder={t("messagePlaceholder")}
           aria-label={t("messageContent")}
           rows={1}
-          className={`block min-h-12 min-w-0 flex-1 resize-none rounded-xl px-4 py-[13px] text-[14px] leading-[22px] outline-none transition placeholder:text-[#8290A8] focus:border-[#8DB8F8] focus:ring-4 focus:ring-[#1877F2]/10 disabled:cursor-not-allowed disabled:opacity-60 dark:placeholder:text-[#6B7A91] dark:focus:border-[rgba(91,155,255,0.55)] ${ui.inset} ${ui.textPrimary}`}
+          className={`block min-h-10 min-w-0 flex-1 resize-none rounded-[20px] border border-transparent bg-app-muted/80 px-4 py-2 text-[14px] leading-[22px] text-app-ink outline-none transition placeholder:text-app-ink-muted focus:border-app-primary/40 focus:bg-app-surface focus:ring-2 focus:ring-app-primary/15 disabled:cursor-not-allowed disabled:opacity-60`}
         />
 
         <button
@@ -309,7 +309,7 @@ export function ChatComposer({
           disabled={sendDisabled}
           aria-label={uploading ? t("uploading") : t("sendMessage")}
           title={uploading ? t("uploading") : t("sendMessage")}
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${ui.primaryButton} ${ui.focusRing}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ui.primaryButton} ${ui.focusRing}`}
         >
           {sending ? (
             <span className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />

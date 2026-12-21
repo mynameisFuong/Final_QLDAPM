@@ -13,9 +13,9 @@ export default async function YouTubePage({ searchParams }: {
   return (
     <Suspense
       fallback={
-        <p role="status" className="p-6 text-sm text-slate-400">
+        <div role="status" className="min-h-screen bg-app-canvas p-6 text-sm text-app-ink-muted">
           Đang tải báo cáo YouTube…
-        </p>
+        </div>
       }
     >
       <YouTubeReportsDashboard />

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
+  ChevronRight,
   Clock,
   ExternalLink,
   Eye,
@@ -104,7 +105,7 @@ export default function PostDetailPage({
           </p>
           <Link
             href="/workspace/facebook/posts/performance"
-            className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#F97316] px-4 text-[13px] font-semibold text-white transition hover:bg-[#EA580C]"
+            className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-xl bg-app-primary px-4 text-[13px] font-semibold text-white transition hover:bg-app-primary-hover"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Về danh sách bài đăng
@@ -123,9 +124,18 @@ export default function PostDetailPage({
       onSearchChange={setSearch}
     >
       <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
+        <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
+          <Link href="/platforms" className="transition hover:text-app-primary">Martech100</Link>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <Link href="/workspace/facebook" className="transition hover:text-app-primary">Facebook</Link>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <Link href="/workspace/facebook/posts" className="transition hover:text-app-primary">Bài viết</Link>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span aria-current="page" className="text-[#465A78] dark:text-slate-300">Chi tiết bài đăng</span>
+        </nav>
         <Link
           href="/workspace/facebook/posts/performance"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#71819A] transition hover:text-[#F97316] dark:text-slate-400"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-app-ink-muted transition hover:text-app-primary"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Về danh sách bài đăng
@@ -156,7 +166,7 @@ export default function PostDetailPage({
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {/* Media placeholder: mock data carries no real asset URL. */}
-            <div className="flex h-24 w-40 items-center justify-center rounded-xl bg-[#F1F5FB] text-[#8290A8] dark:bg-slate-800 dark:text-slate-500">
+            <div className="flex h-24 w-40 items-center justify-center rounded-xl bg-[#F1F5FB] text-[#8290A8] dark:bg-slate-800 dark:text-[#B8C7DC]">
               {post.mediaType === "video" || post.mediaType === "reel" ? (
                 <Film className="h-7 w-7" aria-hidden="true" />
               ) : (
@@ -302,8 +312,8 @@ export default function PostDetailPage({
         )}
 
         <div className="flex items-center gap-2 pt-5">
-          <Share2 className="h-3.5 w-3.5 text-[#A3B0C4] dark:text-slate-600" aria-hidden="true" />
-          <p className="text-[12px] text-[#A3B0C4] dark:text-slate-600">
+          <Share2 className="h-3.5 w-3.5 text-[#A3B0C4] dark:text-[#B8C7DC]" aria-hidden="true" />
+          <p className="text-[12px] text-[#A3B0C4] dark:text-[#B8C7DC]">
             Số liệu Insights cập nhật trễ tối đa 24 giờ so với thời gian thực.
           </p>
         </div>

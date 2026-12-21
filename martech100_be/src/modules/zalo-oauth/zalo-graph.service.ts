@@ -16,6 +16,8 @@ export interface ZaloProfile {
   picture?: { data?: { url?: string } };
 }
 
+type ZaloResponse<T> = T & { error?: number };
+
 const OAUTH_BASE_URL = 'https://oauth.zaloapp.com/v4';
 const GRAPH_BASE_URL = 'https://graph.zalo.me/v2.0';
 
@@ -65,13 +67,23 @@ export class ZaloGraphService {
   async getProfile(accessToken: string): Promise<ZaloProfile> {
     try {
       const response = await firstValueFrom(
-        this.httpService.get<ZaloProfile>(`${GRAPH_BASE_URL}/me`, {
-          params: { fields: 'id,name,picture' },
-          headers: { access_token: accessToken },
-          timeout: 15000,
-        }),
+        this.httpService.get<ZaloResponse<ZaloProfile>>(
+          `${GRAPH_BASE_URL}/me`,
+          {
+            params: { fields: 'id,name,picture' },
+            headers: { access_token: accessToken },
+            timeout: 15000,
+          },
+        ),
       );
-      return response.data;
+      const profile = response.data;
+      if (profile?.error || !profile?.id) {
+        throw new ZaloGraphApiException(
+          profile?.error,
+          'Zalo profile unavailable',
+        );
+      }
+      return profile;
     } catch (error) {
       throw this.toGraphException(error);
     }
@@ -85,7 +97,7 @@ export class ZaloGraphService {
     try {
       const params = new URLSearchParams(options.body);
       const response = await firstValueFrom(
-        this.httpService.post<ZaloTokenResult>(
+        this.httpService.post<ZaloResponse<ZaloTokenResult>>(
           `${OAUTH_BASE_URL}/access_token`,
           params.toString(),
           {
@@ -97,9 +109,9 @@ export class ZaloGraphService {
           },
         ),
       );
-      if (!response.data?.access_token) {
+      if (response.data?.error || !response.data?.access_token) {
         throw new ZaloGraphApiException(
-          undefined,
+          response.data?.error,
           'Zalo did not return an access token',
         );
       }

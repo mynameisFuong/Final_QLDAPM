@@ -30,6 +30,7 @@ import {
   Video,
   X,
 } from "lucide-react";
+import { ActionMenu, buttonClass } from "@/app/components/ui-primitives";
 import {
   AlertIcon,
   CheckIcon,
@@ -493,48 +494,45 @@ export function TikTokAccountsDashboard({
   return (
     <>
       <div className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
-        <input type="search" aria-label={t("searchPlaceholder")} placeholder={t("searchPlaceholder")}
-          value={searchValue} onChange={(event) => setSearchValue(event.target.value)}
-          className="w-full rounded-xl border border-app-border bg-app-canvas px-3 py-2 text-sm sm:max-w-sm" />
         <TikTokPageHeader
           page="accounts"
           actions={
             <>
+              <ActionMenu
+                label="Thao tác"
+                items={[
+                  {
+                    label: u(syncing ? "syncing" : "syncAll"),
+                    icon: <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />,
+                    onClick: () => void syncAccounts(),
+                    disabled: syncing || loading || !accounts.length,
+                  },
+                  {
+                    label: u("public"),
+                    icon: <Plus className="h-4 w-4" />,
+                    onClick: () => {
+                      setTab("accounts");
+                      setShowPublicConnect((value) => !value);
+                    },
+                    disabled: !publicCrawl.enabled,
+                  },
+                ]}
+              />
               <button
-                type="button"
-                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
-                onClick={() => void syncAccounts()}
-                disabled={syncing || loading || !accounts.length}
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
-                />
-                {u(syncing ? "syncing" : "syncAll")}
-              </button>
-              <button
-                type="button"
-                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
-                disabled={!publicCrawl.enabled}
-                onClick={() => {
-                  setTab("accounts");
-                  setShowPublicConnect((value) => !value);
-                }}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {u("public")}
-              </button>
-              <button
-                className={`h-9 ${videoUi.primaryButton} ${videoUi.focusRing} ${
+                className={`${videoUi.primaryButton} ${videoUi.focusRing} ${
                   !configured ? "pointer-events-none opacity-50" : ""
                 }`}
                 type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
               >
-                <Link2 className="h-3.5 w-3.5" />
+                <Link2 className="h-4 w-4" />
                 {t("oauthConnectButton")}
               </button>
             </>
           }
         />
+        <input type="search" aria-label={t("searchPlaceholder")} placeholder={t("searchPlaceholder")}
+          value={searchValue} onChange={(event) => setSearchValue(event.target.value)}
+          className="h-9 w-full rounded-xl border border-app-border bg-app-field px-3 text-[13px] outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/15 sm:max-w-sm" />
         <div
           role="tablist"
           className={`flex items-center gap-1 border-b ${videoUi.divider}`}
@@ -1019,7 +1017,7 @@ export function TikTokAccountsDashboard({
                           {canViewVideos ? (
                             <Link
                               href={`/workspace/tiktok/videos?${new URLSearchParams({ channel: account.openId })}`}
-                              className={`h-8 px-2.5 ${videoUi.secondaryButton}`}
+                              className={buttonClass("secondary", "xs", "rounded-xl")}
                             >
                               <Video className="h-3.5 w-3.5" />
                               {u("viewVideos")}
@@ -1027,66 +1025,47 @@ export function TikTokAccountsDashboard({
                           ) : (
                             <button
                               type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
-                              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-2.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300"
+                              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-3 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300"
                               title={t("grantContentPermissionTitle")}
                             >
                               <Video className="h-3.5 w-3.5" />
                               {t("grantContentPermission")}
                             </button>
                           )}
-                          {!isPublic &&
-                            !account.scopes.includes("user.info.stats") && (
-                              <button
-                                type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
-                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-2.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300"
-                                title={t("grantStatsPermissionTitle")}
-                              >
-                                <RefreshCw className="h-3.5 w-3.5" />
-                                {t("grantStatsPermission")}
-                              </button>
-                            )}
-                          <button
-                            type="button"
-                            disabled={syncing || syncingOpenId !== null}
-                            className={`h-8 px-2.5 ${videoUi.secondaryButton}`}
-                            onClick={() => void syncOne(account.openId)}
-                          >
-                            <RefreshCw
-                              className={`h-3.5 w-3.5 ${
-                                isCardSyncing ? "animate-spin" : ""
-                              }`}
-                            />
-                            {isCardSyncing ? u("syncing") : u("sync")}
-                          </button>
-                          {externalUrl && (
-                            <a
-                              href={externalUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              title={t("openChannel")}
-                              aria-label={t("openChannel")}
-                              className={`h-8 px-2 ${videoUi.secondaryButton}`}
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setDisconnectTarget(account)}
-                            title={
-                              isPublic
-                                ? u("removeData")
-                                : t("disconnectButton")
-                            }
-                            className={`h-8 px-2.5 ${videoUi.dangerButton}`}
-                          >
-                            {isPublic ? (
-                              <Trash2 className="h-3.5 w-3.5" />
-                            ) : (
-                              <Unplug className="h-3.5 w-3.5" />
-                            )}
-                            {isPublic ? u("removeData") : t("disconnectButton")}
-                          </button>
+                          <ActionMenu
+                            size="xs"
+                            ariaLabel="Thao tác kênh"
+                            items={[
+                              ...(!isPublic && !account.scopes.includes("user.info.stats")
+                                ? [{
+                                    label: t("grantStatsPermission"),
+                                    icon: <RefreshCw className="h-3.5 w-3.5" />,
+                                    onClick: () => void startOAuth(),
+                                    disabled: !configured || startingOAuth,
+                                  }]
+                                : []),
+                              {
+                                label: isCardSyncing ? u("syncing") : u("sync"),
+                                icon: <RefreshCw className={`h-3.5 w-3.5 ${isCardSyncing ? "animate-spin" : ""}`} />,
+                                onClick: () => void syncOne(account.openId),
+                                disabled: syncing || syncingOpenId !== null,
+                              },
+                              ...(externalUrl
+                                ? [{
+                                    label: t("openChannel"),
+                                    icon: <ExternalLink className="h-3.5 w-3.5" />,
+                                    href: externalUrl,
+                                    external: true,
+                                  }]
+                                : []),
+                              {
+                                label: isPublic ? u("removeData") : t("disconnectButton"),
+                                icon: isPublic ? <Trash2 className="h-3.5 w-3.5" /> : <Unplug className="h-3.5 w-3.5" />,
+                                onClick: () => setDisconnectTarget(account),
+                                danger: true,
+                              },
+                            ]}
+                          />
                         </>
                       }
                     />

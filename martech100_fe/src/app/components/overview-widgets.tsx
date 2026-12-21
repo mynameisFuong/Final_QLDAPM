@@ -45,6 +45,7 @@ type OverviewStatsProps = {
   totalComments: number;
   totalShares: number;
   totalConversations: number;
+  period?: string;
   loading: boolean;
   hasError: boolean;
 };
@@ -81,9 +82,9 @@ const statTones: Record<StatTone, { icon: string; bar: string; glow: string }> =
 
 function DecorativeBars({ color }: { color: string }) {
   return (
-    <div aria-hidden="true" className="absolute bottom-4 right-4 flex h-9 items-end gap-1 opacity-75">
-      {[12, 20, 15, 27, 34].map((height, index) => (
-        <span key={index} className={`w-1.5 rounded-t-full ${color}`} style={{ height }} />
+    <div aria-hidden="true" className="flex h-5 shrink-0 items-end gap-[3px] opacity-75">
+      {[6, 11, 8, 15, 20].map((height, index) => (
+        <span key={index} className={`w-1 rounded-t-full ${color}`} style={{ height }} />
       ))}
     </div>
   );
@@ -106,23 +107,25 @@ function StatCard({
 }) {
   const palette = statTones[tone];
   return (
-    <article className="dashboard-reveal dashboard-hover-lift relative min-h-[122px] overflow-hidden rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827] sm:p-[18px]">
+    <article className="dashboard-reveal dashboard-hover-lift relative flex min-h-[112px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E5EBF5] bg-white p-3.5 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827] 2xl:p-4">
       <span className={`absolute -bottom-10 -right-8 h-24 w-32 rounded-full blur-2xl ${palette.glow}`} />
-      <div className="relative flex items-start gap-4">
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] ${palette.icon}`}>
+      <div className="relative flex items-center gap-2.5">
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] ${palette.icon}`}>
           {icon}
         </span>
-        <div className="min-w-0 pt-0.5">
-          <p className="text-[13px] font-medium text-[#536784] dark:text-slate-400">{title}</p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[12px] font-medium text-[#536784] dark:text-slate-400 2xl:text-[13px]" title={title}>{title}</p>
           {loading ? (
-            <div className="mt-2 h-7 w-16 animate-pulse rounded-md bg-slate-200 dark:bg-slate-700" />
+            <div className="mt-1.5 h-7 w-16 animate-pulse rounded-md bg-slate-200 dark:bg-slate-700" />
           ) : (
-            <p className="mt-0.5 text-[27px] font-bold leading-8 tracking-[-0.04em] text-[#13213A] dark:text-white">{value}</p>
+            <p className="mt-0.5 text-[25px] font-bold leading-7 tracking-[-0.04em] tabular-nums text-[#13213A] dark:text-white 2xl:text-[26px]">{value}</p>
           )}
-          <p className="mt-1 pr-12 text-xs text-[#71819A] dark:text-slate-400">{description}</p>
         </div>
       </div>
-      <DecorativeBars color={palette.bar} />
+      <div className="relative mt-2.5 flex items-end justify-between gap-2">
+        <p className="min-w-0 flex-1 truncate text-[11px] text-[#71819A] dark:text-slate-400 2xl:text-xs" title={description}>{description}</p>
+        <DecorativeBars color={palette.bar} />
+      </div>
     </article>
   );
 }
@@ -133,12 +136,24 @@ export function OverviewStats({
   totalComments,
   totalShares,
   totalConversations,
+  period,
   loading,
   hasError,
 }: OverviewStatsProps) {
   const t = useTranslations("workspaceFacebook.stats");
+  const tPeriod = useTranslations("workspaceFacebook.periodSelect");
   const errorValue = t("errorValue");
   const errorDescription = t("errorDescription");
+  const periodDescription =
+    period === "7"
+      ? tPeriod("last7Days")
+      : period === "30"
+        ? tPeriod("last30Days")
+        : period === "90"
+          ? tPeriod("last90Days")
+          : period === "custom"
+            ? t("periodCustomShort")
+            : t("periodDescription");
 
   return (
     <section aria-label={t("ariaLabel")} className="dashboard-stagger grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -153,7 +168,7 @@ export function OverviewStats({
       <StatCard
         title={t("postsTitle")}
         value={hasError ? errorValue : formatNumber(totalPosts)}
-        description={hasError ? errorDescription : t("periodDescription")}
+        description={hasError ? errorDescription : periodDescription}
         icon={<DocumentIcon className="h-6 w-6" />}
         tone="purple"
         loading={loading}
@@ -161,7 +176,7 @@ export function OverviewStats({
       <StatCard
         title={t("commentsTitle")}
         value={hasError ? errorValue : formatNumber(totalComments)}
-        description={hasError ? errorDescription : t("periodDescription")}
+        description={hasError ? errorDescription : periodDescription}
         icon={<CommentIcon className="h-6 w-6" />}
         tone="orange"
         loading={loading}
@@ -169,7 +184,7 @@ export function OverviewStats({
       <StatCard
         title={t("sharesTitle")}
         value={hasError ? errorValue : formatNumber(totalShares)}
-        description={hasError ? errorDescription : t("periodDescription")}
+        description={hasError ? errorDescription : periodDescription}
         icon={<ShareIcon className="h-6 w-6" />}
         tone="pink"
         loading={loading}
@@ -200,7 +215,7 @@ function PeriodSelect({
   const t = useTranslations("workspaceFacebook.periodSelect");
 
   return (
-    <label className={`relative block ${compact ? "w-[132px]" : "w-[150px]"}`}>
+    <label className={`relative block w-auto shrink-0 ${compact ? "min-w-[144px]" : "min-w-[156px]"}`}>
       <span className="sr-only">{t("srLabel")}</span>
       {showCalendar && (
         <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#52627A] dark:text-slate-400" />
@@ -208,7 +223,7 @@ function PeriodSelect({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-10 w-full appearance-none rounded-xl border border-[#DCE4F0] bg-white pr-8 text-xs font-semibold text-[#31435F] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 ${showCalendar ? "pl-9" : "pl-3"}`}
+        className={`h-9 w-full appearance-none whitespace-nowrap rounded-xl border border-app-border bg-app-field pr-8 text-[13px] font-medium text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15 ${showCalendar ? "pl-9" : "pl-3"}`}
       >
         <option value="7">{t("last7Days")}</option>
         <option value="30">{t("last30Days")}</option>
@@ -272,7 +287,7 @@ export function ActivityTrendCard({
   const ActivityTrendTooltip = useMemo(() => makeActivityTrendTooltip(trendLabels), [trendLabels]);
 
   return (
-    <article className="dashboard-reveal rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827] sm:p-5">
+    <article className="dashboard-reveal min-w-0 rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827] sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-base font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">{t("title")}</h2>
@@ -396,7 +411,7 @@ export function CategoryDistributionCard({
   const donutStyle: CSSProperties = { background: buildDonutGradient(slices) };
 
   return (
-    <article className="dashboard-reveal rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827] sm:p-5">
+    <article className="dashboard-reveal min-w-0 rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827] sm:p-5">
       <h2 className="text-base font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">{t("title")}</h2>
       <p className="mt-1 text-xs text-[#71819A] dark:text-slate-400">{t("description")}</p>
 
@@ -509,7 +524,7 @@ export function RecentActivityCard({
   const t = useTranslations("workspaceFacebook.recentActivity");
 
   return (
-    <article className="dashboard-reveal rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
+    <article className="dashboard-reveal min-w-0 rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
       <WidgetHeader title={t("title")} description={t("description")} />
       {loading ? (
         <div className="space-y-2.5">
@@ -535,14 +550,14 @@ export function RecentActivityCard({
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-[12px] font-semibold text-[#263956] dark:text-slate-200">{post.pageName}</span>
-                    <span className="shrink-0 text-[10px] text-[#8290A8] dark:text-slate-500">{formatPostTime(post.publishedAt)}</span>
+                    <span className="shrink-0 text-[10px] text-[#8290A8] dark:text-[#B8C7DC]">{formatPostTime(post.publishedAt)}</span>
                   </span>
                   <span className="mt-0.5 line-clamp-1 block text-[11px] text-[#64748B] dark:text-slate-400">
                     {post.message?.trim()
                       ? truncateText(post.message, 60)
                       : t("noTextContent")}
                   </span>
-                  <span className="mt-1 block text-[10px] text-[#8290A8] dark:text-slate-500">
+                  <span className="mt-1 block text-[10px] text-[#8290A8] dark:text-[#B8C7DC]">
                     {t("engagementsAndComments", {
                       engagements: formatNumber(post.engagements),
                       comments: formatNumber(post.comments),
@@ -591,9 +606,9 @@ export function TopPagesCard({
   const activeLabel = rankingTabs.find((tab) => tab.id === activeTab)?.label ?? "";
 
   return (
-    <article className="dashboard-reveal rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
+    <article className="dashboard-reveal min-w-0 rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
       <WidgetHeader title={t("title")} />
-      <div className="mb-3 grid grid-cols-4 rounded-xl bg-[#F1F5FB] p-1 dark:bg-slate-800" role="tablist" aria-label={t("tabsAriaLabel")}>
+      <div className="mb-3 flex items-center gap-0.5 overflow-x-auto rounded-xl bg-[#F1F5FB] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:bg-slate-800" role="tablist" aria-label={t("tabsAriaLabel")}>
         {rankingTabs.map((tab) => (
           <button
             key={tab.id}
@@ -601,7 +616,7 @@ export function TopPagesCard({
             role="tab"
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-lg px-2 py-2 text-[11px] font-semibold transition-all duration-200 ${activeTab === tab.id ? "bg-white text-[#2563EB] shadow-sm dark:bg-slate-700 dark:text-blue-300" : "text-[#64748B] hover:text-[#17243D] dark:text-slate-400 dark:hover:text-slate-200"}`}
+            className={`flex-auto shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-all duration-200 ${activeTab === tab.id ? "bg-white text-[#2563EB] shadow-sm dark:bg-slate-700 dark:text-blue-300" : "text-[#64748B] hover:text-[#17243D] dark:text-slate-400 dark:hover:text-slate-200"}`}
           >
             {tab.label}
           </button>
@@ -648,13 +663,13 @@ export function QuickManagementCard() {
       { title: t("managePagesTitle"), description: t("managePagesDescription"), href: "/workspace/facebook/pages", icon: PagesIcon, tone: "bg-[#E8F1FF] text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-300" },
       { title: t("viewPostsTitle"), description: t("viewPostsDescription"), href: "/workspace/facebook/posts", icon: PostIcon, tone: "bg-[#F0E7FF] text-[#8B5CF6] dark:bg-violet-500/15 dark:text-violet-300" },
       { title: t("viewCommentsTitle"), description: t("comingSoon"), icon: CommentIcon, tone: "bg-[#FFF0DF] text-[#F59E0B] dark:bg-amber-500/15 dark:text-amber-300" },
-      { title: t("viewMessagesTitle"), description: t("comingSoon"), icon: MessageIcon, tone: "bg-[#DFF8F1] text-[#10B981] dark:bg-emerald-500/15 dark:text-emerald-300" },
+      { title: t("viewMessagesTitle"), description: t("viewMessagesDescription"), href: "/workspace/facebook/messages", icon: MessageIcon, tone: "bg-[#DFF8F1] text-[#10B981] dark:bg-emerald-500/15 dark:text-emerald-300" },
     ],
     [t],
   );
 
   return (
-    <article className="dashboard-reveal rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
+    <article className="dashboard-reveal min-w-0 rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]">
       <WidgetHeader title={t("title")} />
       <ul className="space-y-2">
         {quickActions.map((action) => {

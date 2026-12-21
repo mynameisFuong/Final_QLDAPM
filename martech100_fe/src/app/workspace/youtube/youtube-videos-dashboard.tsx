@@ -15,9 +15,9 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
-  Upload,
   Video,
 } from "lucide-react";
+import { ActionMenu, buttonClass } from "@/app/components/ui-primitives";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { ConfirmDialog } from "@/app/settings/confirm-dialog";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -274,12 +274,9 @@ export function YouTubeVideosDashboard() {
     <DashboardShell
       platform="youtube"
       activeItem="youtube-videos"
-      searchValue={query}
-      onSearchChange={(v) => {
-        setQuery(v);
-        setPage(1);
-      }}
-      searchPlaceholder={t("videos.searchPlaceholder")}
+      searchValue=""
+      onSearchChange={() => undefined}
+      showSearch={false}
       mobileTitle={t("videos.title")}
     >
       <ConfirmDialog
@@ -305,26 +302,17 @@ export function YouTubeVideosDashboard() {
           title={t("videos.title")}
           description={t("videos.description")}
           actions={
-            <>
-              <button
-                type="button"
-                onClick={() => void handleSync()}
-                disabled={syncing}
-                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
-                />
-                {syncing ? t("common.syncing") : t("common.sync")}
-              </button>
-              <Link
-                href="/workspace/youtube/upload"
-                className={`h-9 ${videoUi.primaryButton} ${videoUi.focusRing}`}
-              >
-                <Upload className="h-3.5 w-3.5" />
-                {t("nav.upload")}
-              </Link>
-            </>
+            <button
+              type="button"
+              onClick={() => void handleSync()}
+              disabled={syncing}
+              className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
+              />
+              {syncing ? t("common.syncing") : t("common.sync")}
+            </button>
           }
         />
 
@@ -538,44 +526,39 @@ export function YouTubeVideosDashboard() {
                       >
                         <Link
                           href={`/workspace/youtube/comments?channel=${encodeURIComponent(video.channelId)}&video=${encodeURIComponent(video.id)}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
+                          className={buttonClass("secondary", "xs", "rounded-lg")}
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                           {t("common.goToComments")}
                         </Link>
-                        <div className="flex items-center gap-1">
-                          {canDelete && (
-                            <a
-                              href={`https://studio.youtube.com/video/${encodeURIComponent(video.id)}/edit`}
-                              target="_blank"
-                              rel="noreferrer"
-                              title={t("common.openYoutubeStudio")}
-                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-500/10"
-                            >
-                              <SlidersHorizontal className="h-3 w-3" />
-                              Studio
-                            </a>
-                          )}
-                          <a
-                            href={`https://www.youtube.com/watch?v=${video.id}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            title={t("common.openYoutube")}
-                            className={`rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-white/[0.08] ${videoUi.textMuted}`}
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                          {canDelete && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(video)}
-                              title={t("videos.deleteVideo")}
-                              className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
+                        <ActionMenu
+                          size="xs"
+                          ariaLabel="Thao tác video"
+                          items={[
+                            ...(canDelete
+                              ? [{
+                                  label: "YouTube Studio",
+                                  icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
+                                  href: `https://studio.youtube.com/video/${encodeURIComponent(video.id)}/edit`,
+                                  external: true,
+                                }]
+                              : []),
+                            {
+                              label: t("common.openYoutube"),
+                              icon: <ExternalLink className="h-3.5 w-3.5" />,
+                              href: `https://www.youtube.com/watch?v=${video.id}`,
+                              external: true,
+                            },
+                            ...(canDelete
+                              ? [{
+                                  label: t("videos.deleteVideo"),
+                                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                                  onClick: () => setDeleteTarget(video),
+                                  danger: true,
+                                }]
+                              : []),
+                          ]}
+                        />
                       </div>
                     </div>
                   </div>
@@ -668,39 +651,38 @@ export function YouTubeVideosDashboard() {
                           <div className="inline-flex items-center gap-1.5">
                             <Link
                               href={`/workspace/youtube/comments?channel=${encodeURIComponent(video.channelId)}&video=${encodeURIComponent(video.id)}`}
-                              className="rounded-lg px-2 py-1 text-[11px] font-semibold text-[#2563EB] hover:bg-blue-50 dark:text-[#60A5FA] dark:hover:bg-blue-500/10"
+                              className={buttonClass("secondary", "xs", "rounded-lg")}
                             >
                               {t("common.goToComments")}
                             </Link>
-                            {canDelete && (
-                              <a
-                                href={`https://studio.youtube.com/video/${encodeURIComponent(video.id)}/edit`}
-                                target="_blank"
-                                rel="noreferrer"
-                                title={t("common.openYoutubeStudio")}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-500/10"
-                              >
-                                <SlidersHorizontal className="h-3 w-3" />
-                                Studio
-                              </a>
-                            )}
-                            <a
-                              href={`https://www.youtube.com/watch?v=${video.id}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className={`rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-white/[0.08] ${videoUi.textMuted}`}
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
-                            {canDelete && (
-                              <button
-                                type="button"
-                                onClick={() => setDeleteTarget(video)}
-                                className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
+                            <ActionMenu
+                              size="xs"
+                              ariaLabel="Thao tác video"
+                              items={[
+                                ...(canDelete
+                                  ? [{
+                                      label: "YouTube Studio",
+                                      icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
+                                      href: `https://studio.youtube.com/video/${encodeURIComponent(video.id)}/edit`,
+                                      external: true,
+                                    }]
+                                  : []),
+                                {
+                                  label: t("common.openYoutube"),
+                                  icon: <ExternalLink className="h-3.5 w-3.5" />,
+                                  href: `https://www.youtube.com/watch?v=${video.id}`,
+                                  external: true,
+                                },
+                                ...(canDelete
+                                  ? [{
+                                      label: t("videos.deleteVideo"),
+                                      icon: <Trash2 className="h-3.5 w-3.5" />,
+                                      onClick: () => setDeleteTarget(video),
+                                      danger: true,
+                                    }]
+                                  : []),
+                              ]}
+                            />
                           </div>
                         </td>
                       </tr>
@@ -720,7 +702,7 @@ export function YouTubeVideosDashboard() {
                 type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => setPage(page - 1)}
-                className={`h-8 ${videoUi.secondaryButton}`}
+                className={buttonClass("secondary", "xs", "rounded-xl")}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Trước
@@ -729,7 +711,7 @@ export function YouTubeVideosDashboard() {
                 type="button"
                 disabled={!hasMore || loading}
                 onClick={() => setPage(page + 1)}
-                className={`h-8 ${videoUi.secondaryButton}`}
+                className={buttonClass("secondary", "xs", "rounded-xl")}
               >
                 Tiếp
                 <ChevronRight className="h-3.5 w-3.5" />

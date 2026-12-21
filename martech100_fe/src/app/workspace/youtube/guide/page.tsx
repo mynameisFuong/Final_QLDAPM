@@ -6,6 +6,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, BookOpen, CirclePlay, Info, Link2 } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { VideoPageHeader } from "@/app/workspace/video-shared";
+import { buttonClass } from "@/app/components/ui-primitives";
 
 type Step = { title: string; description: string; action: string; note: string };
 const connectSteps: Step[] = [
@@ -36,12 +38,23 @@ export default function YouTubeGuidePage() {
   const matchingSteps = steps.map((item, position) => ({ ...item, position })).filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase("vi").includes(query.trim().toLocaleLowerCase("vi")));
 
   return <DashboardShell platform="youtube" activeItem="youtube-guide" searchValue={query} onSearchChange={setQuery} searchPlaceholder="Tìm bước hướng dẫn..." mobileTitle="Hướng dẫn YouTube">
-    <main className="mx-auto w-full max-w-[1440px] px-4 py-6 text-slate-900 dark:text-slate-100 sm:px-6 lg:px-8">
-      <nav aria-label="Breadcrumb" className="text-xs text-slate-500 dark:text-slate-400"><Link href="/workspace/youtube" className="hover:text-blue-600">YouTube</Link><span className="mx-2">/</span>Hướng dẫn</nav>
-      <header className="mb-7 mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div><div className="flex items-center gap-3"><BookOpen className="h-7 w-7 text-blue-600 dark:text-blue-400" /><h1 className="text-3xl font-semibold tracking-tight">Hướng dẫn sử dụng YouTube</h1></div><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-400">Kết nối kênh YouTube với Martech100 theo từng bước hướng dẫn bên dưới.</p></div>
-        <Link href="/platforms/connections?platform=youtube&manage=youtube" className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}><Link2 className="h-4 w-4" />Đi tới Kết nối<ArrowRight className="h-4 w-4" /></Link>
-      </header>
+    <main className="mx-auto w-full max-w-[1440px] px-4 py-6 text-app-ink sm:px-6 lg:px-8">
+      <VideoPageHeader
+        breadcrumbs={[
+          { label: "Martech100", href: "/platforms" },
+          { label: "YouTube", href: "/workspace/youtube" },
+          { label: "Hướng dẫn" },
+        ]}
+        title="Hướng dẫn sử dụng YouTube"
+        description="Kết nối kênh YouTube với Martech100 theo từng bước hướng dẫn bên dưới."
+        actions={
+          <Link href="/platforms/connections?platform=youtube&manage=youtube" className={buttonClass("primary", "sm")}>
+            <Link2 className="h-4 w-4" aria-hidden="true" />
+            Đi tới Kết nối
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        }
+      />
 
 
       <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -57,7 +70,7 @@ export default function YouTubeGuidePage() {
             <ConnectionScreenshot key={index} index={index} title={step.title} />
             <div className="mt-5 flex items-start gap-3 rounded-xl bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-900 dark:bg-blue-500/10 dark:text-blue-200"><Info className="mt-1 h-4 w-4 shrink-0" /><p>{step.note}</p></div>
           </div>
-          <footer className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-7"><button type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)} className={`inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800 ${focus}`}><ArrowLeft className="h-4 w-4" />Bước trước</button>{index < steps.length - 1 ? <button type="button" onClick={() => setIndex((value) => value + 1)} className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}>Tiếp theo<ArrowRight className="h-4 w-4" /></button> : <Link href="/platforms/connections?platform=youtube&manage=youtube" className={`inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 ${focus}`}>Thực hành ngay<ArrowRight className="h-4 w-4" /></Link>}</footer>
+          <footer className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-7"><button type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)} className={buttonClass("ghost", "sm")}><ArrowLeft className="h-4 w-4" />Bước trước</button>{index < steps.length - 1 ? <button type="button" onClick={() => setIndex((value) => value + 1)} className={buttonClass("primary", "sm")}>Tiếp theo<ArrowRight className="h-4 w-4" /></button> : <Link href="/platforms/connections?platform=youtube&manage=youtube" className={buttonClass("primary", "sm")}>Thực hành ngay<ArrowRight className="h-4 w-4" /></Link>}</footer>
         </article>
       </div>
 

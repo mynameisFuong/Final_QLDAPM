@@ -3,7 +3,7 @@
 import type { ComponentType, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import {
@@ -14,8 +14,10 @@ import {
   LuChevronsLeft,
   LuChevronsRight,
   LuCircleHelp,
+  LuCircleUser,
   LuFlag,
   LuHouse,
+  LuLink2,
   LuLogOut,
   LuMenu,
   LuMessageCircle,
@@ -23,7 +25,9 @@ import {
   LuMoon,
   LuNewspaper,
   LuSearch,
+  LuSettings,
   LuSun,
+  LuUserRound,
 } from "react-icons/lu";
 import { useTheme } from "../../theme";
 import { AnchoredPopover } from "@/app/components/anchored-popover";
@@ -41,6 +45,7 @@ import {
 } from "@/app/workspace/components";
 import {
   workspaceNav,
+  type WorkspaceNavChild,
   type WorkspaceNavId,
   type WorkspaceNavItem,
   type WorkspacePlatform,
@@ -50,6 +55,7 @@ type DashboardShellProps = {
   children: ReactNode;
   platform?: WorkspacePlatform;
   activeItem: WorkspaceNavId;
+  activeSubItem?: string;
   searchValue: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
@@ -109,6 +115,7 @@ type NavigationItem = {
   href?: string;
   icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   badgeTone?: "blue" | "rose";
+  children?: readonly WorkspaceNavChild[];
 };
 
 const platformNames: Record<WorkspacePlatform, string> = {
@@ -121,18 +128,62 @@ const platformNames: Record<WorkspacePlatform, string> = {
 
 type WorkspaceSearchResult = { href: string; title: string; path: string; keywords: string };
 
-const workspaceSearchIndex: WorkspaceSearchResult[] = Object.entries(workspaceNav).flatMap(
-  ([platform, items]) => items.flatMap((item) => {
-    if (!item.href) return [];
+const systemSearchItems: WorkspaceSearchResult[] = [
+  { href: "/platforms", title: "Trung tâm nền tảng (Platform Hub)", path: "/platforms", keywords: "platforms hub trang chủ trung tâm nền tảng home" },
+  { href: "/platforms/connections?platform=all", title: "Kết nối nền tảng", path: "/platforms/connections", keywords: "kết nối tài khoản oauth token facebook zalo tiktok youtube connections" },
+  { href: "/omnichannel", title: "Hộp thư hợp nhất (All Channels)", path: "/omnichannel", keywords: "hộp thư hợp nhất tin nhắn đa kênh omnichannel inbox" },
+  { href: "/notifications", title: "Thông báo", path: "/notifications", keywords: "thông báo notifications chuông" },
+  { href: "/app", title: "Ứng dụng & Webhook", path: "/app", keywords: "app webhook api ứng dụng" },
+  { href: "/account", title: "Tài khoản cá nhân", path: "/account", keywords: "tài khoản cá nhân hồ sơ account profile" },
+  { href: "/settings", title: "Cài đặt hệ thống & Tổ chức", path: "/settings", keywords: "cài đặt tổ chức giao diện ngôn ngữ settings theme organization" },
+  { href: "/workspace/youtube/guide", title: "Hướng dẫn kết nối YouTube", path: "/workspace/youtube/guide", keywords: "hướng dẫn guide youtube kết nối" },
+  { href: "/admin/users", title: "Quản lý người dùng (Admin)", path: "/admin/users", keywords: "quản lý người dùng admin thành viên users" },
+];
+
+const workspaceSearchIndex: WorkspaceSearchResult[] = (() => {
+  const seen = new Set<string>();
+  const entries: WorkspaceSearchResult[] = [];
+  const push = (entry: WorkspaceSearchResult) => {
+    if (seen.has(entry.href)) return;
+    seen.add(entry.href);
+    entries.push(entry);
+  };
+  for (const [platform, items] of Object.entries(workspaceNav)) {
     const platformName = platformNames[platform as WorkspacePlatform];
-    return [{
-      href: item.href,
-      title: `${item.label} ${platformName}`,
-      path: item.href,
-      keywords: `${item.label} ${platformName} ${item.href.replaceAll("/", " ")}`.toLocaleLowerCase("vi"),
-    }];
-  }),
-);
+    for (const item of items) {
+      if (item.href) {
+        push({
+          href: item.href,
+          title: `${item.label} · ${platformName}`,
+          path: item.href,
+          keywords: `${item.label} ${platformName} ${item.href.replaceAll("/", " ")}`.toLocaleLowerCase("vi"),
+        });
+      }
+      if ("children" in item && item.children) {
+        for (const child of item.children) {
+          push({
+            href: child.href,
+            title: `${child.label} · ${platformName}`,
+            path: child.href,
+            keywords: `${child.label} ${item.label} ${platformName} ${child.href.replaceAll("/", " ")}`.toLocaleLowerCase("vi"),
+          });
+        }
+      }
+    }
+  }
+  for (const item of systemSearchItems) {
+    if (item.href !== "/omnichannel") push(item);
+  }
+  return entries;
+})();
+
+const suggestedSearchLinks: WorkspaceSearchResult[] = [
+  systemSearchItems[1],
+  systemSearchItems[2],
+  { href: "/workspace/facebook", title: "Tổng quan · Facebook", path: "/workspace/facebook", keywords: "" },
+  { href: "/workspace/zalo/overview", title: "Tổng quan · Zalo", path: "/workspace/zalo/overview", keywords: "" },
+  systemSearchItems[6],
+];
 
 function WorkspaceSearch({ value, onChange, placeholder, inputRef, autoFocus, onNavigate }: {
   value: string;
@@ -149,11 +200,11 @@ function WorkspaceSearch({ value, onChange, placeholder, inputRef, autoFocus, on
   const containerRef = useRef<HTMLDivElement>(null);
   const query = value.trim().toLocaleLowerCase("vi");
   const results = useMemo(() => {
-    if (!query) return [];
+    if (!query) return suggestedSearchLinks;
     const terms = query.split(/\s+/).filter(Boolean);
-    return workspaceSearchIndex.filter((item) => terms.every((term) => item.keywords.includes(term))).slice(0, 6);
+    return workspaceSearchIndex.filter((item) => terms.every((term) => item.keywords.includes(term))).slice(0, 7);
   }, [query]);
-  const open = focused && query.length > 0;
+  const open = focused;
   const navigate = (result: WorkspaceSearchResult) => {
     setFocused(false);
     onNavigate?.();
@@ -163,8 +214,8 @@ function WorkspaceSearch({ value, onChange, placeholder, inputRef, autoFocus, on
   return (
     <div ref={containerRef} className="relative">
       <label className="relative block">
-        <span className="sr-only">Tìm trang trong workspace</span>
-        <LuSearch aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8190A8] dark:text-[#9AA8BF]" />
+        <span className="sr-only">Tìm kiếm trong hệ thống</span>
+        <LuSearch aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-app-ink-muted" />
         <input ref={inputRef} autoFocus={autoFocus} type="search" value={value}
           onFocus={() => setFocused(true)}
           onBlur={(event) => { if (!containerRef.current?.contains(event.relatedTarget as Node)) setFocused(false); }}
@@ -176,20 +227,23 @@ function WorkspaceSearch({ value, onChange, placeholder, inputRef, autoFocus, on
             else if (event.key === "Enter" && results[activeIndex]) { event.preventDefault(); navigate(results[activeIndex]); }
             else if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); }
           }}
-          placeholder={placeholder} role="combobox" aria-expanded={open} aria-autocomplete="list" aria-controls={resultsId}
-          className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-white pl-12 pr-20 text-[15px] text-[#17243D] shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition placeholder:text-[#8A97AD] focus:border-[#8DB6FB] focus:ring-4 focus:ring-[#1877F2]/10 dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0B1628]/80 dark:text-slate-100 dark:shadow-none dark:placeholder:text-[#8C9AB3] dark:focus:border-[#2F74E8] dark:focus:ring-[#1877F2]/15" />
-        <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-500 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">Ctrl K</kbd>
+          placeholder={placeholder} role="combobox" aria-label="Tìm kiếm trong hệ thống" aria-expanded={open} aria-autocomplete="list" aria-controls={resultsId}
+          className="h-9 w-full rounded-xl border border-app-border bg-app-canvas/80 pl-10 pr-16 text-[13.5px] text-app-ink outline-none transition placeholder:text-app-ink-muted/75 focus:border-app-primary focus:bg-app-surface focus:ring-2 focus:ring-app-primary/15 dark:bg-app-field" />
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-app-border bg-app-surface px-1.5 py-0.5 text-[10px] font-semibold text-app-ink-muted">Ctrl K</kbd>
       </label>
-      {open && <div id={resultsId} role="listbox" className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-xl border border-[#DCE4F0] bg-white p-1.5 shadow-[0_16px_36px_rgba(15,23,42,0.16)] dark:border-slate-700 dark:bg-[#0B1628]">
+      {open && <div id={resultsId} role="listbox" className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-xl border border-app-border bg-app-surface p-1.5 shadow-[0_16px_36px_rgba(15,23,42,0.16)]">
+        <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-app-ink-muted">
+          {query ? "Kết quả tìm kiếm" : "Đi nhanh tới"}
+        </p>
         {results.length ? results.map((result, index) => (
           <button key={result.href} type="button" role="option" aria-selected={index === activeIndex}
             onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setActiveIndex(index)} onClick={() => navigate(result)}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition ${index === activeIndex ? "bg-[#EEF4FF] dark:bg-[#1877F2]/15" : "hover:bg-slate-50 dark:hover:bg-white/5"}`}>
-            <LuSearch aria-hidden="true" className="h-4 w-4 shrink-0 text-[#71819A]" />
-            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[#17243D] dark:text-white">{result.title}</span><span className="mt-0.5 block truncate text-xs text-[#71819A] dark:text-[#9AA8BF]">{result.path}</span></span>
-            <LuArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#8290A8]" />
+            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${index === activeIndex ? "bg-app-primary-soft text-app-primary-ink" : "hover:bg-app-muted"}`}>
+            <LuSearch aria-hidden="true" className="h-4 w-4 shrink-0 text-app-ink-muted" />
+            <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold text-app-ink">{result.title}</span><span className="mt-0.5 block truncate text-[11.5px] text-app-ink-muted">{result.path}</span></span>
+            <LuArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-app-ink-muted" />
           </button>
-        )) : <p className="px-3 py-3 text-sm text-[#71819A] dark:text-[#9AA8BF]">Không tìm thấy trang phù hợp.</p>}
+        )) : <p className="px-3 py-3 text-sm text-app-ink-muted">Không tìm thấy trang phù hợp.</p>}
       </div>}
     </div>
   );
@@ -235,11 +289,63 @@ function toNavigationItem(
     href: item.href,
     icon: navigationIcons[item.id] ?? item.icon,
     badgeTone: navigationBadgeTones[item.id],
+    children: item.children,
   };
 }
 
+function normalizePath(path: string): string {
+  const base = path.split("?")[0] ?? "";
+  return base.replace(/\/$/, "") || "/";
+}
+
+function matchesPath(pathname: string, target: string, exact = false): number {
+  const norm = normalizePath(target);
+  if (pathname === norm) return norm.length + 1000;
+  if (!exact && norm !== "/" && pathname.startsWith(`${norm}/`)) return norm.length;
+  return -1;
+}
+
+function findActiveChildId(
+  item: NavigationItem,
+  pathname: string,
+  activeItem: string,
+  activeSubItem?: string,
+): string | null {
+  const children = item.children;
+  if (!children?.length) return null;
+
+  if (activeSubItem && children.some((child) => child.id === activeSubItem)) {
+    return activeSubItem;
+  }
+
+  // Pick longest matching pathname / matchPrefix first so nested routes like
+  // /workspace/facebook/pages/performance beat /workspace/facebook/pages.
+  let bestId: string | null = null;
+  let bestScore = -1;
+  for (const child of children) {
+    const hrefScore = matchesPath(pathname, child.href, Boolean(child.exact));
+    if (hrefScore > bestScore) {
+      bestScore = hrefScore;
+      bestId = child.id;
+    }
+    for (const prefix of child.matchPrefixes ?? []) {
+      const score = matchesPath(pathname, prefix, false);
+      if (score > bestScore) {
+        bestScore = score;
+        bestId = child.id;
+      }
+    }
+  }
+  if (bestId) return bestId;
+
+  if (children.some((child) => child.id === activeItem)) {
+    return activeItem;
+  }
+  return null;
+}
+
 const iconButtonClass =
-  "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#4A5B76] transition-colors hover:bg-[#EEF2F8] hover:text-[#17243D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] disabled:cursor-not-allowed disabled:hover:bg-transparent dark:text-[#C3CDDD] dark:hover:bg-white/[0.06] dark:hover:text-white dark:disabled:hover:bg-transparent";
+  "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-app-ink-muted transition-colors hover:bg-app-muted hover:text-app-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Martech100 mark with per-instance gradient ids. The shell renders the
@@ -299,14 +405,14 @@ function NavigationLink({
       ? "bg-[#F43F5E] text-white shadow-[0_4px_12px_rgba(244,63,94,0.35)]"
       : "bg-[#1877F2] text-white shadow-[0_4px_12px_rgba(24,119,242,0.35)]";
 
-  const className = `group relative flex h-[50px] w-full items-center justify-center rounded-xl border text-[16px] font-medium transition-all duration-300 ${
-    collapsed ? "gap-0 px-0" : "gap-[26px] px-[15px]"
+  const className = `group relative flex h-11 w-full items-center justify-center rounded-xl border text-[14.5px] font-medium transition-colors duration-200 ${
+    collapsed ? "gap-0 px-0" : "gap-3 px-3.5"
   } ${
     isCurrent
-      ? "border-[#B7CFFB] bg-[#EAF2FF] text-[#1462D6] shadow-[0_6px_18px_rgba(24,119,242,0.12)] dark:border-[#2F74E8]/80 dark:bg-[#15398A]/60 dark:text-white dark:shadow-[0_0_0_1px_rgba(47,116,232,0.12),0_8px_24px_rgba(24,119,242,0.22)]"
+      ? "border-app-primary/25 bg-app-primary-soft font-semibold text-app-primary-ink dark:border-app-primary/40"
       : item.href
-        ? "border-transparent text-[#3F5070] hover:bg-[#EEF2F8] hover:text-[#17243D] dark:text-[#D3DBE8] dark:hover:bg-white/[0.05] dark:hover:text-white"
-        : "cursor-not-allowed border-transparent text-[#3F5070]/60 dark:text-[#D3DBE8]/55"
+        ? "border-transparent text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+        : "cursor-not-allowed border-transparent text-app-ink-muted/50"
   }`;
 
   const content = (
@@ -314,13 +420,13 @@ function NavigationLink({
       <Icon
         aria-hidden="true"
         strokeWidth={1.8}
-        className={`h-[22px] w-[22px] shrink-0 ${
-          isCurrent ? "text-[#1877F2] dark:text-[#8DB9FF]" : ""
+        className={`h-[19px] w-[19px] shrink-0 ${
+          isCurrent ? "text-app-primary-ink" : ""
         }`}
       />
       <span
-        className={`min-w-0 flex-1 truncate text-left transition-[max-width,opacity] duration-300 ${
-          collapsed ? "max-w-0 opacity-0" : "max-w-[220px] opacity-100"
+        className={`min-w-0 flex-1 truncate text-left transition-[max-width,opacity] duration-200 ${
+          collapsed ? "max-w-0 opacity-0" : "max-w-[200px] opacity-100"
         }`}
       >
         {item.label}
@@ -328,13 +434,13 @@ function NavigationLink({
       {showBadge &&
         (collapsed ? (
           <span
-            className={`absolute right-2.5 top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-semibold ${badgeClass}`}
+            className={`absolute right-2 top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[10px] font-semibold ${badgeClass}`}
           >
             {formatBadge(badge)}
           </span>
         ) : (
           <span
-            className={`flex h-6 min-w-[34px] shrink-0 items-center justify-center rounded-full px-2.5 text-[12.5px] font-semibold leading-none tabular-nums ${badgeClass}`}
+            className={`flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-full px-2 text-[11.5px] font-semibold leading-none tabular-nums ${badgeClass}`}
           >
             {formatBadge(badge)}
           </span>
@@ -366,6 +472,7 @@ function SidebarContent({
   collapsed,
   platform,
   activeItem,
+  activeSubItem,
   navigation,
   showUpgradeCard,
   navBadges,
@@ -374,12 +481,15 @@ function SidebarContent({
   collapsed: boolean;
   platform?: WorkspacePlatform;
   activeItem: WorkspaceNavId;
+  activeSubItem?: string;
   navigation: readonly WorkspaceNavItem[];
   showUpgradeCard: boolean;
   navBadges?: DashboardShellProps["navBadges"];
   onToggleCollapse?: () => void;
 }) {
   const t = useTranslations("channels.dashboardShell");
+  const pathname = normalizePath(usePathname() ?? "");
+  const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
   const navigationItems: NavigationItem[] = navigation.map((item) =>
     toNavigationItem(item, t),
   );
@@ -387,16 +497,85 @@ function SidebarContent({
   const secondaryNavigation = navigationItems.filter((item) => secondaryNavigationIds.has(item.id));
 
   const renderItems = (items: NavigationItem[]) =>
-    items.map((item) => (
-      <li key={item.id}>
-        <NavigationLink
-          item={item}
-          collapsed={collapsed}
-          isCurrent={item.id === activeItem}
-          badge={navBadges?.[item.id] ?? 0}
-        />
-      </li>
-    ));
+    items.map((item) => {
+      if (item.children?.length) {
+        const activeChildId = findActiveChildId(item, pathname, activeItem, activeSubItem);
+        const isGroupActive = item.id === activeItem || Boolean(activeChildId);
+        if (collapsed) {
+          return (
+            <li key={item.id}>
+              <NavigationLink
+                item={item}
+                collapsed
+                isCurrent={isGroupActive}
+                badge={navBadges?.[item.id] ?? 0}
+              />
+            </li>
+          );
+        }
+        const isOpen = groupToggles[item.id] ?? isGroupActive;
+        const Icon = item.icon;
+        return (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() =>
+                setGroupToggles((prev) => ({ ...prev, [item.id]: !isOpen }))
+              }
+              aria-expanded={isOpen}
+              className={`relative flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium leading-snug transition-colors ${
+                isGroupActive
+                  ? "bg-app-primary/12 font-semibold text-app-primary-ink"
+                  : isOpen
+                    ? "bg-app-muted/70 text-app-ink"
+                    : "text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+              }`}
+            >
+              <Icon aria-hidden="true" strokeWidth={1.8} className="h-[19px] w-[19px] shrink-0" />
+              <span className="min-w-0 flex-1">{item.label}</span>
+              <LuChevronDown
+                aria-hidden="true"
+                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                  isOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {isOpen && (
+              <ul className="ml-5 mt-1 space-y-0.5 border-l-2 border-app-border/80 pl-3">
+                {item.children.map((child) => {
+                  const childActive = child.id === activeChildId;
+                  return (
+                    <li key={child.id}>
+                      <Link
+                        href={child.href}
+                        aria-current={childActive ? "page" : undefined}
+                        className={`flex min-h-9 items-center rounded-lg px-2.5 py-1.5 text-[13px] leading-snug transition-colors ${
+                          childActive
+                            ? "bg-app-primary font-semibold text-white shadow-[0_3px_10px_rgba(37,99,235,0.24)]"
+                            : "font-medium text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+                        }`}
+                      >
+                        <span className="min-w-0 flex-1">{child.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </li>
+        );
+      }
+      return (
+        <li key={item.id}>
+          <NavigationLink
+            item={item}
+            collapsed={collapsed}
+            isCurrent={item.id === activeItem}
+            badge={navBadges?.[item.id] ?? 0}
+          />
+        </li>
+      );
+    });
 
   return (
     <>
@@ -406,19 +585,20 @@ function SidebarContent({
       />
 
       <div
-        className={`relative flex h-[72px] shrink-0 items-center transition-[padding] duration-300 ${
-          collapsed ? "px-3" : "px-6"
+        className={`relative flex h-[68px] shrink-0 items-center transition-[padding] duration-200 ${
+          collapsed ? "justify-center px-2" : "px-5"
         }`}
       >
         <Link
           href="/platforms"
-          className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1877F2]"
+          title="Về Control Center"
+          className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-primary"
           aria-label={t("brandAriaLabel")}
         >
-          <BrandMark className="h-8 w-11 shrink-0" />
+          <BrandMark className="h-7 w-9 shrink-0" />
           <span
-            className={`truncate text-[26px] font-bold leading-none tracking-[-0.03em] text-[#17243D] transition-[max-width,opacity] duration-300 dark:text-white ${
-              collapsed ? "max-w-0 opacity-0" : "max-w-[200px] opacity-100"
+            className={`truncate text-[20px] font-bold leading-none tracking-[-0.03em] text-app-ink transition-[max-width,opacity] duration-200 ${
+              collapsed ? "max-w-0 opacity-0" : "max-w-[180px] opacity-100"
             }`}
           >
             Martech100
@@ -432,7 +612,7 @@ function SidebarContent({
           onClick={onToggleCollapse}
           title={collapsed ? t("expandNav") : t("collapseNav")}
           aria-label={collapsed ? t("expandNav") : t("collapseNav")}
-          className="absolute -right-3 top-[24px] z-10 flex h-6 w-6 items-center justify-center rounded-full border border-[#DCE6F5] bg-white text-[#71819A] shadow-sm transition-[color,border-color,opacity] pointer-fine:opacity-0 pointer-fine:group-hover/sidebar:opacity-100 pointer-fine:focus-visible:opacity-100 hover:border-[#B9D2FF] hover:text-[#1877F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:border-[rgba(120,160,220,0.22)] dark:bg-[#0D1A2E] dark:text-[#AEB9CC] dark:hover:border-[#2F74E8] dark:hover:text-white"
+          className="absolute -right-3 top-[22px] z-10 flex h-6 w-6 items-center justify-center rounded-full border border-app-border bg-app-surface text-app-ink-muted shadow-sm transition hover:border-app-primary hover:text-app-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary"
         >
           {collapsed ? (
             <LuChevronsRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -442,37 +622,41 @@ function SidebarContent({
         </button>
       )}
 
-      <div className="relative mt-2">
+      <div className="relative mt-1">
         <PlatformSwitcher collapsed={collapsed} current={platform} />
       </div>
 
       <nav
         aria-label={t("mainNavAriaLabel")}
-        className={`relative min-h-0 flex-1 overflow-y-auto pb-4 pt-2 ${collapsed ? "px-4" : "px-5"}`}
+        className={`relative min-h-0 flex-1 overflow-y-auto pb-4 pt-1 ${collapsed ? "px-3" : "px-4"}`}
       >
-        <ul className="space-y-1.5">{renderItems(primaryNavigation)}</ul>
+        <ul className="space-y-1">{renderItems(primaryNavigation)}</ul>
         {secondaryNavigation.length > 0 && (
           <>
-            <div className="mx-1.5 my-5 h-px bg-[#E3E9F2] dark:bg-[rgba(120,160,220,0.14)]" />
-            <ul className="space-y-1.5">{renderItems(secondaryNavigation)}</ul>
+            <div className="mx-1.5 my-4 h-px bg-app-border" />
+            <ul className="space-y-1">{renderItems(secondaryNavigation)}</ul>
           </>
         )}
       </nav>
 
       {showUpgradeCard && !collapsed && (
-        <div className="relative px-5 pb-6">
+        <div className="relative border-t border-app-border p-4">
           <Link
-            href="/workspace/facebook/integrations"
-            className="group flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:hover:bg-white/[0.04]"
+            href={
+              platform && platform !== "omnichannel"
+                ? `/platforms/connections?platform=${platform}`
+                : "/platforms/connections?platform=all"
+            }
+            className="group flex items-center gap-3 rounded-xl border border-app-border bg-app-canvas/70 px-3.5 py-2.5 transition-colors hover:border-app-primary/40 hover:bg-app-primary-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary"
           >
             <span className="min-w-0 flex-1 leading-snug">
-              <span className="block text-[15px] font-medium text-[#3F5070] dark:text-[#C9D3E3]">{t("upgradeCardLabel")}</span>
-              <span className="mt-1 block text-[16px] font-medium text-[#1877F2] dark:text-[#6EA8FF]">
-                {t("upgradeCardTitle")}
+              <span className="block text-[12px] font-medium text-app-ink-muted">Quản lý tích hợp</span>
+              <span className="mt-0.5 block text-[13.5px] font-semibold text-app-primary-ink">
+                Kết nối &amp; cấu hình kênh
               </span>
             </span>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#CFDDF3] bg-white text-[#3F5070] transition group-hover:border-[#1877F2] group-hover:text-[#1877F2] dark:border-[rgba(120,160,220,0.24)] dark:bg-[#0B1628]/80 dark:text-[#D3DBE8] dark:group-hover:border-[#2F74E8] dark:group-hover:text-white">
-              <LuArrowRight aria-hidden="true" className="h-[18px] w-[18px]" />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-app-border bg-app-surface text-app-ink-muted transition group-hover:border-app-primary group-hover:text-app-primary-ink">
+              <LuArrowRight aria-hidden="true" className="h-4 w-4" />
             </span>
           </Link>
         </div>
@@ -514,7 +698,7 @@ function OrgSwitcher() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("orgAriaLabel", { name: activeOrg?.organization.name ?? t("chooseOrg") })}
-        className="flex h-10 max-w-[200px] items-center gap-2 rounded-xl border border-[#DCE4F0] bg-white px-3 text-left transition hover:border-[#B9D2FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0B1628]/80 dark:hover:border-[rgba(120,160,220,0.3)]"
+        className="flex h-9 max-w-[200px] items-center gap-2 rounded-xl border border-[#DCE4F0] bg-white px-3 text-left transition hover:border-[#B9D2FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0B1628]/80 dark:hover:border-[rgba(120,160,220,0.3)]"
       >
         <LuBuilding2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#71819A] dark:text-[#AEB9CC]" />
         <span className="truncate text-[13px] font-semibold text-[#17243D] dark:text-slate-100">
@@ -549,13 +733,80 @@ function OrgSwitcher() {
                 }`}
               >
                 <span className="flex-1 truncate">{entry.organization.name}</span>
-                <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-slate-500">
+                <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
                   {entry.role === "ADMIN" ? "Admin" : t("memberRole")}
                 </span>
               </button>
             );
           })}
         </div>
+      )}
+    </div>
+  );
+}
+
+function HelpMenu() {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDismiss(open, setOpen, panelRef, buttonRef);
+
+  return (
+    <div ref={panelRef} className="relative hidden sm:block">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label="Hướng dẫn nhanh"
+        title="Hướng dẫn nhanh"
+        className={iconButtonClass}
+      >
+        <LuCircleHelp aria-hidden="true" className="h-[19px] w-[19px]" />
+      </button>
+      {open && (
+        <AnchoredPopover
+          anchorRef={buttonRef}
+          width={300}
+          placement="bottom"
+          align="end"
+          role="dialog"
+          aria-label="Hướng dẫn nhanh"
+          className="rounded-2xl border border-app-border bg-app-surface p-3.5 text-app-ink shadow-[0_18px_40px_rgba(15,23,42,0.16)]"
+        >
+          <p className="text-[13.5px] font-bold">Hướng dẫn sử dụng nhanh</p>
+          <ol className="mt-2.5 space-y-2 text-[12.5px] text-app-ink-muted">
+            <li className="flex items-start gap-2">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-[10px] font-bold text-app-primary-ink">1</span>
+              <span>Kết nối kênh mạng xã hội tại <strong className="text-app-ink">Kết nối nền tảng</strong>.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-[10px] font-bold text-app-primary-ink">2</span>
+              <span>Chuyển nhanh giữa các kênh bằng menu ngay dưới logo Martech100.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-[10px] font-bold text-app-primary-ink">3</span>
+              <span>Nhấn <kbd className="rounded border border-app-border bg-app-muted px-1 py-0.5 text-[10px] font-semibold">Ctrl K</kbd> để nhảy nhanh đến bất kỳ trang nào.</span>
+            </li>
+          </ol>
+          <div className="mt-3 flex flex-col gap-1 border-t border-app-border pt-2.5">
+            <Link
+              href="/platforms/connections?platform=all"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-app-primary-ink transition hover:bg-app-primary-soft"
+            >
+              Mở Kết nối nền tảng <LuArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/workspace/youtube/guide"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-app-ink-muted transition hover:bg-app-muted hover:text-app-ink"
+            >
+              Hướng dẫn kết nối YouTube <LuArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </AnchoredPopover>
       )}
     </div>
   );
@@ -606,20 +857,20 @@ function AccountMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("accountAriaLabel", { name: displayName })}
-        className="flex h-12 items-center gap-3 rounded-xl py-1 pl-1 pr-1.5 text-left transition-colors hover:bg-[#EEF2F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:hover:bg-white/[0.05] md:pr-2"
+        className="flex h-10 items-center gap-2.5 rounded-xl py-1 pl-1 pr-1.5 text-left transition-colors hover:bg-[#EEF2F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:hover:bg-white/[0.05] md:pr-2"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3B8BFF] to-[#1653C9] text-[16px] font-semibold text-white ring-2 ring-white dark:ring-[#0F1B2E]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3B8BFF] to-[#1653C9] text-[13.5px] font-semibold text-white ring-2 ring-white dark:ring-[#0F1B2E]">
           {initial}
         </span>
-        <span className="hidden min-w-0 max-w-[180px] leading-tight md:block">
-          <span className="block truncate text-[16px] font-semibold text-[#17243D] dark:text-white">{displayName}</span>
+        <span className="hidden min-w-0 max-w-[160px] leading-tight md:block">
+          <span className="block truncate text-[13.5px] font-semibold text-[#17243D] dark:text-white">{displayName}</span>
           {role && (
-            <span className="mt-1 block truncate text-[13px] text-[#71819A] dark:text-[#AEB9CC]">{role}</span>
+            <span className="block truncate text-[11.5px] text-[#71819A] dark:text-[#AEB9CC]">{role}</span>
           )}
         </span>
         <LuChevronDown
           aria-hidden="true"
-          className={`hidden h-[18px] w-[18px] shrink-0 text-[#71819A] transition-transform sm:block dark:text-[#C3CDDD] md:ml-3 ${open ? "rotate-180" : ""}`}
+          className={`hidden h-4 w-4 shrink-0 text-[#71819A] transition-transform sm:block dark:text-[#C3CDDD] md:ml-1 ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -634,15 +885,56 @@ function AccountMenu() {
               {[user?.username, role].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <div className="mb-1 h-px bg-[#E8EDF5] dark:bg-[rgba(120,160,220,0.12)]" />
+          <div className="mb-1 h-px bg-app-border" />
+          <div className="space-y-0.5 py-1">
+            <Link
+              href="/account"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium text-app-ink-muted transition-colors hover:bg-app-muted hover:text-app-ink"
+            >
+              <LuCircleUser aria-hidden="true" className="h-[17px] w-[17px]" />
+              Tài khoản cá nhân
+            </Link>
+            <Link
+              href="/platforms/connections?platform=all"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium text-app-ink-muted transition-colors hover:bg-app-muted hover:text-app-ink"
+            >
+              <LuLink2 aria-hidden="true" className="h-[17px] w-[17px]" />
+              Kết nối nền tảng
+            </Link>
+            <Link
+              href="/settings"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium text-app-ink-muted transition-colors hover:bg-app-muted hover:text-app-ink"
+            >
+              <LuSettings aria-hidden="true" className="h-[17px] w-[17px]" />
+              Cài đặt hệ thống
+            </Link>
+            {user?.role === "admin" && (
+              <Link
+                href="/admin/users"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium text-app-ink-muted transition-colors hover:bg-app-muted hover:text-app-ink"
+              >
+                <LuUserRound aria-hidden="true" className="h-[17px] w-[17px]" />
+                Quản lý người dùng
+              </Link>
+            )}
+          </div>
+          <div className="my-1 h-px bg-app-border" />
           <button
             type="button"
             role="menuitem"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-[#B4233C] transition-colors hover:bg-rose-50 disabled:opacity-60 dark:text-rose-300 dark:hover:bg-rose-500/10"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60 dark:text-rose-300 dark:hover:bg-rose-500/10"
           >
-            <LuLogOut aria-hidden="true" className="h-[18px] w-[18px]" />
+            <LuLogOut aria-hidden="true" className="h-[17px] w-[17px]" />
             {loggingOut ? t("loggingOut") : t("logout")}
           </button>
         </AnchoredPopover>
@@ -655,6 +947,7 @@ export function DashboardShell({
   children,
   platform,
   activeItem,
+  activeSubItem,
   searchValue,
   onSearchChange,
   searchPlaceholder,
@@ -687,7 +980,7 @@ export function DashboardShell({
   useDismiss(mobileSearchOpen, setMobileSearchOpen, mobileSearchRef, mobileSearchButtonRef);
   const drawerRef = useRef<HTMLDivElement>(null);
   useModalFocus(drawerOpen, drawerRef);
-  const resolvedShowUpgradeCard = showUpgradeCard ?? platform === "facebook";
+  const resolvedShowUpgradeCard = showUpgradeCard ?? (platform === "facebook" || platform === "tiktok" || platform === "youtube" || platform === "zalo");
   const resolvedSearchPlaceholder = searchPlaceholder ?? t("defaultSearchPlaceholder");
   const resolvedMobileTitle = mobileTitle ?? t("defaultMobileTitle");
   const { theme, setMode } = useTheme();
@@ -737,6 +1030,7 @@ export function DashboardShell({
         collapsed={collapsed}
         platform={platform}
         activeItem={activeItem}
+        activeSubItem={activeSubItem}
         navigation={navigation}
         showUpgradeCard={resolvedShowUpgradeCard}
         navBadges={navBadges}
@@ -760,6 +1054,7 @@ export function DashboardShell({
           collapsed={false}
           platform={platform}
           activeItem={activeItem}
+          activeSubItem={activeSubItem}
           navigation={navigation}
           showUpgradeCard={resolvedShowUpgradeCard}
           navBadges={navBadges}
@@ -820,16 +1115,8 @@ export function DashboardShell({
               )}
             </button>
             <NotificationBell buttonClassName={iconButtonClass} />
-            <button
-              type="button"
-              disabled
-              className={`${iconButtonClass} hidden sm:flex`}
-              title={t("helpNotImplemented")}
-              aria-label={t("helpNotImplemented")}
-            >
-              <LuCircleHelp aria-hidden="true" className="h-[22px] w-[22px]" />
-            </button>
-            <div className="mx-1 hidden h-8 w-px bg-[#E3E9F2] dark:bg-[rgba(120,160,220,0.14)] md:block" />
+            <HelpMenu />
+            <div className="mx-1 hidden h-7 w-px bg-app-border md:block" />
             <AccountMenu />
           </div>
     </WorkspaceHeader>

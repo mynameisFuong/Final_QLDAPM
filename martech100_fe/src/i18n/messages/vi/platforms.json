@@ -23,7 +23,7 @@
     "setupPlatform": "Thiết lập {name}",
     "manage": "Quản lý",
     "manageItem": "Quản lý {name}",
-    "searchPlaceholder": "Tìm theo tên tài khoản, Page hoặc kênh…",
+    "searchPlaceholder": "Tìm tài khoản...",
     "noSearchMatch": "Không tìm thấy kết nối phù hợp với từ khóa.",
     "attentionHealthy": "Tất cả kết nối đang hoạt động ổn định, không có mục nào cần xử lý.",
     "fixNow": "Xử lý ngay",

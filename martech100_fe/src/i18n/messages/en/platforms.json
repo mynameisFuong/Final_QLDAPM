@@ -23,7 +23,7 @@
     "setupPlatform": "Set up {name}",
     "manage": "Manage",
     "manageItem": "Manage {name}",
-    "searchPlaceholder": "Search by account, Page, or channel name…",
+    "searchPlaceholder": "Search accounts...",
     "noSearchMatch": "No connections match your search.",
     "attentionHealthy": "All connections look healthy — nothing needs attention.",
     "fixNow": "Fix now",

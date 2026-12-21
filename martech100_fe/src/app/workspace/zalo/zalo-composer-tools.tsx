@@ -80,7 +80,7 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
   };
   return (
     <div ref={anchor} className="contents">
-      {TOOLS.map(([value, label, Icon]) => <button key={value} type="button"
+      {TOOLS.filter(([value]) => value === "sticker" || value === "template").map(([value, label, Icon]) => <button key={value} type="button"
         className={styles.toolButton} style={value === "sticker" ? { order: -1 } : undefined}
         title={label} aria-label={label} aria-expanded={mode === value} disabled={unavailable}
         onClick={event => { popupAnchor.current = event.currentTarget; chooseTool(value); }}>
@@ -123,8 +123,8 @@ export function ZaloComposerTools(props: ComposerToolsProps) {
               </button>
             </div>
             {mode === "more" && <div className="flex flex-col gap-0.5">
-              {TOOLS.map(([value, label, Icon]) => <button key={value} type="button" disabled={unavailable}
-                className="flex min-h-10 w-full items-center gap-3 rounded px-2 py-2 text-left text-[13px] disabled:opacity-40" onClick={() => chooseTool(value)}>
+              {TOOLS.filter(([value]) => value !== "sticker" && value !== "template").map(([value, label, Icon]) => <button key={value} type="button" disabled={unavailable}
+                className="flex min-h-10 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[13px] disabled:opacity-40" onClick={() => chooseTool(value)}>
                 <Icon size={18} strokeWidth={1.7} />{label}
               </button>)}
             </div>}

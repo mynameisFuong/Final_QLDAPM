@@ -280,38 +280,38 @@ export function AccountGrowthDashboard() {
         <TikTokPageHeader
           page="growth"
           actions={
-            <>
-              <TikTokPeriodFilter
-                period={period}
-                from={customFrom}
-                to={customTo}
-                onPeriod={(value) => {
-                  setLoading(true);
-                  setPeriodRange((prev) => ({ ...prev, period: value }));
-                }}
-                onFrom={(value) => {
-                  setLoading(true);
-                  setPeriodRange((prev) => ({ ...prev, from: value }));
-                }}
-                onTo={(value) => {
-                  setLoading(true);
-                  setPeriodRange((prev) => ({ ...prev, to: value }));
-                }}
+            <button
+              type="button"
+              className={videoButton}
+              disabled={syncing}
+              onClick={() => void sync()}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
               />
-              <button
-                type="button"
-                className={videoButton}
-                disabled={syncing}
-                onClick={() => void sync()}
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
-                />
-                {t(syncing ? "syncing" : "sync")}
-              </button>
-            </>
+              {t(syncing ? "syncing" : "sync")}
+            </button>
           }
         />
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-app-border bg-app-surface p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <TikTokPeriodFilter
+            period={period}
+            from={customFrom}
+            to={customTo}
+            onPeriod={(value) => {
+              setLoading(true);
+              setPeriodRange((prev) => ({ ...prev, period: value }));
+            }}
+            onFrom={(value) => {
+              setLoading(true);
+              setPeriodRange((prev) => ({ ...prev, from: value }));
+            }}
+            onTo={(value) => {
+              setLoading(true);
+              setPeriodRange((prev) => ({ ...prev, to: value }));
+            }}
+          />
+        </div>
         {!rangeValid && (
           <p role="alert" className="mb-4 text-rose-600">
             {t("invalidRange")}

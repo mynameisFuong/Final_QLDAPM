@@ -10,6 +10,7 @@ import {
   Card,
   ErrorNote,
   PrimaryButton,
+  SecondaryButton,
   SettingRow,
   SuccessNote,
 } from "./ui";
@@ -173,12 +174,25 @@ export function SystemTab({
           />
         </div>
 
-        <div className="mt-5 flex items-center gap-3 border-t border-[#E5EBF5] pt-5 dark:border-slate-800">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-app-border pt-5">
           <PrimaryButton onClick={handleSave} disabled={saving || !isDirty}>
             {saving ? tc("saving") : tc("save")}
           </PrimaryButton>
+          {isDirty && preferences && (
+            <SecondaryButton
+              disabled={saving}
+              onClick={() => {
+                setDraft(preferences);
+                setLocale(preferences.language);
+                setError(null);
+                setSaved(false);
+              }}
+            >
+              Hủy thay đổi
+            </SecondaryButton>
+          )}
           {isDirty && (
-            <span className="text-[13px] text-[#71819A] dark:text-slate-400">
+            <span className="text-[13px] text-app-ink-muted">
               {tc("unsavedChanges")}
             </span>
           )}

@@ -756,7 +756,7 @@ export function ZaloDashboard() {
         <header className="dashboard-reveal mb-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
             <nav aria-label={t("breadcrumbAriaLabel")} className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/" className="transition hover:text-[#2563EB]">{t("breadcrumbHome")}</Link>
+              <Link href="/platforms" className="transition hover:text-app-primary">{t("breadcrumbHome")}</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
               <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
             </nav>
@@ -766,33 +766,15 @@ export function ZaloDashboard() {
             </p>
           </div>
           {data && (
-            <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={handleExportExcel}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#DCE4F0] bg-white px-3 text-xs font-semibold text-[#355071] transition hover:bg-[#F1F5FB] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-white/5"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
                 {t("exportExcel")}
               </button>
-              {data.tags.length > 0 && (
-                <label className="relative block w-full sm:w-[220px]">
-                  <span className="sr-only">{t("filterByTagAriaLabel")}</span>
-                  <TagIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52627A] dark:text-slate-400" />
-                  <select
-                    value={tagId}
-                    onChange={(event) => setTagId(event.target.value)}
-                    className="h-9 w-full appearance-none rounded-lg border border-[#DCE4F0] bg-white pl-8 pr-5 text-xs font-semibold text-[#31435F] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                  >
-                    <option value="all">{t("allTagsOption")}</option>
-                    {data.tags.map((tag) => (
-                      <option key={tag.id} value={tag.id}>
-                        {tag.name} ({tag.conversationCount})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
             </div>
           )}
         </header>
@@ -819,7 +801,7 @@ export function ZaloDashboard() {
             {/* Not `.dashboard-reveal`: that class's entrance animation creates
                 its own stacking context, which trapped the dropdown panels'
                 z-index below the metrics section that follows in the DOM. */}
-            <div className="relative z-20 mb-4 flex flex-wrap items-center gap-2">
+            <div className="relative z-20 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-app-border bg-app-surface p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
               <MultiSelectFilter
                 icon={<MessageIcon className="h-3.5 w-3.5" />}
                 emptyLabel={t("allNicks")}
@@ -844,12 +826,31 @@ export function ZaloDashboard() {
                 selectedIds={statusFilterIds}
                 onChange={setStatusFilterIds}
               />
-              <label className="relative block">
+              {data && data.tags.length > 0 && (
+                <label className="relative block shrink-0">
+                  <span className="sr-only">{t("filterByTagAriaLabel")}</span>
+                  <TagIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-ink-muted" />
+                  <select
+                    value={tagId}
+                    onChange={(event) => setTagId(event.target.value)}
+                    className="h-9 appearance-none whitespace-nowrap rounded-xl border border-app-border bg-app-field pl-8 pr-7 text-[12.5px] font-medium text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15"
+                  >
+                    <option value="all">{t("allTagsOption")}</option>
+                    {data.tags.map((tag) => (
+                      <option key={tag.id} value={tag.id}>
+                        {tag.name} ({tag.conversationCount})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-ink-muted" />
+                </label>
+              )}
+              <label className="relative block shrink-0">
                 <span className="sr-only">{t("dateRangeAriaLabel")}</span>
                 <select
                   value={datePreset}
                   onChange={(event) => setDatePreset(event.target.value as ZaloDateRangePresetId)}
-                  className="h-9 appearance-none rounded-lg border border-[#DCE4F0] bg-white pl-3 pr-7 text-xs font-semibold text-[#355071] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  className="h-9 appearance-none whitespace-nowrap rounded-xl border border-app-border bg-app-field pl-3 pr-7 text-[12.5px] font-medium text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15"
                 >
                   {ZALO_DATE_RANGE_PRESETS.map((option) => (
                     <option key={option.id} value={option.id}>
@@ -924,7 +925,7 @@ export function ZaloDashboard() {
                     {t("messagesByDayPrefix")}{" "}
                     {chartGranularity === "day" ? t("granularityDay") : chartGranularity === "week" ? t("granularityWeek") : t("granularityMonth")}
                   </h2>
-                  <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">
+                  <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">
                     {formatDay(dateRange.from)} – {formatDay(dateRange.to)}
                     {!dailyLoading && !dailyError && daily.length > 0 && (
                       <>
@@ -1010,15 +1011,8 @@ export function ZaloDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("bulkSectionTitle")}</h2>
-                  <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">{t("bulkSectionDescription")}</p>
+                  <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("bulkSectionDescription")}</p>
                 </div>
-                <Link
-                  href="/workspace/zalo/bulk-messaging/history"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#DCE4F0] bg-white px-3 text-xs font-semibold text-[#355071] transition hover:bg-[#F1F5FB] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-white/5"
-                >
-                  <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t("bulkViewHistory")}
-                </Link>
               </div>
 
               {bulkError ? (
@@ -1132,7 +1126,7 @@ export function ZaloDashboard() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("topSendersTitle")}</h2>
-                    <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">{t("topSendersDescription")}</p>
+                    <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("topSendersDescription")}</p>
                   </div>
                   <Crown className="h-5 w-5 text-amber-500" />
                 </div>
@@ -1157,7 +1151,7 @@ export function ZaloDashboard() {
 
               <article className="rounded-2xl border border-[#E4EAF4] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
                 <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("individualGroupTitle")}</h2>
-                <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">{t("individualGroupDescription")}</p>
+                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("individualGroupDescription")}</p>
                 <div className="relative mt-3 h-[200px]">
                   {loading ? (
                     <div className="h-full animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
@@ -1191,7 +1185,7 @@ export function ZaloDashboard() {
             <section className="mt-5 grid gap-5 xl:grid-cols-2">
               <article className="rounded-2xl border border-[#E4EAF4] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
                 <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("connectionStatusTitle")}</h2>
-                <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">{t("connectionStatusDescription")}</p>
+                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("connectionStatusDescription")}</p>
                 <div
                   className="mt-4 w-full"
                   style={{ height: Math.max(140, statusChartData.length * 40) }}
@@ -1220,7 +1214,7 @@ export function ZaloDashboard() {
 
               <article className="rounded-2xl border border-[#E4EAF4] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
                 <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("tagDistributionTitle")}</h2>
-                <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">{t("tagDistributionDescription")}</p>
+                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("tagDistributionDescription")}</p>
                 <div
                   className="mt-4 w-full"
                   style={{ height: Math.max(140, tagChartData.length * 40) }}
@@ -1251,7 +1245,7 @@ export function ZaloDashboard() {
             <section className="mt-5 grid gap-5 rounded-2xl border border-[#E4EAF4] bg-white p-5 dark:border-slate-800 dark:bg-[#111827] lg:grid-cols-[minmax(0,1fr)_minmax(200px,260px)]">
               <div>
                 <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("messagesPerNickTitle")}</h2>
-                <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">{t("messagesPerNickDescription")}</p>
+                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("messagesPerNickDescription")}</p>
                 <div className="relative mt-4 h-[280px]">
                   {loading ? (
                     <div className="h-full animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
@@ -1307,7 +1301,7 @@ export function ZaloDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDF1F7] px-5 py-4 dark:border-slate-800">
                 <div>
                   <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("topConversationsTitle")}</h2>
-                  <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">{t("topConversationsDescription")}</p>
+                  <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("topConversationsDescription")}</p>
                 </div>
                 <div className="flex items-center gap-1.5 rounded-lg bg-[#F5F7FB] p-1 text-[12px] font-semibold dark:bg-slate-800">
                   {(
@@ -1334,7 +1328,7 @@ export function ZaloDashboard() {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left">
-                  <thead className="bg-[#F9FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#8B98AB] dark:bg-slate-900/60 dark:text-slate-500">
+                  <thead className="bg-[#F9FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#8B98AB] dark:bg-slate-900/60 dark:text-[#B8C7DC]">
                     <tr>
                       <th className="px-5 py-3">{t("colConversation")}</th>
                       <th className="px-3 py-3">{t("colType")}</th>
@@ -1371,7 +1365,7 @@ export function ZaloDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDF1F7] px-5 py-4 dark:border-slate-800">
                 <div>
                   <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("orgNicksTitle")}</h2>
-                  <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">{t("orgNicksDescription")}</p>
+                  <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("orgNicksDescription")}</p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
                   <FilterIcon className="h-3 w-3" /> {t("nickCount", { count: accounts.length })}
@@ -1379,7 +1373,7 @@ export function ZaloDashboard() {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left">
-                  <thead className="bg-[#F9FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#8B98AB] dark:bg-slate-900/60 dark:text-slate-500">
+                  <thead className="bg-[#F9FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#8B98AB] dark:bg-slate-900/60 dark:text-[#B8C7DC]">
                     <tr>
                       <th className="px-5 py-3">{t("colNickHeader")}</th>
                       <th className="px-3 py-3">{t("colOwner")}</th>

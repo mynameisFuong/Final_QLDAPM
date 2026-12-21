@@ -49,7 +49,7 @@ export function AttachmentPreview({
           <span className="min-w-0 flex-1 truncate text-[#354B6B] dark:text-slate-200">
             {file.name}
           </span>
-          <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-slate-500">
+          <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
             {formatFileSize(file.size)}
           </span>
           {removeButton}
@@ -64,7 +64,7 @@ export function AttachmentPreview({
       <span className="min-w-0 flex-1 truncate text-[#354B6B] dark:text-slate-200">
         {file.name}
       </span>
-      <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-slate-500">
+      <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
         {formatFileSize(file.size)}
       </span>
       {removeButton}
@@ -119,7 +119,7 @@ export function AttachmentPreviewList({
                 <span className="min-w-0 max-w-[160px] flex-1 truncate text-[#354B6B] dark:text-slate-200">
                   {file.name}
                 </span>
-                <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-slate-500">
+                <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
                   {formatFileSize(file.size)}
                 </span>
                 {removeButton}
@@ -140,7 +140,7 @@ export function AttachmentPreviewList({
             <span className="min-w-0 max-w-[160px] flex-1 truncate text-[#354B6B] dark:text-slate-200">
               {file.name}
             </span>
-            <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-slate-500">
+            <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
               {formatFileSize(file.size)}
             </span>
             {removeButton}

@@ -77,7 +77,7 @@ export function TooltipCard({
 }) {
   return (
     <div className="pointer-events-none rounded-xl border border-[#E5EBF5] bg-white px-3 py-2.5 shadow-[0_8px_24px_rgba(15,30,60,0.14)] dark:border-slate-700 dark:bg-[#0B1120]">
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#8290A8] dark:text-slate-500">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#8290A8] dark:text-[#B8C7DC]">
         {title}
       </p>
       <ul className="space-y-1">

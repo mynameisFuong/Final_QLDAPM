@@ -162,8 +162,8 @@ export function ZaloInboxDashboard() {
   const [sendingFriendRequest, setSendingFriendRequest] = useState(false);
   const [friendRequestFeedback, setFriendRequestFeedback] = useState<string | null>(null);
 
-  const [realtimeConnected, setRealtimeConnected] = useState(false);
-  const [lastRealtimeLatencyMs, setLastRealtimeLatencyMs] = useState<number | null>(null);
+  const [, setRealtimeConnected] = useState(false);
+  const [, setLastRealtimeLatencyMs] = useState<number | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncSummary, setSyncSummary] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -1572,9 +1572,9 @@ export function ZaloInboxDashboard() {
     <DashboardShell
       platform="zalo"
       activeItem="zalo-inbox"
-      searchValue={query}
-      onSearchChange={setQuery}
-      searchPlaceholder={tz("searchConversationsGroupsOrZaloAccountNames")}
+      searchValue=""
+      onSearchChange={() => undefined}
+      showSearch={false}
       mobileTitle={tz("messages")}
       navBadges={{ "zalo-inbox": unreadTotal }}
     >
@@ -1670,7 +1670,7 @@ export function ZaloInboxDashboard() {
                 />
               </div>
             )}
-            <InboxIcon className="h-10 w-10 text-[#B8C4D9] dark:text-[#6B7A91]" />
+            <InboxIcon className="h-10 w-10 text-[#B8C4D9] dark:text-[#B8C7DC]" />
             <p className="text-sm font-semibold text-[#17243D] dark:text-[#E6EDF7]">{tz("noZaloAccountConnected")}</p>
             <p className="max-w-md text-[13px] leading-5 text-[#71819A] dark:text-[#A3B1C6]">{tz("connectAPersonalZaloAccountToReceiveMessages")}</p>
             <Link
@@ -1823,7 +1823,7 @@ export function ZaloInboxDashboard() {
                               max={customDateTo || undefined}
                               className="h-8 min-w-0 flex-1 rounded-lg border border-[#DCE4F0] bg-white px-2 text-[11.5px] text-[#17243D] outline-none transition focus:border-[#0068FF] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#111F35] dark:text-[#E6EDF7]"
                             />
-                            <span className="text-[11px] text-[#8290A8] dark:text-[#6B7A91]">{tz("to")}</span>
+                            <span className="text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">{tz("to")}</span>
                             <input
                               type="date"
                               value={customDateTo}
@@ -1969,7 +1969,7 @@ export function ZaloInboxDashboard() {
                           <Search className="h-3.5 w-3.5" />{tz("findByPhoneAndSendAMessage")}</button>
                       )}
                       <div className="my-1 h-px bg-[#E8EDF5] dark:bg-[rgba(120,160,220,0.12)]" />
-                      <p className="px-2.5 py-1.5 text-[11px] text-[#8290A8] dark:text-[#6B7A91]">
+                      <p className="px-2.5 py-1.5 text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
                         {lastSyncedAt
                           ? tz("lastSynced", { value1: formatDate(lastSyncedAt.toISOString()) })
                           : tz("neverSynced")}
@@ -1979,27 +1979,6 @@ export function ZaloInboxDashboard() {
                 </div>
             </>}
             banner={<>
-              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#E8EDF5] px-4 py-1.5 text-[11px] text-[#8290A8] dark:border-[rgba(120,160,220,0.12)] dark:text-[#6B7A91]">
-                <span>
-                  {lastSyncedAt
-                    ? tz("lastSynced", { value1: formatDate(lastSyncedAt.toISOString()) })
-                    : tz("neverSynced")}
-                </span>
-                {!isViewingOthers && (
-                  <span
-                    className={
-                      realtimeConnected
-                        ? "font-medium text-emerald-600 dark:text-emerald-400"
-                        : "text-amber-600 dark:text-amber-400"
-                    }
-                  >
-                    {realtimeConnected
-                      ? `Realtime${lastRealtimeLatencyMs === null ? "" : ` · ${lastRealtimeLatencyMs} ms`}`
-                      : tz("pollingForUpdates")}
-                  </span>
-                )}
-              </div>
-
               {newArrivalCount > 0 && (
                 <button
                   type="button"
@@ -2044,7 +2023,7 @@ export function ZaloInboxDashboard() {
                   !conversationsError &&
                   filteredConversations.length === 0 && (
                     <div className="flex flex-col items-center gap-2 p-8 text-center">
-                      <InboxIcon className="h-8 w-8 text-[#B8C4D9] dark:text-[#6B7A91]" />
+                      <InboxIcon className="h-8 w-8 text-[#B8C4D9] dark:text-[#B8C7DC]" />
                       <p className="text-sm text-[#71819A] dark:text-[#A3B1C6]">
                         {conversations.length === 0
                           ? tz("noConversationsYet")
@@ -2055,7 +2034,7 @@ export function ZaloInboxDashboard() {
                         !isViewingOthers &&
                         connectedAccounts.length > 0 && (
                           <>
-                            <p className="max-w-[260px] text-[12px] leading-5 text-[#8290A8] dark:text-[#6B7A91]">{tz("selectSyncToLoadZaloConversationsAndMessage")}</p>
+                            <p className="max-w-[260px] text-[12px] leading-5 text-[#8290A8] dark:text-[#B8C7DC]">{tz("selectSyncToLoadZaloConversationsAndMessage")}</p>
                             <button
                               type="button"
                               onClick={() => void handleSync()}
@@ -2111,7 +2090,7 @@ export function ZaloInboxDashboard() {
               </ul>
 
                 {(loadingMoreConversations || filterFetchLoading) && (
-                  <div className="flex items-center justify-center gap-2 p-3 text-[12px] text-[#8290A8] dark:text-[#6B7A91]">
+                  <div className="flex items-center justify-center gap-2 p-3 text-[12px] text-[#8290A8] dark:text-[#B8C7DC]">
                     <RefreshIcon className="h-3.5 w-3.5 animate-spin" />{tz("loadingMoreConversations")}</div>
                 )}
           </ConversationListShell>
@@ -2184,6 +2163,7 @@ export function ZaloInboxDashboard() {
 
         )}
         detail={wide && detailPane}
+        detailOpen={Boolean(wide && detailPane)}
         detailDrawerOpen={!wide && panelOpen}
         detailDrawerAriaLabel={t("omnichannel.channelDetailsTitle")}
         detailDrawerCloseLabel={t("omnichannel.closeDetails")}
@@ -2208,7 +2188,7 @@ export function ZaloInboxDashboard() {
                 type="button"
                 onClick={closeContactSearch}
                 aria-label={tz("close")}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#B8C4D9] transition hover:bg-[#F4F7FC] hover:text-[#52627A] dark:text-[#6B7A91] dark:hover:bg-[#111F35] dark:hover:text-[#E6EDF7]"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#B8C4D9] transition hover:bg-[#F4F7FC] hover:text-[#52627A] dark:text-[#B8C7DC] dark:hover:bg-[#111F35] dark:hover:text-[#E6EDF7]"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>

@@ -147,16 +147,16 @@ export function ConversationList({
       className={`${ui.panel} h-full min-h-0 flex-col overflow-hidden ${className ?? ""}`}
     >
       {/* Search + Fanpage filter */}
-      <div className="flex shrink-0 items-center gap-2.5 px-3.5 pt-3.5">
-        <label className={`${ui.inset} group flex h-[42px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3.5 transition focus-within:border-[#1877F2]/60 focus-within:ring-2 focus-within:ring-[#1877F2]/15 dark:focus-within:border-[#1877F2]/60`}>
-          <LuSearch className={`h-[18px] w-[18px] shrink-0 ${ui.textMuted}`} aria-hidden="true" />
+      <div className="flex shrink-0 items-center gap-2 px-3 pt-3">
+        <label className={`${ui.inset} group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 transition focus-within:border-app-primary/60 focus-within:ring-2 focus-within:ring-app-primary/15`}>
+          <LuSearch className={`h-4 w-4 shrink-0 ${ui.textMuted}`} aria-hidden="true" />
           <span className="sr-only">{t("searchLabel")}</span>
           <input
             type="search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder={t("searchPlaceholder")}
-            className={`h-full min-w-0 flex-1 bg-transparent text-[14px]! leading-5! outline-none placeholder:text-[#8290A8] dark:placeholder:text-[#6B7A91] [&::-webkit-search-cancel-button]:hidden ${ui.textPrimary}`}
+            className={`h-full min-w-0 flex-1 bg-transparent text-[13.5px]! leading-5! outline-none placeholder:text-[#8290A8] dark:placeholder:text-[#6B7A91] [&::-webkit-search-cancel-button]:hidden ${ui.textPrimary}`}
           />
           {query && (
             <button
@@ -207,12 +207,12 @@ export function ConversationList({
         </div>
       )}
 
-      {/* Tabs */}
-      <div className={`mt-2 flex shrink-0 items-end border-b px-3.5 ${ui.divider}`}>
+      {/* Tabs — Messenger pill style */}
+      <div className={`mt-2 flex shrink-0 items-center border-b px-3 pb-2 ${ui.divider}`}>
         <div
           role="tablist"
           aria-label={t("filterTabsAriaLabel")}
-          className="flex min-w-0 flex-1 items-end overflow-x-auto [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {TABS.map((item, index) => {
             const active = tab === item.id;
@@ -230,10 +230,10 @@ export function ConversationList({
                 tabIndex={active ? 0 : -1}
                 onClick={() => onTabChange(item.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`relative shrink-0 whitespace-nowrap rounded-t-lg px-2.5 pb-2.5 pt-2 text-[14px]! leading-5! transition sm:px-3 ${ui.focusRing} ${
+                className={`relative shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px]! leading-4! transition ${ui.focusRing} ${
                   active
-                    ? "bg-[#1877F2]/[0.08] font-semibold! text-[#17243D] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#1877F2] dark:bg-[#1877F2]/[0.14] dark:text-white"
-                    : `font-medium! ${ui.textSecondary} hover:bg-black/[0.03] hover:text-[#17243D] dark:hover:bg-white/[0.04] dark:hover:text-[#E6EDF7]`
+                    ? "bg-[#1877F2]/12 font-semibold! text-[#1565D8] dark:bg-[#1877F2]/22 dark:text-[#8DBBFF]"
+                    : `font-medium! ${ui.textSecondary} hover:bg-app-muted hover:text-app-ink`
                 }`}
               >
                 {item.label} ({counts[item.id]})
@@ -526,10 +526,10 @@ function FilterMenu({
         aria-controls={open ? menuId : undefined}
         title={pageFilter ? t("filteringByPage") : t("filterByPage")}
         aria-label={t("filterByPage")}
-        className={`relative flex h-[42px] w-[42px] items-center justify-center rounded-xl border transition ${ui.focusRing} ${
+        className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition ${ui.focusRing} ${
           pageFilter || open
             ? "border-[#1877F2]/50 bg-[#EEF5FF] text-[#1877F2] dark:border-[#1877F2]/55 dark:bg-[#13274A] dark:text-[#8DBBFF]"
-            : "border-[#E3E9F3] bg-[#F4F7FC] text-[#52627A] hover:border-[#C9D8EE] hover:text-[#17243D] dark:border-[rgba(120,160,220,0.12)] dark:bg-[#111F35] dark:text-[#A3B1C6] dark:hover:border-[rgba(120,160,220,0.3)] dark:hover:text-white"
+            : "border-app-border bg-app-muted/65 text-app-ink-muted hover:border-blue-300 hover:text-app-ink"
         }`}
       >
         <LuListFilter className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -675,7 +675,7 @@ function EmptyState({
 
   return (
     <div className="flex h-full min-h-[260px] flex-col items-center justify-center px-6 py-10 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E3E9F3] bg-[#F4F7FC] text-[#8290A8] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#111F35] dark:text-[#6B7A91]">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E3E9F3] bg-[#F4F7FC] text-[#8290A8] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#111F35] dark:text-[#B8C7DC]">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </span>
       <p className={`mt-3 text-[14px] font-semibold ${ui.textPrimary}`}>{title}</p>

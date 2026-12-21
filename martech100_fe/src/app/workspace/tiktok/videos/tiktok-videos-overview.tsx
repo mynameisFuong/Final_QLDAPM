@@ -601,7 +601,7 @@ export function TikTokVideosOverview({
   };
 
   const inputClass =
-    "h-10 w-full rounded-xl border border-[#DCE4F0] bg-white px-3 text-sm font-medium text-[#34465F] outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200";
+    "h-9 w-full rounded-xl border border-app-border bg-app-field px-3 text-[13px] font-medium text-app-ink outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/15";
   return (
     <DashboardShell
       platform="tiktok"

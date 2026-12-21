@@ -56,7 +56,7 @@ export function MetricCard({
           {label}
         </p>
         <Icon
-          className="h-4 w-4 shrink-0 text-[#8290A8] dark:text-slate-500"
+          className="h-4 w-4 shrink-0 text-[#8290A8] dark:text-[#B8C7DC]"
           aria-hidden="true"
         />
       </div>
@@ -82,7 +82,7 @@ export function MetricCard({
           </span>
         )}
         {hint && (
-          <span className="truncate text-[12px] text-[#8290A8] dark:text-slate-500">
+          <span className="truncate text-[12px] text-[#8290A8] dark:text-[#B8C7DC]">
             {hint}
           </span>
         )}

@@ -227,7 +227,7 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
     );
   if (!content)
     return (
-      <p role="status" className="p-6 text-center text-sm text-[#8290A8] dark:text-[#6B7A91]">
+      <p role="status" className="p-6 text-center text-sm text-[#8290A8] dark:text-[#B8C7DC]">
         {t("readingPreview")}
       </p>
     );
@@ -262,7 +262,7 @@ export default function ZaloDocumentPreview({ file }: { file: File }) {
               {line || "\u00a0"}
             </p>
           ))}
-          <p className="text-xs text-[#8290A8] dark:text-[#6B7A91]">
+          <p className="text-xs text-[#8290A8] dark:text-[#B8C7DC]">
             {t("partialPreview")}
           </p>
         </article>

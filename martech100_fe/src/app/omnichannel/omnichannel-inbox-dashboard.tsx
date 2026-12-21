@@ -741,63 +741,42 @@ export function OmnichannelInboxDashboard() {
   );
 
   const header = (
-    <header className="flex shrink-0 flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
-      <div className="min-w-0 xl:flex-1">
-        <div className="flex flex-wrap items-center gap-3 xl:gap-4">
-          <h1
-            className={`text-[26px] font-bold leading-none tracking-[-0.03em] sm:text-[32px] xl:text-[38px] ${inboxUi.textPrimary}`}
-          >
-            {t("title")}
-          </h1>
-          <span
-            className={`inline-flex h-8 items-center gap-2 rounded-full border border-[#E3E9F3] bg-white pl-1.5 pr-3.5 text-sm font-semibold shadow-[0_4px_12px_rgba(15,35,70,0.05)] xl:h-9 xl:pl-2 xl:pr-4 dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1B2E] dark:shadow-none ${inboxUi.textPrimary}`}
-          >
-            <PlatformIcon icon="channels" className="h-5 w-5 text-[#1877F2] dark:text-[#60A5FA]" />
-            {t("allChannels")}
-          </span>
-        </div>
-        <p className={`mt-1.5 text-sm leading-6 ${inboxUi.textSecondary}`}>
-          {t("subtitle")}
-        </p>
+    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-0.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+        <h1 className={`text-[18px] font-bold leading-tight tracking-[-0.02em] sm:text-[20px] ${inboxUi.textPrimary}`}>
+          {t("title")}
+        </h1>
+        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-[11px] font-semibold text-app-ink">
+          <PlatformIcon icon="channels" className="h-3.5 w-3.5 text-app-primary" />
+          {t("allChannels")}
+        </span>
       </div>
 
-      <dl className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 xl:w-[min(680px,calc(100vw-660px))] xl:shrink-0 xl:gap-3 [&::-webkit-scrollbar]:hidden">
-        <SummaryKpiCard
-          label={t("stats.conversations")}
-          value={totalAll}
-          note={
-            accounts.length > 0
-              ? t("stats.channelsCount", { count: accounts.length })
-              : t("stats.noAccounts")
-          }
-          icon={<LuMessageSquareMore className="h-5 w-5" />}
-          tone="blue"
-          pending={loading && totalAll === 0}
-        />
-        <SummaryKpiCard
-          label={t("stats.unread")}
-          value={unreadTotal}
-          note={
-            totalAll > 0
-              ? `${Math.round((unreadTotal / totalAll) * 100)}%`
-              : "0%"
-          }
-          icon={<LuMail className="h-5 w-5" />}
-          tone="violet"
-          pending={loading && totalAll === 0}
-        />
-        <SummaryKpiCard
-          label={t("stats.unanswered")}
-          value={unansweredTotal}
-          note={
-            totalAll > 0
-              ? `${Math.round((unansweredTotal / totalAll) * 100)}%`
-              : "0%"
-          }
-          icon={<LuClock className="h-5 w-5" />}
-          tone="amber"
-          pending={loading && totalAll === 0}
-        />
+      <dl
+        aria-label="Thống kê hộp thư"
+        className="flex flex-wrap items-center gap-1.5 text-xs"
+      >
+        <div className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-app-ink-muted">
+          <LuMessageSquareMore className="h-3.5 w-3.5 text-app-primary" aria-hidden="true" />
+          <dt className="sr-only sm:not-sr-only">{t("stats.conversations")}:</dt>
+          <dd className="font-bold tabular-nums text-app-ink">
+            {loading && totalAll === 0 ? "—" : numberFormatter.format(totalAll)}
+          </dd>
+        </div>
+        <div className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-app-ink-muted">
+          <LuMail className="h-3.5 w-3.5 text-violet-500" aria-hidden="true" />
+          <dt className="sr-only sm:not-sr-only">{t("stats.unread")}:</dt>
+          <dd className="font-bold tabular-nums text-app-ink">
+            {loading && totalAll === 0 ? "—" : numberFormatter.format(unreadTotal)}
+          </dd>
+        </div>
+        <div className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-app-ink-muted">
+          <LuClock className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+          <dt className="sr-only sm:not-sr-only">{t("stats.unanswered")}:</dt>
+          <dd className="font-bold tabular-nums text-app-ink">
+            {loading && totalAll === 0 ? "—" : numberFormatter.format(unansweredTotal)}
+          </dd>
+        </div>
       </dl>
     </header>
   );
@@ -863,7 +842,7 @@ export function OmnichannelInboxDashboard() {
           <div
             role="group"
             aria-label={t("channelLabel")}
-            className={`grid grid-cols-3 gap-1 rounded-xl p-1 ${inboxUi.inset}`}
+            className={`flex h-9 items-center gap-0.5 rounded-xl p-0.5 ${inboxUi.inset}`}
           >
             {(
               [
@@ -891,14 +870,14 @@ export function OmnichannelInboxDashboard() {
                       setAccountFilter(null);
                     }
                   }}
-                  className={`flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-semibold transition ${inboxUi.focusRing} ${
+                  className={`flex h-full flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[12px] font-semibold transition ${inboxUi.focusRing} ${
                     active
                       ? "bg-white text-[#17243D] shadow-sm dark:bg-[#1877F2]/20 dark:text-white"
                       : `${inboxUi.textSecondary} hover:text-[#17243D] dark:hover:text-white`
                   }`}
                 >
                   {option.icon && <PlatformIcon icon={option.icon} className="h-3.5 w-3.5 shrink-0" />}
-                  <span className="truncate">{option.label}</span>
+                  <span>{option.label}</span>
                 </button>
               );
             })}
@@ -980,7 +959,7 @@ export function OmnichannelInboxDashboard() {
       }
       footer={
         loadingMore ? (
-          <div className="flex items-center justify-center gap-2 px-2 py-3 text-[12px] text-[#8290A8] dark:text-[#6B7A91]">
+          <div className="flex items-center justify-center gap-2 px-2 py-3 text-[12px] text-[#8290A8] dark:text-[#B8C7DC]">
             <LuRefreshCw className="h-3.5 w-3.5 animate-spin" />
             <span>{t("loadingMore")}</span>
           </div>
@@ -1132,9 +1111,9 @@ export function OmnichannelInboxDashboard() {
     <DashboardShell
       platform="omnichannel"
       activeItem="omnichannel-inbox"
-      searchValue={query}
-      onSearchChange={setQuery}
-      searchPlaceholder={t("searchPlaceholder")}
+      searchValue=""
+      onSearchChange={() => undefined}
+      showSearch={false}
       mobileTitle={t("mobileTitle")}
       navBadges={{ "omnichannel-inbox": unreadTotal }}
     >
@@ -1146,73 +1125,6 @@ export function OmnichannelInboxDashboard() {
         activeThread={activeThread}
       />
     </DashboardShell>
-  );
-}
-
-const KPI_TONES = {
-  blue: {
-    card: "border-[#D6E4FB] bg-[linear-gradient(135deg,#F3F8FF_0%,#FFFFFF_100%)] dark:border-[rgba(64,136,255,0.28)] dark:bg-[linear-gradient(135deg,#10234A_0%,#0C1830_100%)]",
-    tile: "bg-[#DCE9FF] text-[#1668D9] dark:bg-[#1F3F8F] dark:text-[#A9CBFF]",
-    note: "text-[#2A6FD6] dark:text-[#7DB2FF]",
-  },
-  violet: {
-    card: "border-[#E4DDFB] bg-[linear-gradient(135deg,#F7F4FF_0%,#FFFFFF_100%)] dark:border-[rgba(139,112,255,0.28)] dark:bg-[linear-gradient(135deg,#1C1945_0%,#111530_100%)]",
-    tile: "bg-violet-100 text-violet-600 dark:bg-violet-600/40 dark:text-violet-100",
-    note: "text-violet-600 dark:text-violet-300",
-  },
-  amber: {
-    card: "border-[#FBE6C7] bg-[linear-gradient(135deg,#FFF9F0_0%,#FFFFFF_100%)] dark:border-[rgba(245,158,11,0.26)] dark:bg-[linear-gradient(135deg,#2D210E_0%,#141522_100%)]",
-    tile: "bg-amber-100 text-amber-600 dark:bg-amber-500/25 dark:text-amber-200",
-    note: "text-amber-600 dark:text-amber-300",
-  },
-} as const;
-
-function SummaryKpiCard({
-  label,
-  value,
-  note,
-  icon,
-  tone,
-  pending,
-}: {
-  label: string;
-  value: number;
-  note: string;
-  icon: React.ReactNode;
-  tone: keyof typeof KPI_TONES;
-  pending: boolean;
-}) {
-  const styles = KPI_TONES[tone];
-  return (
-    <div
-      className={`flex min-w-[180px] shrink-0 snap-start items-center gap-3 rounded-2xl border px-3.5 py-2.5 shadow-[0_8px_24px_rgba(15,35,70,0.05)] sm:min-w-0 sm:shrink xl:min-h-[76px] dark:shadow-[0_16px_36px_rgba(0,0,0,0.28)] ${styles.card}`}
-    >
-      <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${styles.tile}`}
-        aria-hidden="true"
-      >
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <dt className={`truncate text-[12.5px] font-medium ${inboxUi.textSecondary}`}>
-          {label}
-        </dt>
-        <dd className="mt-0.5 flex items-baseline gap-2">
-          {pending ? (
-            <span className="block h-6 w-12 animate-pulse rounded-md bg-[#E3E9F3] dark:bg-white/10" />
-          ) : (
-            <>
-              <span className={`text-[22px] font-bold leading-7 tabular-nums ${inboxUi.textPrimary}`}>
-                {numberFormatter.format(value)}
-              </span>
-              <span className={`truncate text-xs font-medium ${styles.note}`}>
-                {note}
-              </span>
-            </>
-          )}
-        </dd>
-      </div>
-    </div>
   );
 }
 
@@ -1270,10 +1182,10 @@ function UnifiedAccountFilterMenu({
         aria-haspopup="menu"
         title={t("filters.accountFilter")}
         aria-label={t("filters.accountFilter")}
-        className={`relative flex h-[42px] w-[42px] items-center justify-center rounded-xl border transition ${inboxUi.focusRing} ${
+        className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition ${inboxUi.focusRing} ${
           accountFilter
             ? "border-[#1877F2]/40 bg-[#1877F2]/10 text-[#1877F2] dark:border-[#1877F2]/50 dark:text-[#7FB2FF]"
-            : "border-[#E3E9F3] bg-white text-[#52627A] hover:border-[#C9D8EE] hover:text-[#17243D] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:hover:text-white"
+            : "border-app-border bg-app-muted/65 text-app-ink-muted hover:border-blue-300 hover:text-app-ink"
         }`}
       >
         <LuListFilter className="h-[18px] w-[18px]" aria-hidden="true" />

@@ -50,7 +50,8 @@
     "commentsTitle": "Bình luận",
     "sharesTitle": "Chia sẻ",
     "messagesTitle": "Tin nhắn",
-    "periodDescription": "Trong khoảng thời gian đã chọn",
+    "periodDescription": "Theo kỳ đã chọn",
+    "periodCustomShort": "Tùy chọn ngày",
     "messagesDescription": "Hội thoại mới"
   },
   "periodSelect": {
@@ -111,6 +112,7 @@
     "viewPostsDescription": "Theo dõi bài viết các trang",
     "viewCommentsTitle": "Xem bình luận",
     "viewMessagesTitle": "Xem tin nhắn",
+    "viewMessagesDescription": "Trả lời tin nhắn khách hàng",
     "comingSoon": "Sắp ra mắt"
   }
 }

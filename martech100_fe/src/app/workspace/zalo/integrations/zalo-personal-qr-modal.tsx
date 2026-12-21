@@ -189,7 +189,7 @@ export function ZaloPersonalQrModal({
           )}
         </div>
 
-        <footer className="flex items-center justify-center gap-2 border-t border-[#EDF1F7] px-5 py-3 text-[11px] text-[#8290A8] dark:border-slate-800 dark:text-slate-500">
+        <footer className="flex items-center justify-center gap-2 border-t border-[#EDF1F7] px-5 py-3 text-[11px] text-[#8290A8] dark:border-slate-800 dark:text-[#B8C7DC]">
           <CheckIcon className="h-3.5 w-3.5" />
           {t("footerNote")}
         </footer>

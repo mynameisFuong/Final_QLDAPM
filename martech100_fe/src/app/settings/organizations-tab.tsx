@@ -599,9 +599,9 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
               required
               className="h-10 w-full rounded-xl border border-[#E5EBF5] px-3 text-[13px] outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
             />
-            <SecondaryButton onClick={() => void handleJoinRequest()} disabled={joining}>
+            <PrimaryButton type="submit" disabled={joining}>
               {joining ? t("sending") : t("joinSubmit")}
-            </SecondaryButton>
+            </PrimaryButton>
           </form>
         </Card>
       </div>
@@ -614,11 +614,22 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                 <h3 className="text-[14px] font-bold text-[#17243D] dark:text-slate-100">
                   {t("managingOrg", { name: org.organization.name })}
                 </h3>
-                <p className="mt-1 text-[12px] text-[#71819A] dark:text-slate-400">
-                  {t("orgIdLabel")}{" "}
-                  <code className="rounded bg-[#F1F5FB] px-1.5 py-0.5 dark:bg-white/5">
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-app-ink-muted">
+                  <span>{t("orgIdLabel")}</span>
+                  <code className="rounded-lg border border-app-border bg-app-muted px-2 py-0.5 font-mono text-[11.5px] text-app-ink">
                     {org.organization.id}
                   </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(org.organization.id);
+                    }}
+                    aria-label="Sao chép ID tổ chức"
+                    title="Sao chép ID tổ chức"
+                    className="inline-flex h-6 items-center rounded-md border border-app-border bg-app-surface px-2 text-[11px] font-semibold text-app-ink-muted transition hover:border-app-primary hover:text-app-primary-ink"
+                  >
+                    Sao chép
+                  </button>
                 </p>
               </div>
               <RoleBadge role={org.systemRole} />
@@ -661,7 +672,7 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                           {request.username ?? request.userId}{" "}
                           <span className="text-[#94A3B8]">— {formatDate(request.requestedAt)}</span>
                         </span>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <PrimaryButton
                             onClick={() => void handleReview(request.requestId, true)}
                             disabled={reviewingId === request.requestId}
@@ -702,7 +713,7 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                       <RoleBadge role={member.systemRole} />
                       <OrgRoleBadge role={member.role} />
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {isAdmin && (
                         <SecondaryButton
                           onClick={() =>

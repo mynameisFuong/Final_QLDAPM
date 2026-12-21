@@ -2,11 +2,11 @@
 
 import { openNotificationLink } from "@/lib/notification-navigation";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LuBell, LuCheckCheck, LuInbox, LuMessageCircle, LuUserPlus } from "react-icons/lu";
-import { PlatformHubSidebar } from "@/app/platforms/components/platform-hub-sidebar";
+import { HubPageShell, buttonClass } from "@/app/components/ui-primitives";
 import { useNotifications, type AppNotification } from "@/context/NotificationsContext";
 
 function relativeTime(value: string, t: ReturnType<typeof useTranslations>) {
@@ -71,104 +71,198 @@ export default function NotificationsPage() {
   const t = useTranslations("notifications");
   const router = useRouter();
   const { unreadCount, conversationCounts, notifications, loadingList, loadList, markRead, markAllRead } = useNotifications();
+  const [filter, setFilter] = useState<"all" | "unread">("all");
 
   useEffect(() => {
     void loadList(100);
   }, [loadList]);
 
   const feed = useMemo(() => buildFeed(notifications), [notifications]);
+  const visibleFeed = useMemo(() => {
+    if (filter === "all") return feed;
+    return feed.filter((item) =>
+      item.kind === "message-group"
+        ? item.notifications.some((n) => !n.readAt)
+        : !item.notification.readAt,
+    );
+  }, [feed, filter]);
 
   function openNotification(notification: AppNotification) {
     if (!notification.readAt) void markRead(notification.id);
-    openNotificationLink(notification.link, href => router.push(href));
+    openNotificationLink(notification.link, (href) => router.push(href));
   }
 
   function openMessageGroup(item: Extract<FeedItem, { kind: "message-group" }>) {
     void Promise.all(
       item.notifications.filter((notification) => !notification.readAt).map((notification) => markRead(notification.id)),
     );
-    openNotificationLink(item.latest.link, href => router.push(href));
+    openNotificationLink(item.latest.link, (href) => router.push(href));
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#F8FAFC] text-[#17243D] dark:bg-[#030817] dark:text-slate-100">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_8%,rgba(59,130,246,.08),transparent_34%),radial-gradient(circle_at_45%_100%,rgba(14,165,233,.045),transparent_42%)] dark:bg-[radial-gradient(circle_at_72%_8%,rgba(37,99,235,.18),transparent_34%),radial-gradient(circle_at_45%_100%,rgba(14,165,233,.08),transparent_42%)]" />
-      <div className="relative grid min-h-screen lg:grid-cols-[230px_minmax(0,1fr)]">
-        <PlatformHubSidebar activeItem="notifications" />
-        <main className="min-w-0 px-4 py-7 sm:px-7 lg:px-10 lg:py-10">
-          <div className="mx-auto w-full max-w-[980px]">
-            <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-600 shadow-sm dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-300"><LuBell className="h-5 w-5" /></span>
-                  <h1 className="text-[28px] font-bold tracking-[-0.035em] text-[#17243D] dark:text-white sm:text-[34px]">{t("title")}</h1>
-                </div>
-                <p className="mt-3 text-sm text-[#5B6B82] dark:text-slate-400">{t("subtitle")}</p>
-              </div>
+    <HubPageShell
+      activeItem="notifications"
+      title={t("title")}
+      description={t("subtitle")}
+      icon={LuBell}
+      maxWidth="max-w-[1040px]"
+      actions={
+        unreadCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => void markAllRead()}
+            className={buttonClass("secondary", "md")}
+          >
+            <LuCheckCheck className="h-4 w-4" aria-hidden="true" />
+            {t("markAllRead")}
+          </button>
+        ) : undefined
+      }
+    >
+      <section className="overflow-hidden rounded-2xl border border-app-border bg-app-surface shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-app-border px-5 py-3.5 sm:px-6">
+          <div role="tablist" aria-label="Lọc thông báo" className="inline-flex items-center gap-1 rounded-xl border border-app-border bg-app-canvas p-0.5">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filter === "all"}
+              onClick={() => setFilter("all")}
+              className={`rounded-[10px] px-3 py-1.5 text-xs font-semibold transition ${
+                filter === "all" ? "bg-app-surface text-app-ink shadow-sm" : "text-app-ink-muted hover:text-app-ink"
+              }`}
+            >
+              {t("allNotifications")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filter === "unread"}
+              onClick={() => setFilter("unread")}
+              className={`inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-semibold transition ${
+                filter === "unread" ? "bg-app-surface text-app-ink shadow-sm" : "text-app-ink-muted hover:text-app-ink"
+              }`}
+            >
+              Chưa đọc
               {unreadCount > 0 && (
-                <button type="button" onClick={() => void markAllRead()} className="inline-flex h-10 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-100 dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20">
-                  <LuCheckCheck className="h-4 w-4" /> {t("markAllRead")}
-                </button>
+                <span className="rounded-full bg-app-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums">
+                  {unreadCount}
+                </span>
               )}
-            </header>
-
-            <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white/90 shadow-[0_12px_36px_rgba(15,23,42,.06)] backdrop-blur-xl dark:border-sky-300/10 dark:bg-[#091426]/80 dark:shadow-[0_18px_50px_rgba(0,0,0,.18)]">
-              <div className="flex items-center justify-between border-b border-[#E8EDF5] px-5 py-4 dark:border-white/[0.07] sm:px-6">
-                <h2 className="font-semibold text-[#17243D] dark:text-white">{t("allNotifications")}</h2>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-[#64748B] dark:bg-white/[0.06] dark:text-slate-400">{t("unreadCount", { count: unreadCount })}</span>
-              </div>
-              {loadingList && notifications.length === 0 ? (
-                <div className="flex min-h-56 items-center justify-center text-sm text-[#64748B] dark:text-slate-500">{t("loading")}</div>
-              ) : notifications.length === 0 ? (
-                <div className="flex min-h-64 flex-col items-center justify-center px-5 text-center">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-white/[0.05]"><LuInbox className="h-6 w-6" /></span>
-                  <p className="mt-4 font-semibold text-[#263750] dark:text-slate-200">{t("emptyTitle")}</p>
-                  <p className="mt-1 text-sm text-[#64748B] dark:text-slate-500">{t("emptySubtitle")}</p>
-                </div>
-              ) : (
-                <ul className="divide-y divide-[#E8EDF5] dark:divide-white/[0.06]">
-                  {feed.map((item) => {
-                    if (item.kind === "message-group") {
-                      const channelName = item.channel === "zalo" ? t("channelZalo") : t("channelFacebook");
-                      const unread = item.notifications.some((notification) => !notification.readAt);
-                      return (
-                        <li key={`messages-${item.channel}`}>
-                          <button type="button" onClick={() => void openMessageGroup(item)} className={`flex w-full items-start gap-4 px-5 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.04] sm:px-6 ${unread ? "bg-blue-50/70 dark:bg-blue-500/[0.06]" : ""}`}>
-                            <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${unread ? "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" : "bg-slate-100 text-slate-500 dark:bg-white/[0.05] dark:text-slate-400"}`}><LuMessageCircle className="h-5 w-5" /></span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-2"><strong className="truncate text-sm text-[#17243D] dark:text-slate-100">{t("messageGroupTitle", { count: conversationCounts[item.channel], channel: channelName })}</strong>{unread && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-500 dark:bg-blue-400" />}</span>
-                              <span className="mt-1 block truncate text-sm leading-5 text-[#52627A] dark:text-slate-400">
-                                {item.latest.body
-                                  ? t("messageGroupLatestWithBody", { title: item.latest.title, body: item.latest.body })
-                                  : t("messageGroupLatest", { title: item.latest.title })}
-                              </span>
-                              <span className="mt-2 block text-xs text-[#7B8AA0] dark:text-slate-600">{relativeTime(item.latest.createdAt, t)}</span>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    }
-
-                    const notification = item.notification;
-                    return (
-                      <li key={notification.id}>
-                        <button type="button" onClick={() => void openNotification(notification)} className={`flex w-full items-start gap-4 px-5 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.04] sm:px-6 ${notification.readAt ? "" : "bg-blue-50/70 dark:bg-blue-500/[0.06]"}`}>
-                          <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${notification.readAt ? "bg-slate-100 text-slate-500 dark:bg-white/[0.05] dark:text-slate-400" : "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"}`}><NotificationIcon type={notification.type} /></span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-2"><strong className="truncate text-sm text-[#17243D] dark:text-slate-100">{notification.title}</strong>{!notification.readAt && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-500 dark:bg-blue-400" />}</span>
-                            {notification.body && <span className="mt-1 block text-sm leading-5 text-[#52627A] dark:text-slate-400">{notification.body}</span>}
-                            <span className="mt-2 block text-xs text-[#7B8AA0] dark:text-slate-600">{relativeTime(notification.createdAt, t)}</span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
+            </button>
           </div>
-        </main>
-      </div>
-    </div>
+          <span className="rounded-full bg-app-muted px-2.5 py-1 text-xs font-medium text-app-ink-muted">
+            {t("unreadCount", { count: unreadCount })}
+          </span>
+        </div>
+
+        {loadingList && notifications.length === 0 ? (
+          <div className="flex min-h-56 items-center justify-center text-sm text-app-ink-muted">
+            {t("loading")}
+          </div>
+        ) : visibleFeed.length === 0 ? (
+          <div className="flex min-h-60 flex-col items-center justify-center px-5 py-10 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-app-muted text-app-ink-muted">
+              <LuInbox className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <p className="mt-3 text-sm font-semibold text-app-ink">
+              {filter === "unread" ? "Không có thông báo chưa đọc" : t("emptyTitle")}
+            </p>
+            <p className="mt-1 text-xs text-app-ink-muted">
+              {filter === "unread" ? "Bạn đã xem hết mọi thông báo mới." : t("emptySubtitle")}
+            </p>
+            {filter === "unread" && (
+              <button
+                type="button"
+                onClick={() => setFilter("all")}
+                className={buttonClass("secondary", "sm", "mt-4")}
+              >
+                Xem tất cả thông báo
+              </button>
+            )}
+          </div>
+        ) : (
+          <ul className="divide-y divide-app-border">
+            {visibleFeed.map((item) => {
+              if (item.kind === "message-group") {
+                const channelName = item.channel === "zalo" ? t("channelZalo") : t("channelFacebook");
+                const unread = item.notifications.some((notification) => !notification.readAt);
+                return (
+                  <li key={`messages-${item.channel}`}>
+                    <button
+                      type="button"
+                      onClick={() => void openMessageGroup(item)}
+                      className={`flex w-full items-start gap-4 px-5 py-4 text-left transition hover:bg-app-muted/60 sm:px-6 ${
+                        unread ? "bg-app-primary-soft/50" : ""
+                      }`}
+                    >
+                      <span
+                        className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                          unread ? "bg-app-primary-soft text-app-primary-ink" : "bg-app-muted text-app-ink-muted"
+                        }`}
+                      >
+                        <LuMessageCircle className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <strong className="truncate text-sm text-app-ink">
+                            {t("messageGroupTitle", { count: conversationCounts[item.channel], channel: channelName })}
+                          </strong>
+                          {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-app-primary" />}
+                        </span>
+                        <span className="mt-1 block truncate text-sm leading-5 text-app-ink-muted">
+                          {item.latest.body
+                            ? t("messageGroupLatestWithBody", { title: item.latest.title, body: item.latest.body })
+                            : t("messageGroupLatest", { title: item.latest.title })}
+                        </span>
+                        <span className="mt-1.5 block text-xs text-app-ink-muted">
+                          {relativeTime(item.latest.createdAt, t)}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              }
+
+              const notification = item.notification;
+              return (
+                <li key={notification.id}>
+                  <button
+                    type="button"
+                    onClick={() => void openNotification(notification)}
+                    className={`flex w-full items-start gap-4 px-5 py-4 text-left transition hover:bg-app-muted/60 sm:px-6 ${
+                      notification.readAt ? "" : "bg-app-primary-soft/50"
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        notification.readAt
+                          ? "bg-app-muted text-app-ink-muted"
+                          : "bg-app-primary-soft text-app-primary-ink"
+                      }`}
+                    >
+                      <NotificationIcon type={notification.type} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <strong className="truncate text-sm text-app-ink">{notification.title}</strong>
+                        {!notification.readAt && <span className="h-2 w-2 shrink-0 rounded-full bg-app-primary" />}
+                      </span>
+                      {notification.body && (
+                        <span className="mt-1 block text-sm leading-5 text-app-ink-muted">
+                          {notification.body}
+                        </span>
+                      )}
+                      <span className="mt-1.5 block text-xs text-app-ink-muted">
+                        {relativeTime(notification.createdAt, t)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </HubPageShell>
   );
 }

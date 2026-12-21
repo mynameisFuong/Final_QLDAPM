@@ -5,6 +5,7 @@ import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { buttonClass } from "@/app/components/ui-primitives";
 import {
   fetchAllFacebookPages,
   fetchPostsSummary,
@@ -12,7 +13,7 @@ import {
   type PostsSummary,
 } from "../channels-data";
 import { FanpageDirectory } from "./fanpage-directory";
-import { ChevronRightIcon, DownloadIcon, RefreshIcon, ReportIcon } from "@/app/workspace/components/icons";
+import { ChevronRightIcon, DownloadIcon, RefreshIcon } from "@/app/workspace/components/icons";
 import { StatsCards } from "./stats-cards";
 import type { FacebookPage } from "../types";
 import { downloadWorkbook, timestampForFilename } from "@/lib/excel-export";
@@ -128,54 +129,49 @@ export default function FacebookPagesPage() {
       mobileTitle={t("breadcrumbCurrent")}
     >
       <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-6 lg:px-7">
-        <header className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <nav aria-label={t("breadcrumbAriaLabel")} className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/" className="transition hover:text-[#F97316]">Martech100</Link>
+              <Link href="/platforms" className="transition hover:text-app-primary">Martech100</Link>
+              <ChevronRightIcon className="h-3.5 w-3.5" />
+              <Link href="/workspace/facebook" className="transition hover:text-app-primary">Facebook</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
               <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
             </nav>
-            <h1 className="text-[26px] font-bold leading-tight tracking-[-0.035em] text-[#13213A] dark:text-white sm:text-[28px]">
+            <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
               {t("title")}
             </h1>
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-[#64748B] dark:text-slate-400">
+            <p className="mt-1 max-w-2xl text-[13px] leading-5 text-app-ink-muted">
               {t("subtitle")}
             </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex h-12 items-center gap-3 rounded-xl border border-[#E5EBF5] bg-white px-4 shadow-[0_4px_16px_rgba(28,56,104,0.045)] dark:border-slate-800 dark:bg-[#111827]">
-              <span className={`h-2.5 w-2.5 rounded-full ${lastUpdated ? "bg-emerald-500 shadow-[0_0_0_6px_rgba(16,185,129,0.10)]" : "bg-slate-300 dark:bg-slate-600"}`} />
-              <span className="text-[11px] leading-[1.25] text-[#71819A] dark:text-slate-400">
-                <span className="block">{t("lastUpdatedLabel")}</span>
-                <span className="font-semibold text-[#354B6B] dark:text-slate-200">
+            <p className="mt-1.5 inline-flex items-center gap-2 text-xs text-app-ink-muted">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${lastUpdated ? "bg-emerald-500" : "bg-slate-400 dark:bg-slate-600"}`} />
+              <span>
+                {t("lastUpdatedLabel")}:{" "}
+                <span className="font-semibold text-app-ink">
                   {lastUpdated ? formatUpdatedAt(lastUpdated) : loading ? t("updating") : t("noData")}
                 </span>
               </span>
-            </div>
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={handleExportExcel}
               disabled={loading || pages.length === 0}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E5EBF5] bg-white px-4 text-[13px] font-semibold text-[#52627A] shadow-[0_4px_16px_rgba(28,56,104,0.045)] transition hover:bg-[#F1F5FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-white/5"
+              className={buttonClass("secondary", "sm")}
             >
-              <DownloadIcon className="h-[18px] w-[18px]" />
+              <DownloadIcon className="h-4 w-4" />
               {t("exportExcel")}
             </button>
-            <Link
-              href="/workspace/facebook/pages/performance"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E5EBF5] bg-white px-4 text-[13px] font-semibold text-[#52627A] shadow-[0_4px_16px_rgba(28,56,104,0.045)] transition hover:bg-[#F1F5FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-white/5"
-            >
-              <ReportIcon className="h-[18px] w-[18px]" />
-              {t("performanceLink")}
-            </Link>
             <button
               type="button"
               onClick={handleReload}
               disabled={loading || resyncing}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(37,99,235,0.22)] transition hover:bg-[#EA580C] hover:shadow-[0_10px_22px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 disabled:cursor-wait disabled:opacity-70"
+              className={buttonClass("primary", "sm", "disabled:cursor-wait")}
             >
-              <RefreshIcon className={`h-[18px] w-[18px] ${loading || resyncing ? "animate-spin" : ""}`} />
+              <RefreshIcon className={`h-4 w-4 ${loading || resyncing ? "animate-spin" : ""}`} />
               {resyncing ? t("syncing") : loading ? t("loading") : t("reload")}
             </button>
           </div>

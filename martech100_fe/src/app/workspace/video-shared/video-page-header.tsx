@@ -39,7 +39,7 @@ export function VideoPageHeader({
                   {crumb.href && !isLast ? (
                     <Link
                       href={crumb.href}
-                      className="transition hover:text-[#2563EB] dark:hover:text-[#60A5FA]"
+                      className="transition hover:text-app-primary"
                     >
                       {crumb.label}
                     </Link>

@@ -120,7 +120,7 @@ export function ZaloSharedMedia({ conversationId, accountId, readOnly, onJump, i
         {items.map((item) => {
           const url = safeMediaUrl(item.url); const thumb = safeMediaUrl(item.thumbnail);
           return <div key={`${item.messageId}:${item.url}`} className={bucket === "files" ? styles.sharedFile : styles.sharedTile}>
-            {bucket === "files" ? url ? <a href={url} target="_blank" rel="noopener noreferrer" download><FileTypeBadge filename={item.filename ?? "File"} /><span className="min-w-0"><strong className="line-clamp-2 break-words text-xs">{item.filename ?? "File"}</strong><time className="mt-1 block text-[10px] text-[#8290A8] dark:text-[#6B7A91]" dateTime={item.timestamp}>{new Date(item.timestamp).toLocaleDateString("vi-VN")}</time></span></a> : <p className="p-2 text-xs">{t("fileUrlUnavailable")}</p> :
+            {bucket === "files" ? url ? <a href={url} target="_blank" rel="noopener noreferrer" download><FileTypeBadge filename={item.filename ?? "File"} /><span className="min-w-0"><strong className="line-clamp-2 break-words text-xs">{item.filename ?? "File"}</strong><time className="mt-1 block text-[10px] text-[#8290A8] dark:text-[#B8C7DC]" dateTime={item.timestamp}>{new Date(item.timestamp).toLocaleDateString("vi-VN")}</time></span></a> : <p className="p-2 text-xs">{t("fileUrlUnavailable")}</p> :
               <button type="button" disabled={!url} aria-label={`Xem ${item.filename ?? (bucket === "images" ? "ảnh" : "video")}`} className="block w-full" onClick={() => { setPreviewError(false); setPreview(item); }}>
                 {thumb || (bucket === "images" && url) ?
                   // eslint-disable-next-line @next/next/no-img-element -- authenticated API supplies remote media URLs
@@ -131,8 +131,8 @@ export function ZaloSharedMedia({ conversationId, accountId, readOnly, onJump, i
           </div>;
         })}
       </div>
-      {loading && <p role="status" className="py-3 text-xs text-[#8290A8] dark:text-[#6B7A91]">{t("loadingContent")}</p>}
-      {!loading && !error && !items.length && <p className="py-3 text-xs text-[#8290A8] dark:text-[#6B7A91]">{t("noMatchingContent")}</p>}
+      {loading && <p role="status" className="py-3 text-xs text-[#8290A8] dark:text-[#B8C7DC]">{t("loadingContent")}</p>}
+      {!loading && !error && !items.length && <p className="py-3 text-xs text-[#8290A8] dark:text-[#B8C7DC]">{t("noMatchingContent")}</p>}
       {pagination?.hasMore && pagination.nextCursor && <button type="button" disabled={loading} className="mt-3 w-full rounded-lg bg-[#F4F7FC] p-2 text-xs text-[#52627A] dark:bg-[#111F35] dark:text-[#A3B1C6]" onClick={() => { setError(null); setLoading(true); setCursor(pagination.nextCursor); }}>{t("loadMore")}</button>}
     </>}
     {preview && <InboxDialog label={preview.filename ?? t("viewContentFallback")} onClose={() => setPreview(null)}>

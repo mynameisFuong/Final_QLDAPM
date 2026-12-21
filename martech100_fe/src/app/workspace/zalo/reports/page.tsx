@@ -137,12 +137,6 @@ function ReportsContent({ query }: { query: string }) {
             ))}
           </select>
         </label>
-        <label>
-          <span className="sr-only">{t("staffAriaLabel")}</span>
-          <select disabled className={filterControlClass} title={t("staffUnavailableTitle")}>
-            <option>{t("staffNoData")}</option>
-          </select>
-        </label>
       </FilterBar>
 
       <p className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] leading-5 text-blue-800 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-200">

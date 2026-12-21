@@ -40,10 +40,10 @@ export interface CustomDateRange {
 }
 
 const CONTROL =
-  "h-9 appearance-none rounded-xl border border-[#E5EBF5] bg-white pl-9 pr-8 text-[13px] font-medium text-[#17243D] outline-none transition focus:border-[#FDBA8C] focus:ring-4 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-100";
+  "h-9 appearance-none rounded-xl border border-app-border bg-app-field pl-9 pr-8 text-[13px] font-medium text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15";
 
 const DATE_INPUT =
-  "h-9 rounded-xl border border-[#E5EBF5] bg-white px-3 text-[13px] font-medium text-[#17243D] outline-none transition focus:border-[#FDBA8C] focus:ring-4 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-100";
+  "h-9 rounded-xl border border-app-border bg-app-field px-3 text-[13px] font-medium text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15";
 
 /**
  * "Chọn Fanpage" as a multi-select: `selectedPageIds` empty means every Page
@@ -108,7 +108,7 @@ function PageMultiSelect({
   return (
     <div className="relative" ref={containerRef}>
       <Layers
-        className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-slate-500"
+        className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-[#B8C7DC]"
         aria-hidden="true"
       />
       <button
@@ -121,7 +121,7 @@ function PageMultiSelect({
         <span className="truncate">{label}</span>
       </button>
       <ChevronDown
-        className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-slate-500"
+        className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-[#B8C7DC]"
         aria-hidden="true"
       />
 
@@ -225,7 +225,7 @@ export function InsightsFilterBar({
 
       <div className="relative">
         <CalendarDays
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-slate-500"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-[#B8C7DC]"
           aria-hidden="true"
         />
         <select
@@ -244,7 +244,7 @@ export function InsightsFilterBar({
           <option value="custom">{t("customDateOption")}</option>
         </select>
         <ChevronDown
-          className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-slate-500"
+          className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-[#B8C7DC]"
           aria-hidden="true"
         />
       </div>
@@ -264,7 +264,7 @@ export function InsightsFilterBar({
             }
             className={DATE_INPUT}
           />
-          <span className="text-[13px] text-[#8290A8] dark:text-slate-500">–</span>
+          <span className="text-[13px] text-[#8290A8] dark:text-[#B8C7DC]">–</span>
           <input
             type="date"
             aria-label={t("toDate")}
@@ -284,7 +284,7 @@ export function InsightsFilterBar({
       {reachSource && onReachSourceChange && (
         <div className="relative">
           <Radio
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-slate-500"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-[#B8C7DC]"
             aria-hidden="true"
           />
           <select
@@ -302,7 +302,7 @@ export function InsightsFilterBar({
             ))}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-slate-500"
+            className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8290A8] dark:text-[#B8C7DC]"
             aria-hidden="true"
           />
         </div>
@@ -312,7 +312,7 @@ export function InsightsFilterBar({
         <div
           role="group"
           aria-label={t("groupDataBy")}
-          className="flex items-center gap-0.5 rounded-xl border border-[#E5EBF5] bg-white p-0.5 dark:border-slate-700 dark:bg-[#111827]"
+          className="flex h-9 shrink-0 items-center gap-0.5 rounded-xl border border-app-border bg-app-field p-0.5"
         >
           {TREND_GRANULARITIES.map((option) => (
             <button
@@ -320,10 +320,10 @@ export function InsightsFilterBar({
               type="button"
               aria-pressed={granularity === option.id}
               onClick={() => onGranularityChange(option.id)}
-              className={`h-8 whitespace-nowrap rounded-[10px] px-2.5 text-[12px] font-semibold transition ${
+              className={`h-full whitespace-nowrap rounded-[10px] px-2.5 text-[12px] font-semibold transition ${
                 granularity === option.id
-                  ? "bg-[#F97316] text-white"
-                  : "text-[#52627A] hover:bg-[#F1F5FB] dark:text-slate-400 dark:hover:bg-white/5"
+                  ? "bg-app-primary text-white shadow-sm"
+                  : "text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
               }`}
             >
               {option.label}

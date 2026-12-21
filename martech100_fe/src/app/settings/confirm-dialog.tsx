@@ -75,7 +75,7 @@ export function ConfirmDialog({
             className={`h-10 rounded-xl px-4 text-[13px] font-semibold text-white transition disabled:cursor-wait disabled:opacity-70 ${
               destructive
                 ? "bg-rose-600 hover:bg-rose-700"
-                : "bg-[#F97316] hover:bg-[#EA580C]"
+                : "bg-app-primary hover:bg-app-primary-hover"
             }`}
           >
             {busy ? t("processing") : confirmLabel}

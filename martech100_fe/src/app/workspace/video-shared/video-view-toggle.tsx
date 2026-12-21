@@ -20,13 +20,13 @@ export function VideoViewToggle({
     <div
       role="group"
       aria-label={t("label")}
-      className={`inline-flex items-center rounded-xl p-0.5 ${videoUi.inset}`}
+      className={`inline-flex h-9 shrink-0 items-center rounded-xl p-0.5 ${videoUi.inset}`}
     >
       <button
         type="button"
         aria-pressed={value === "grid"}
         onClick={() => onChange("grid")}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${videoUi.focusRing} ${
+        className={`inline-flex h-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition ${videoUi.focusRing} ${
           value === "grid"
             ? "bg-white text-[#13213A] shadow-sm dark:bg-[#2563EB]/25 dark:text-white"
             : `${videoUi.textSecondary} hover:text-[#13213A] dark:hover:text-white`
@@ -39,7 +39,7 @@ export function VideoViewToggle({
         type="button"
         aria-pressed={value === "list"}
         onClick={() => onChange("list")}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${videoUi.focusRing} ${
+        className={`inline-flex h-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition ${videoUi.focusRing} ${
           value === "list"
             ? "bg-white text-[#13213A] shadow-sm dark:bg-[#2563EB]/25 dark:text-white"
             : `${videoUi.textSecondary} hover:text-[#13213A] dark:hover:text-white`

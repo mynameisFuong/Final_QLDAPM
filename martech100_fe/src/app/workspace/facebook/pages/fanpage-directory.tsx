@@ -22,7 +22,7 @@ import type { FacebookPage, PageSort } from "../types";
 
 function FollowerCount({ page }: { page: FacebookPage }) {
   if (typeof page.followersCount !== "number") {
-    return <span className="text-[#A3B0C4] dark:text-slate-600">—</span>;
+    return <span className="text-[#A3B0C4] dark:text-[#B8C7DC]">—</span>;
   }
   return <>{formatCompact(page.followersCount)}</>;
 }
@@ -124,12 +124,14 @@ function SelectField({
   label,
   children,
   className = "",
+  sizeClass = "h-9",
 }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
   children: React.ReactNode;
   className?: string;
+  sizeClass?: string;
 }) {
   return (
     <label className={`relative block ${className}`}>
@@ -137,11 +139,11 @@ function SelectField({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full appearance-none rounded-xl border border-[#DCE4F0] bg-white pl-3.5 pr-9 text-[13px] font-medium text-[#31435F] outline-none transition hover:border-[#B9C8DC] focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        className={`${sizeClass} w-full appearance-none whitespace-nowrap rounded-xl border border-app-border bg-app-field pl-3 pr-7 text-[12.5px] font-medium text-app-ink outline-none transition hover:border-blue-300 focus:border-app-primary focus:ring-2 focus:ring-app-primary/15`}
       >
         {children}
       </select>
-      <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E819C]" />
+      <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E819C]" />
     </label>
   );
 }
@@ -172,7 +174,7 @@ function PageDetailsDialog({ page, onClose }: { page: FacebookPage; onClose: () 
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-orange-600 dark:hover:bg-slate-800"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg text-app-ink-muted hover:bg-app-muted focus-visible:outline-2 focus-visible:outline-app-primary"
           aria-label={t("close")}
         >
           <CloseIcon className="h-5 w-5" />
@@ -221,7 +223,7 @@ function PageDetailsDialog({ page, onClose }: { page: FacebookPage; onClose: () 
         </dl>
         <Link
           href={`/workspace/facebook/pages/performance/${page.id}`}
-          className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] text-[13px] font-semibold text-white transition hover:bg-[#EA580C]"
+          className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-app-primary text-[13px] font-semibold text-white transition hover:bg-app-primary-hover"
         >
           <ReportIcon className="h-4 w-4" />
           {t("viewMetrics")}
@@ -300,55 +302,35 @@ export function FanpageDirectory({ pages, loading, error, query, onQueryChange, 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#E5EBF5] bg-white shadow-[0_6px_25px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827]" aria-labelledby="fanpage-list-title">
       <h2 id="fanpage-list-title" className="sr-only">{t("listTitle")}</h2>
-      <div className="grid gap-3 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-[minmax(250px,1fr)_180px_190px_auto_205px]">
-        <label className="relative block md:col-span-2 xl:col-span-1">
+      <div className="flex flex-wrap items-center gap-2 p-3.5 sm:p-4 lg:flex-nowrap">
+        <label className="relative block min-w-[150px] flex-1">
           <span className="sr-only">{t("searchByNameOrId")}</span>
-          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8190A8]" />
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8190A8]" />
           <input
             type="search"
             value={query}
             onChange={(event) => updateFilter(() => onQueryChange(event.target.value))}
             placeholder={t("searchPlaceholder")}
-            className="h-10 w-full rounded-xl border border-transparent bg-[#F5F7FB] pl-10 pr-4 text-[13px] text-[#263956] outline-none transition focus:border-[#FDBA8C] focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-orange-500 dark:focus:bg-slate-900"
+            className="h-9 w-full rounded-xl border border-app-border bg-app-field pl-9 pr-3 text-[12.5px] text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15"
           />
         </label>
-        <SelectField value={status} onChange={(value) => updateFilter(() => setStatus(value))} label={t("filterStatusLabel")}>
+        <SelectField value={status} onChange={(value) => updateFilter(() => setStatus(value))} label={t("filterStatusLabel")} className="w-full shrink-0 sm:w-[152px]">
           <option value="all">{t("allStatuses")}</option>
           <option value="linked">{t("statusConnected")}</option>
           <option value="needs-check">{t("statusNeedsCheck")}</option>
           <option value="unknown">{t("statusUnverified")}</option>
         </SelectField>
-        <SelectField value={category} onChange={(value) => updateFilter(() => setCategory(value))} label={t("filterCategoryLabel")}>
+        <SelectField value={category} onChange={(value) => updateFilter(() => setCategory(value))} label={t("filterCategoryLabel")} className="w-full shrink-0 sm:w-[154px]">
           <option value="all">{t("allCategories")}</option>
           {categories.map((item) => <option key={item} value={item}>{item}</option>)}
         </SelectField>
-        <div className="flex h-10 items-center gap-1 rounded-xl border border-[#DCE4F0] p-1 dark:border-slate-700" aria-label={t("viewModeAriaLabel")}>
-          <button
-            type="button"
-            onClick={() => setView("grid")}
-            aria-label={t("gridView")}
-            aria-pressed={view === "grid"}
-            className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${view === "grid" ? "bg-[#F97316] text-white shadow-sm" : "text-[#64748B] hover:bg-slate-50 dark:hover:bg-slate-800"}`}
-          >
-            <GridIcon className="h-[17px] w-[17px]" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("list")}
-            aria-label={t("listView")}
-            aria-pressed={view === "list"}
-            className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${view === "list" ? "bg-[#F97316] text-white shadow-sm" : "text-[#64748B] hover:bg-slate-50 dark:hover:bg-slate-800"}`}
-          >
-            <ListIcon className="h-[18px] w-[18px]" />
-          </button>
-        </div>
-        <label className="relative block">
+        <label className="relative block w-full shrink-0 sm:w-[188px]">
           <span className="sr-only">{t("sortAriaLabel")}</span>
-          <SortIcon className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#52627A]" />
+          <SortIcon className="pointer-events-none absolute left-2.5 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-[#52627A]" />
           <select
             value={sort}
             onChange={(event) => updateFilter(() => setSort(event.target.value as PageSort))}
-            className="h-10 w-full appearance-none rounded-xl border border-[#DCE4F0] bg-white pl-9 pr-9 text-[13px] font-medium text-[#31435F] outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="h-9 w-full appearance-none truncate whitespace-nowrap rounded-xl border border-app-border bg-app-field pl-8 pr-7 text-[12.5px] font-medium text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15"
           >
             <option value="name-asc">{t("sortNameAsc")}</option>
             <option value="name-desc">{t("sortNameDesc")}</option>
@@ -358,8 +340,28 @@ export function FanpageDirectory({ pages, loading, error, query, onQueryChange, 
             <option value="comments-desc">{t("sortCommentsDesc")}</option>
             <option value="engagement-desc">{t("sortEngagementDesc")}</option>
           </select>
-          <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E819C]" />
+          <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E819C]" />
         </label>
+        <div className="flex h-9 shrink-0 items-center gap-0.5 rounded-xl border border-app-border bg-app-field p-0.5" aria-label={t("viewModeAriaLabel")}>
+          <button
+            type="button"
+            onClick={() => setView("grid")}
+            aria-label={t("gridView")}
+            aria-pressed={view === "grid"}
+            className={`flex h-full w-8 items-center justify-center rounded-lg transition ${view === "grid" ? "bg-app-primary text-white shadow-sm" : "text-app-ink-muted hover:bg-app-muted"}`}
+          >
+            <GridIcon className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("list")}
+            aria-label={t("listView")}
+            aria-pressed={view === "list"}
+            className={`flex h-full w-8 items-center justify-center rounded-lg transition ${view === "list" ? "bg-app-primary text-white shadow-sm" : "text-app-ink-muted hover:bg-app-muted"}`}
+          >
+            <ListIcon className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -369,7 +371,7 @@ export function FanpageDirectory({ pages, loading, error, query, onQueryChange, 
           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">!</div>
           <p className="mt-3 font-semibold text-[#17243D] dark:text-slate-100">{t("loadErrorTitle")}</p>
           <p className="mt-1 max-w-md text-sm text-[#71819A] dark:text-slate-400">{error}</p>
-          <button type="button" onClick={onRetry} className="mt-4 rounded-xl bg-[#F97316] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#EA580C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">
+          <button type="button" onClick={onRetry} className="mt-4 rounded-xl bg-app-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary">
             {t("retry")}
           </button>
         </div>
@@ -424,12 +426,12 @@ export function FanpageDirectory({ pages, loading, error, query, onQueryChange, 
                           <div className="flex items-center gap-2">
                             <Link
                               href={`/workspace/facebook/pages/performance/${page.id}`}
-                              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#F97316] px-3 text-[12px] font-semibold text-white transition hover:bg-[#EA580C]"
+                              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-app-primary px-3 text-xs font-semibold text-white transition hover:bg-app-primary-hover"
                             >
                               <ReportIcon className="h-3.5 w-3.5" />
                               {t("metricsAction")}
                             </Link>
-                            <button type="button" onClick={() => setSelectedPage(page)} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#FFD0AC] px-3 text-[12px] font-semibold text-[#F97316] transition hover:border-[#F97316] hover:bg-[#FFF7ED] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 dark:border-orange-500/50 dark:text-orange-300 dark:hover:bg-orange-500/10">
+                            <button type="button" onClick={() => setSelectedPage(page)} className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-app-border bg-app-surface px-3 text-xs font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary">
                               {t("detailsAction")}
                               <ChevronRightIcon className="h-3.5 w-3.5" />
                             </button>
@@ -467,16 +469,17 @@ export function FanpageDirectory({ pages, loading, error, query, onQueryChange, 
                 <div className="mt-2"><PerformanceStats page={page} compact /></div>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#EDF1F7] pt-3 dark:border-slate-800">
                   <StatusBadge page={page} />
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <Link
                       href={`/workspace/facebook/pages/performance/${page.id}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F97316] text-white hover:bg-[#EA580C]"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-app-primary px-2.5 text-xs font-semibold text-white hover:bg-app-primary-hover"
                       aria-label={t("viewMetricsOf", { name: page.name })}
                       title={t("viewMetrics")}
                     >
-                      <ReportIcon className="h-4 w-4" />
+                      <ReportIcon className="h-3.5 w-3.5" />
+                      <span>{t("metricsAction")}</span>
                     </Link>
-                    <button type="button" onClick={() => setSelectedPage(page)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFD0AC] text-[#F97316] hover:bg-[#FFF7ED] focus-visible:outline-2 focus-visible:outline-orange-600 dark:border-orange-500/50 dark:text-orange-300" aria-label={t("viewDetailsOf", { name: page.name })}>
+                    <button type="button" onClick={() => setSelectedPage(page)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-app-border text-app-ink-muted hover:bg-app-muted hover:text-app-ink focus-visible:outline-2 focus-visible:outline-app-primary" aria-label={t("viewDetailsOf", { name: page.name })}>
                       <ChevronRightIcon className="h-4 w-4" />
                     </button>
                   </div>
@@ -493,19 +496,19 @@ export function FanpageDirectory({ pages, loading, error, query, onQueryChange, 
             })}</p>
             <div className="flex flex-wrap items-center gap-2">
               <span>{t("showLabel")}</span>
-              <SelectField value={String(pageSize)} onChange={(value) => updateFilter(() => setPageSize(Number(value)))} label={t("pageSizeLabel")} className="w-[76px]">
+              <SelectField value={String(pageSize)} onChange={(value) => updateFilter(() => setPageSize(Number(value)))} label={t("pageSizeLabel")} className="w-[70px]" sizeClass="h-8">
                 <option value="10">10</option>
                 <option value="20">20</option>
               </SelectField>
-              <button type="button" disabled={safePageNumber <= 1} onClick={() => setPageNumber((value) => Math.max(1, value - 1))} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCE4F0] text-[#52627A] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800" aria-label={t("previousPage")}>
+              <button type="button" disabled={safePageNumber <= 1} onClick={() => setPageNumber((value) => Math.max(1, value - 1))} className="flex h-8 w-8 items-center justify-center rounded-lg border border-app-border text-app-ink-muted transition hover:bg-app-muted disabled:cursor-not-allowed disabled:opacity-40" aria-label={t("previousPage")}>
                 <ChevronLeftIcon className="h-4 w-4" />
               </button>
               {Array.from({ length: totalPageCount }, (_, index) => index + 1).slice(Math.max(0, safePageNumber - 3), Math.max(0, safePageNumber - 3) + 5).map((item) => (
-                <button key={item} type="button" onClick={() => setPageNumber(item)} aria-current={item === safePageNumber ? "page" : undefined} className={`h-10 min-w-10 rounded-xl border px-3 font-semibold transition ${item === safePageNumber ? "border-[#F97316] bg-[#F97316] text-white shadow-sm" : "border-[#DCE4F0] text-[#52627A] hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"}`}>
+                <button key={item} type="button" onClick={() => setPageNumber(item)} aria-current={item === safePageNumber ? "page" : undefined} className={`h-8 min-w-8 rounded-lg border px-2.5 text-xs font-semibold transition ${item === safePageNumber ? "border-app-primary bg-app-primary text-white shadow-sm" : "border-app-border text-app-ink-muted hover:bg-app-muted"}`}>
                   {item}
                 </button>
               ))}
-              <button type="button" disabled={safePageNumber >= totalPageCount} onClick={() => setPageNumber((value) => Math.min(totalPageCount, value + 1))} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCE4F0] text-[#52627A] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800" aria-label={t("nextPage")}>
+              <button type="button" disabled={safePageNumber >= totalPageCount} onClick={() => setPageNumber((value) => Math.min(totalPageCount, value + 1))} className="flex h-8 w-8 items-center justify-center rounded-lg border border-app-border text-app-ink-muted transition hover:bg-app-muted disabled:cursor-not-allowed disabled:opacity-40" aria-label={t("nextPage")}>
                 <ChevronRightIcon className="h-4 w-4" />
               </button>
             </div>
