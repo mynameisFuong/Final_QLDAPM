@@ -20,7 +20,7 @@ export function WorkspaceSidebar({
   return (
     <aside
       className={`group/sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-app-border bg-app-surface transition-[width] duration-200 xl:flex ${
-        collapsed ? "w-20" : "w-[264px]"
+        collapsed ? "w-20" : "w-[260px]"
       }`}
     >
       {children}
@@ -30,7 +30,7 @@ export function WorkspaceSidebar({
 
 export function WorkspaceHeader({ children }: { children: ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 flex h-[68px] min-w-0 items-center gap-2 border-b border-app-border bg-app-surface/90 px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-[66px] min-w-0 items-center gap-2 border-b border-app-border bg-app-surface/90 px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
       {children}
     </header>
   );
@@ -55,7 +55,7 @@ export function WorkspaceLayout({
       {mobileSidebar}
       <div
         className={`min-h-screen min-w-0 transition-[padding] duration-200 ${
-          collapsed ? "xl:pl-20" : "xl:pl-[264px]"
+          collapsed ? "xl:pl-20" : "xl:pl-[260px]"
         }`}
       >
         {header}

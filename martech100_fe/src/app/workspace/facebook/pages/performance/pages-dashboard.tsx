@@ -428,16 +428,6 @@ export function PagesInsightsDashboard({
       searchPlaceholder={t("searchPlaceholder")}
     >
       <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
-        {!showPageFilter && (
-          <Link
-            href="/workspace/facebook/pages"
-            className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-app-ink-muted transition hover:text-app-primary"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            {t("backToPages")}
-          </Link>
-        )}
-
         <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">

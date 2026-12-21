@@ -242,7 +242,7 @@ function ConnectionsView({
           </div>
         </div>
         <div
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-wrap items-center gap-1.5 lg:hidden"
           role="navigation"
           aria-label={t("managePlatforms")}
         >

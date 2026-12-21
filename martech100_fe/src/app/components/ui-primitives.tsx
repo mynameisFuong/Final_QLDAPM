@@ -25,9 +25,9 @@ const BUTTON_BASE =
 
 const BUTTON_VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary:
-    "bg-app-primary text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] hover:bg-app-primary-hover dark:shadow-[0_4px_14px_rgba(37,99,235,0.28)]",
+    "bg-gradient-to-r from-[#0B84E8] to-[#2563EB] text-white shadow-[0_4px_14px_rgba(11,132,232,0.26)] hover:from-[#0972CB] hover:to-[#1D4ED8] dark:shadow-[0_4px_16px_rgba(14,165,233,0.28)]",
   secondary:
-    "border border-app-border bg-app-surface text-app-ink hover:border-blue-300 hover:bg-app-muted dark:hover:border-blue-500/40 dark:hover:bg-white/[0.06]",
+    "border border-app-border bg-app-surface text-app-ink hover:border-app-primary/40 hover:bg-app-muted dark:hover:border-sky-400/40 dark:hover:bg-white/[0.06]",
   ghost:
     "text-app-ink-muted hover:bg-app-muted hover:text-app-ink dark:hover:bg-white/[0.06]",
   danger:
@@ -256,7 +256,7 @@ export function HubPageShell({
   ];
 
   return (
-    <div className="min-h-screen bg-app-canvas text-app-ink transition-colors lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="min-h-screen bg-transparent text-app-ink transition-colors lg:grid lg:grid-cols-[252px_minmax(0,1fr)]">
       <PlatformHubSidebar activeItem={activeItem} activeSubSection={activeSubSection} />
       <main className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
         <div className={`mx-auto w-full ${maxWidth}`}>
@@ -292,11 +292,11 @@ export function HubPageShell({
                 <Icon className="h-5 w-5" aria-hidden={true} />
               </span>
               <div className="min-w-0">
-                <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
+                <h1 className="text-[24px] font-bold leading-[1.25] tracking-[-0.018em] text-app-ink sm:text-[26px]">
                   {title}
                 </h1>
                 {description && (
-                  <p className="mt-1 max-w-2xl text-sm leading-6 text-app-ink-muted">
+                  <p className="mt-1 max-w-2xl text-[13.5px] leading-[1.55] text-app-ink-muted">
                     {description}
                   </p>
                 )}

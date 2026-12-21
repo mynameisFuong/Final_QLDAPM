@@ -112,7 +112,7 @@ function CreateCampaign() {
           )}
         </div>
       )}
-      {!create.active && create.unfinished > 0 && (
+      {!create.active && !create.notice?.showHistory && create.unfinished > 0 && (
         <div role="status" className={styles.infoBanner}>
           <Clock3 size={18} />
           <span>

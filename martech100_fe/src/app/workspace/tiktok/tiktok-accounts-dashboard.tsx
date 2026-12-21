@@ -496,6 +496,7 @@ export function TikTokAccountsDashboard({
       <div className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         <TikTokPageHeader
           page="accounts"
+          hideBreadcrumbs
           actions={
             <>
               <ActionMenu
@@ -1087,28 +1088,6 @@ export function TikTokAccountsDashboard({
                     {t("emptyDescription")}
                   </p>
                 </div>
-                {accounts.length === 0 && (
-                  <div className="flex flex-wrap justify-center gap-2 pt-1">
-                    <button
-                      type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
-                      className={`h-9 ${videoUi.primaryButton} ${
-                        !configured ? "pointer-events-none opacity-50" : ""
-                      }`}
-                    >
-                      <Link2 className="h-3.5 w-3.5" />
-                      {t("oauthConnectButton")}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!publicCrawl.enabled}
-                      onClick={() => setShowPublicConnect(true)}
-                      className={`h-9 ${videoUi.secondaryButton}`}
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      {u("public")}
-                    </button>
-                  </div>
-                )}
               </div>
             )}
           </div>

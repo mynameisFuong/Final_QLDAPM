@@ -228,8 +228,8 @@ function WorkspaceSearch({ value, onChange, placeholder, inputRef, autoFocus, on
             else if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); }
           }}
           placeholder={placeholder} role="combobox" aria-label="Tìm kiếm trong hệ thống" aria-expanded={open} aria-autocomplete="list" aria-controls={resultsId}
-          className="h-9 w-full rounded-xl border border-app-border bg-app-canvas/80 pl-10 pr-16 text-[13.5px] text-app-ink outline-none transition placeholder:text-app-ink-muted/75 focus:border-app-primary focus:bg-app-surface focus:ring-2 focus:ring-app-primary/15 dark:bg-app-field" />
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-app-border bg-app-surface px-1.5 py-0.5 text-[10px] font-semibold text-app-ink-muted">Ctrl K</kbd>
+          className="h-10 w-full rounded-full border border-app-border bg-app-canvas/85 pl-10 pr-16 text-[13.5px] text-app-ink outline-none transition placeholder:text-app-ink-muted/75 focus:border-app-primary focus:bg-app-surface focus:ring-2 focus:ring-app-primary/15 dark:bg-app-field" />
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full border border-app-border bg-app-surface px-2 py-0.5 text-[10px] font-semibold text-app-ink-muted">Ctrl K</kbd>
       </label>
       {open && <div id={resultsId} role="listbox" className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-xl border border-app-border bg-app-surface p-1.5 shadow-[0_16px_36px_rgba(15,23,42,0.16)]">
         <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-app-ink-muted">
@@ -405,25 +405,27 @@ function NavigationLink({
       ? "bg-[#F43F5E] text-white shadow-[0_4px_12px_rgba(244,63,94,0.35)]"
       : "bg-[#1877F2] text-white shadow-[0_4px_12px_rgba(24,119,242,0.35)]";
 
-  const className = `group relative flex h-11 w-full items-center justify-center rounded-xl border text-[14.5px] font-medium transition-colors duration-200 ${
-    collapsed ? "gap-0 px-0" : "gap-3 px-3.5"
+  const className = `group relative flex min-h-11 w-full items-center rounded-xl border text-[13.5px] font-medium transition-colors duration-200 ${
+    collapsed ? "justify-center px-0 py-1.5" : "gap-2.5 px-2.5 py-1.5"
   } ${
     isCurrent
-      ? "border-app-primary/25 bg-app-primary-soft font-semibold text-app-primary-ink dark:border-app-primary/40"
+      ? "border-sky-300/80 bg-[#EAF5FF] font-semibold text-[#0369A1] shadow-[0_2px_8px_rgba(14,165,233,0.10)] dark:border-sky-400/35 dark:bg-sky-500/14 dark:text-sky-100"
       : item.href
-        ? "border-transparent text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+        ? "border-transparent text-app-ink-muted hover:bg-app-muted/75 hover:text-app-ink"
         : "cursor-not-allowed border-transparent text-app-ink-muted/50"
   }`;
 
   const content = (
     <>
-      <Icon
-        aria-hidden="true"
-        strokeWidth={1.8}
-        className={`h-[19px] w-[19px] shrink-0 ${
-          isCurrent ? "text-app-primary-ink" : ""
+      <span
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] transition-colors ${
+          isCurrent
+            ? "bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white shadow-[0_4px_12px_rgba(14,165,233,0.30)]"
+            : "bg-app-muted/80 text-app-ink-muted group-hover:bg-app-primary-soft group-hover:text-app-primary-ink"
         }`}
-      />
+      >
+        <Icon aria-hidden="true" strokeWidth={1.85} className="h-[17px] w-[17px]" />
+      </span>
       <span
         className={`min-w-0 flex-1 truncate text-left transition-[max-width,opacity] duration-200 ${
           collapsed ? "max-w-0 opacity-0" : "max-w-[200px] opacity-100"
@@ -440,7 +442,7 @@ function NavigationLink({
           </span>
         ) : (
           <span
-            className={`flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-full px-2 text-[11.5px] font-semibold leading-none tabular-nums ${badgeClass}`}
+            className={`flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-full px-2 text-[11px] font-semibold leading-none tabular-nums ${badgeClass}`}
           >
             {formatBadge(badge)}
           </span>
@@ -523,25 +525,33 @@ function SidebarContent({
                 setGroupToggles((prev) => ({ ...prev, [item.id]: !isOpen }))
               }
               aria-expanded={isOpen}
-              className={`relative flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium leading-snug transition-colors ${
+              className={`group relative flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left text-[13.5px] font-medium leading-snug transition-colors ${
                 isGroupActive
-                  ? "bg-app-primary/12 font-semibold text-app-primary-ink"
+                  ? "border-sky-300/80 bg-[#EAF5FF] font-semibold text-[#0369A1] shadow-[0_2px_8px_rgba(14,165,233,0.10)] dark:border-sky-400/35 dark:bg-sky-500/14 dark:text-sky-100"
                   : isOpen
-                    ? "bg-app-muted/70 text-app-ink"
-                    : "text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+                    ? "border-app-border/70 bg-app-muted/65 text-app-ink"
+                    : "border-transparent text-app-ink-muted hover:bg-app-muted/75 hover:text-app-ink"
               }`}
             >
-              <Icon aria-hidden="true" strokeWidth={1.8} className="h-[19px] w-[19px] shrink-0" />
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] transition-colors ${
+                  isGroupActive
+                    ? "bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white shadow-[0_4px_12px_rgba(14,165,233,0.30)]"
+                    : "bg-app-muted/80 text-app-ink-muted group-hover:bg-app-primary-soft group-hover:text-app-primary-ink"
+                }`}
+              >
+                <Icon aria-hidden="true" strokeWidth={1.85} className="h-[17px] w-[17px]" />
+              </span>
               <span className="min-w-0 flex-1">{item.label}</span>
               <LuChevronDown
                 aria-hidden="true"
-                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                className={`h-4 w-4 shrink-0 text-app-ink-muted transition-transform duration-200 ${
                   isOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
             {isOpen && (
-              <ul className="ml-5 mt-1 space-y-0.5 border-l-2 border-app-border/80 pl-3">
+              <ul className="ml-[22px] mt-1.5 space-y-1 border-l-2 border-sky-200/85 pl-3.5 dark:border-sky-400/20">
                 {item.children.map((child) => {
                   const childActive = child.id === activeChildId;
                   return (
@@ -549,12 +559,18 @@ function SidebarContent({
                       <Link
                         href={child.href}
                         aria-current={childActive ? "page" : undefined}
-                        className={`flex min-h-9 items-center rounded-lg px-2.5 py-1.5 text-[13px] leading-snug transition-colors ${
+                        className={`flex min-h-9 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[13px] leading-snug transition-colors ${
                           childActive
-                            ? "bg-app-primary font-semibold text-white shadow-[0_3px_10px_rgba(37,99,235,0.24)]"
-                            : "font-medium text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+                            ? "border-sky-300/80 bg-[#EAF5FF] font-semibold text-[#0369A1] dark:border-sky-400/35 dark:bg-sky-500/16 dark:text-sky-100"
+                            : "border-transparent font-medium text-app-ink-muted hover:bg-app-muted/70 hover:text-app-ink"
                         }`}
                       >
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
+                            childActive ? "bg-app-primary" : "bg-app-ink-muted/35"
+                          }`}
+                        />
                         <span className="min-w-0 flex-1">{child.label}</span>
                       </Link>
                     </li>
@@ -581,12 +597,12 @@ function SidebarContent({
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden bg-[radial-gradient(120%_42%_at_0%_100%,rgba(37,99,235,0.07),transparent_70%)] dark:bg-[radial-gradient(130%_44%_at_0%_100%,rgba(30,94,230,0.30),rgba(20,60,160,0.10)_45%,transparent_75%)]"
+        className="pointer-events-none absolute inset-0 overflow-hidden bg-[radial-gradient(120%_42%_at_0%_100%,rgba(14,165,233,0.06),transparent_70%)] dark:bg-[radial-gradient(130%_44%_at_0%_100%,rgba(14,165,233,0.18),rgba(37,99,235,0.08)_45%,transparent_75%)]"
       />
 
       <div
-        className={`relative flex h-[68px] shrink-0 items-center transition-[padding] duration-200 ${
-          collapsed ? "justify-center px-2" : "px-5"
+        className={`relative flex shrink-0 items-center transition-[padding] duration-200 ${
+          collapsed ? "flex-col gap-2 px-2 py-3" : "h-[66px] justify-between gap-2 px-4"
         }`}
       >
         <Link
@@ -597,44 +613,48 @@ function SidebarContent({
         >
           <BrandMark className="h-7 w-9 shrink-0" />
           <span
-            className={`truncate text-[20px] font-bold leading-none tracking-[-0.03em] text-app-ink transition-[max-width,opacity] duration-200 ${
-              collapsed ? "max-w-0 opacity-0" : "max-w-[180px] opacity-100"
+            className={`truncate text-[18px] font-bold leading-none tracking-[-0.02em] text-app-ink transition-[max-width,opacity] duration-200 ${
+              collapsed ? "max-w-0 opacity-0" : "max-w-[160px] opacity-100"
             }`}
           >
             Martech100
           </span>
         </Link>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={collapsed ? t("expandNav") : t("collapseNav")}
+            aria-label={collapsed ? t("expandNav") : t("collapseNav")}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-app-border bg-app-canvas/80 text-app-ink-muted transition hover:border-app-primary/40 hover:bg-app-primary-soft hover:text-app-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary"
+          >
+            {collapsed ? (
+              <LuChevronsRight aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <LuChevronsLeft aria-hidden="true" className="h-4 w-4" />
+            )}
+          </button>
+        )}
       </div>
 
-      {onToggleCollapse && (
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          title={collapsed ? t("expandNav") : t("collapseNav")}
-          aria-label={collapsed ? t("expandNav") : t("collapseNav")}
-          className="absolute -right-3 top-[22px] z-10 flex h-6 w-6 items-center justify-center rounded-full border border-app-border bg-app-surface text-app-ink-muted shadow-sm transition hover:border-app-primary hover:text-app-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary"
-        >
-          {collapsed ? (
-            <LuChevronsRight aria-hidden="true" className="h-3.5 w-3.5" />
-          ) : (
-            <LuChevronsLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          )}
-        </button>
-      )}
-
-      <div className="relative mt-1">
+      <div className="relative mt-0.5">
         <PlatformSwitcher collapsed={collapsed} current={platform} />
       </div>
 
       <nav
         aria-label={t("mainNavAriaLabel")}
-        className={`relative min-h-0 flex-1 overflow-y-auto pb-4 pt-1 ${collapsed ? "px-3" : "px-4"}`}
+        className={`relative min-h-0 flex-1 overflow-y-auto pb-4 pt-1 ${collapsed ? "px-3" : "px-3.5"}`}
       >
-        <ul className="space-y-1">{renderItems(primaryNavigation)}</ul>
+        {!collapsed && (
+          <p className="mb-2 px-2.5 text-[10.5px] font-bold uppercase tracking-[0.09em] text-app-ink-muted/75">
+            Không gian làm việc
+          </p>
+        )}
+        <ul className="space-y-1.5">{renderItems(primaryNavigation)}</ul>
         {secondaryNavigation.length > 0 && (
           <>
             <div className="mx-1.5 my-4 h-px bg-app-border" />
-            <ul className="space-y-1">{renderItems(secondaryNavigation)}</ul>
+            <ul className="space-y-1.5">{renderItems(secondaryNavigation)}</ul>
           </>
         )}
       </nav>
@@ -779,7 +799,7 @@ function HelpMenu() {
           <ol className="mt-2.5 space-y-2 text-[12.5px] text-app-ink-muted">
             <li className="flex items-start gap-2">
               <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-[10px] font-bold text-app-primary-ink">1</span>
-              <span>Kết nối kênh mạng xã hội tại <strong className="text-app-ink">Kết nối nền tảng</strong>.</span>
+              <span>Kết nối kênh tại nút <strong className="text-app-ink">Kết nối & cấu hình kênh</strong> ở cuối thanh bên trái.</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-[10px] font-bold text-app-primary-ink">2</span>
@@ -790,22 +810,6 @@ function HelpMenu() {
               <span>Nhấn <kbd className="rounded border border-app-border bg-app-muted px-1 py-0.5 text-[10px] font-semibold">Ctrl K</kbd> để nhảy nhanh đến bất kỳ trang nào.</span>
             </li>
           </ol>
-          <div className="mt-3 flex flex-col gap-1 border-t border-app-border pt-2.5">
-            <Link
-              href="/platforms/connections?platform=all"
-              onClick={() => setOpen(false)}
-              className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-app-primary-ink transition hover:bg-app-primary-soft"
-            >
-              Mở Kết nối nền tảng <LuArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href="/workspace/youtube/guide"
-              onClick={() => setOpen(false)}
-              className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-app-ink-muted transition hover:bg-app-muted hover:text-app-ink"
-            >
-              Hướng dẫn kết nối YouTube <LuArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </Link>
-          </div>
         </AnchoredPopover>
       )}
     </div>
@@ -859,7 +863,7 @@ function AccountMenu() {
         aria-label={t("accountAriaLabel", { name: displayName })}
         className="flex h-10 items-center gap-2.5 rounded-xl py-1 pl-1 pr-1.5 text-left transition-colors hover:bg-[#EEF2F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:hover:bg-white/[0.05] md:pr-2"
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3B8BFF] to-[#1653C9] text-[13.5px] font-semibold text-white ring-2 ring-white dark:ring-[#0F1B2E]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-[13px] font-bold text-white ring-2 ring-white dark:ring-[#0F1B2E]">
           {initial}
         </span>
         <span className="hidden min-w-0 max-w-[160px] leading-tight md:block">

@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { PageHeader, EmptyState, ErrorState, LoadingState } from "@/app/workspace/components";
 import { buttonClass } from "@/app/components/ui-primitives";
@@ -113,21 +112,15 @@ export default function PageRepliesPage() {
             { label: t("title") },
           ]}
           actions={
-            <>
-              <Link href="/workspace/facebook/pages" className={buttonClass("secondary", "sm")}>
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                {t("backToPages")}
-              </Link>
-              <button
-                type="button"
-                onClick={reload}
-                disabled={loading}
-                className={buttonClass("primary", "sm")}
-              >
-                <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
-                {loading ? t("loading") : t("reload")}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={reload}
+              disabled={loading}
+              className={buttonClass("primary", "sm")}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+              {loading ? t("loading") : t("reload")}
+            </button>
           }
         />
 

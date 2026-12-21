@@ -9,20 +9,17 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   LuArrowRight,
   LuChevronRight,
-  LuLink2,
   LuSearch,
 } from "react-icons/lu";
 import { LogoMark } from "@/app/workspace/components/icons";
 import { NotificationBell } from "@/app/workspace/components/notification-bell";
 import { workspaceNav, type WorkspacePlatform } from "@/app/workspace/workspace-nav";
-import { buttonClass } from "@/app/components/ui-primitives";
 import { useTheme } from "@/app/theme";
 import "./aurora-light.css";
 import { PlatformCard } from "./platform-card";
@@ -125,7 +122,7 @@ const hubSearchItems = (() => {
     }
   }
   const extra = [
-    { href: "/platforms/connections?platform=all", title: "Kết nối nền tảng", keywords: "kết nối tài khoản oauth token facebook zalo tiktok youtube connections" },
+    { href: "/platforms/connections?platform=all", title: "Kết nối kênh", keywords: "kết nối kênh tài khoản oauth token facebook zalo tiktok youtube connections" },
     { href: "/notifications", title: "Thông báo", keywords: "thông báo notifications" },
     { href: "/settings", title: "Cài đặt hệ thống", keywords: "cài đặt settings tổ chức giao diện ngôn ngữ" },
     { href: "/account", title: "Tài khoản cá nhân", keywords: "tài khoản account hồ sơ" },
@@ -233,11 +230,6 @@ function HubTopBar() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Link href="/platforms/connections?platform=all" className={buttonClass("primary", "sm")}>
-          <LuLink2 className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Kết nối kênh</span>
-          <span className="sm:hidden">Kết nối</span>
-        </Link>
         <NotificationBell buttonClassName="relative flex h-9 w-9 items-center justify-center rounded-xl border border-app-border bg-app-surface text-app-ink-muted transition hover:border-blue-300 hover:text-app-ink" />
       </div>
     </div>

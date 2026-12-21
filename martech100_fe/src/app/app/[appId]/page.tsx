@@ -1,9 +1,7 @@
 "use client";
 
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import {
-  LuArrowLeft,
   LuCopy,
   LuEye,
   LuEyeOff,
@@ -305,15 +303,7 @@ export default function WebhookAppDetailPage({
         { label: "App & Webhook", href: "/app" },
         { label: app?.name ?? "Chi tiết" },
       ]}
-      actions={
-        <div className="flex items-center gap-2">
-          {app && <ScopeBadge organization={app.organization} />}
-          <Link href="/app" className={buttonClass("secondary", "sm")}>
-            <LuArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Danh sách app
-          </Link>
-        </div>
-      }
+      actions={app ? <ScopeBadge organization={app.organization} /> : undefined}
     >
       {loadError && (
         <div className="mb-4">

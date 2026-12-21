@@ -10,7 +10,6 @@ import type { IconType } from "react-icons";
 import {
   LuBell,
   LuChevronDown,
-  LuCircleUser,
   LuHouse,
   LuLink2,
   LuLogOut,
@@ -41,7 +40,6 @@ const primaryHubNav: Array<{ id: HubNavigationId; icon: IconType; href: string }
 ];
 
 const accountHubNav: Array<{ id: HubNavigationId; icon: IconType; href: string }> = [
-  { id: "account", icon: LuCircleUser, href: "/account" },
   { id: "settings", icon: LuSettings, href: "/settings" },
 ];
 
@@ -146,18 +144,26 @@ export function PlatformHubSidebar({
                 setOpenGroups((prev) => ({ ...prev, [item.id]: !isOpen }))
               }
               aria-expanded={isOpen}
-              className={`relative flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium leading-snug transition-colors ${
+              className={`group relative flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left text-[13.5px] font-medium leading-snug transition-colors ${
                 isActive
-                  ? "bg-app-primary/12 font-semibold text-app-primary-ink"
+                  ? "border-sky-300/80 bg-[#EAF5FF] font-semibold text-[#0369A1] shadow-[0_2px_8px_rgba(14,165,233,0.10)] dark:border-sky-400/35 dark:bg-sky-500/14 dark:text-sky-100"
                   : isOpen
-                    ? "bg-app-muted/70 text-app-ink"
-                    : "text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+                    ? "border-app-border/70 bg-app-muted/65 text-app-ink"
+                    : "border-transparent text-app-ink-muted hover:bg-app-muted/75 hover:text-app-ink"
               }`}
             >
-              <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] transition-colors ${
+                  isActive
+                    ? "bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white shadow-[0_4px_12px_rgba(14,165,233,0.30)]"
+                    : "bg-app-muted/80 text-app-ink-muted group-hover:bg-app-primary-soft group-hover:text-app-primary-ink"
+                }`}
+              >
+                <item.icon className="h-[17px] w-[17px]" aria-hidden="true" />
+              </span>
               <span className="min-w-0 flex-1">{t(`nav.${item.id}`)}</span>
               <LuChevronDown
-                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                className={`h-4 w-4 shrink-0 text-app-ink-muted transition-transform duration-200 ${
                   isOpen ? "rotate-180" : ""
                 }`}
                 aria-hidden="true"
@@ -165,7 +171,7 @@ export function PlatformHubSidebar({
             </button>
 
             {isOpen && (
-              <ul className="ml-5 mt-1 space-y-0.5 border-l-2 border-app-border/80 pl-3">
+              <ul className="ml-[22px] mt-1.5 space-y-1 border-l-2 border-sky-200/85 pl-3.5 dark:border-sky-400/20">
                 {subItems.map((child) => {
                   const childActive = isActive && currentSection === child.id;
                   return (
@@ -173,14 +179,21 @@ export function PlatformHubSidebar({
                       <Link
                         href={child.href}
                         aria-current={childActive ? "page" : undefined}
-                        className={`flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] leading-snug transition-colors ${
+                        className={`flex min-h-9 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[13px] leading-snug transition-colors ${
                           childActive
-                            ? "bg-app-primary font-semibold text-white shadow-[0_3px_10px_rgba(37,99,235,0.24)]"
-                            : "font-medium text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+                            ? "border-sky-300/80 bg-[#EAF5FF] font-semibold text-[#0369A1] dark:border-sky-400/35 dark:bg-sky-500/16 dark:text-sky-100"
+                            : "border-transparent font-medium text-app-ink-muted hover:bg-app-muted/70 hover:text-app-ink"
                         }`}
                       >
-                        {child.icon && (
+                        {child.icon ? (
                           <PlatformIcon icon={child.icon} className="size-4 shrink-0" daylight />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
+                              childActive ? "bg-app-primary" : "bg-app-ink-muted/35"
+                            }`}
+                          />
                         )}
                         <span className="min-w-0 flex-1">{child.label}</span>
                       </Link>
@@ -194,10 +207,10 @@ export function PlatformHubSidebar({
       );
     }
 
-    const className = `relative flex h-10 items-center gap-3 whitespace-nowrap rounded-xl px-3 text-[13.5px] font-medium transition-colors lg:h-11 lg:w-full lg:px-3.5 lg:text-[14px] ${
+    const className = `group relative flex h-10 items-center gap-2.5 whitespace-nowrap rounded-xl border px-2.5 text-[13.5px] font-medium transition-colors lg:min-h-11 lg:w-full lg:px-2.5 lg:py-1.5 ${
       isActive
-        ? "bg-app-primary text-white shadow-[0_4px_14px_rgba(37,99,235,0.28)]"
-        : "text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+        ? "border-sky-300/80 bg-[#EAF5FF] font-semibold text-[#0369A1] shadow-[0_2px_8px_rgba(14,165,233,0.10)] dark:border-sky-400/35 dark:bg-sky-500/14 dark:text-sky-100"
+        : "border-transparent text-app-ink-muted hover:bg-app-muted/75 hover:text-app-ink"
     }`;
 
     return (
@@ -208,15 +221,20 @@ export function PlatformHubSidebar({
           aria-current={isActive ? "page" : undefined}
           className={className}
         >
-          <item.icon
-            className={`h-[18px] w-[18px] shrink-0 ${isActive ? "text-white" : ""}`}
-            aria-hidden="true"
-          />
+          <span
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] transition-colors ${
+              isActive
+                ? "bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white shadow-[0_4px_12px_rgba(14,165,233,0.30)]"
+                : "bg-app-muted/80 text-app-ink-muted group-hover:bg-app-primary-soft group-hover:text-app-primary-ink"
+            }`}
+          >
+            <item.icon className="h-[17px] w-[17px]" aria-hidden="true" />
+          </span>
           <span className="hidden sm:inline">{t(`nav.${item.id}`)}</span>
           {item.id === "notifications" && unreadCount > 0 && (
             <span
               className={`ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold tabular-nums ${
-                isActive ? "bg-white text-app-primary" : "bg-rose-500 text-white"
+                isActive ? "bg-app-primary text-white" : "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200"
               }`}
             >
               {unreadCount > 99 ? "99+" : unreadCount}
@@ -249,18 +267,18 @@ export function PlatformHubSidebar({
         className="flex min-w-0 flex-1 items-center overflow-x-auto px-1.5 lg:block lg:px-3.5 lg:pt-2"
         aria-label={t("navAriaLabel")}
       >
-        <p className="mb-1.5 hidden px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-app-ink-muted lg:block">
+        <p className="mb-2 hidden px-2.5 text-[10.5px] font-bold uppercase tracking-[0.09em] text-app-ink-muted/75 lg:block">
           Điều hành
         </p>
-        <ul className="flex gap-1 lg:block lg:space-y-1">
+        <ul className="flex gap-1 lg:block lg:space-y-1.5">
           {workspaceItems.map(renderNavItem)}
         </ul>
 
         <div className="mx-1.5 my-4 hidden h-px bg-app-border lg:block" />
-        <p className="mb-1.5 hidden px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-app-ink-muted lg:block">
+        <p className="mb-2 hidden px-2.5 text-[10.5px] font-bold uppercase tracking-[0.09em] text-app-ink-muted/75 lg:block">
           Hệ thống
         </p>
-        <ul className="ml-1 flex gap-1 lg:ml-0 lg:block lg:space-y-1">
+        <ul className="ml-1 flex gap-1 lg:ml-0 lg:block lg:space-y-1.5">
           {accountHubNav.map(renderNavItem)}
         </ul>
       </nav>
@@ -283,13 +301,20 @@ export function PlatformHubSidebar({
           </span>
         </button>
 
-        <div className="flex items-center gap-1.5 rounded-xl border border-app-border bg-app-canvas/80 p-1 lg:gap-2 lg:p-2">
+        <div
+          className={`flex items-center gap-1.5 rounded-xl border p-1 transition-colors lg:gap-2 lg:p-2 ${
+            activeItem === "account"
+              ? "border-sky-300/80 bg-[#EAF5FF] dark:border-sky-400/35 dark:bg-sky-500/14"
+              : "border-app-border bg-app-canvas/80"
+          }`}
+        >
           <Link
             href="/account"
             aria-label={user?.name ?? t("defaultAccountName")}
+            aria-current={activeItem === "account" ? "page" : undefined}
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-app-primary text-sm font-bold text-white lg:h-9 lg:w-9">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-sm font-bold text-white shadow-[0_3px_10px_rgba(14,165,233,0.28)] lg:h-9 lg:w-9">
               {initial}
             </span>
             <span className="hidden min-w-0 flex-1 lg:block">

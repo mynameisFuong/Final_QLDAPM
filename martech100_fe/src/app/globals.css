@@ -4,28 +4,28 @@
 
 :root {
   color-scheme: light;
-  --app-canvas: #f4f6fa;
+  --app-canvas: #f4f9ff;
   --app-surface: #ffffff;
   --app-surface-raised: #ffffff;
-  --app-surface-muted: #eef2f7;
+  --app-surface-muted: #edf4fc;
   --app-field: #ffffff;
-  --app-border: #e2e8f0;
-  --app-ink: #0f172a;
-  --app-ink-muted: #475569;
-  --app-primary: #2563eb;
-  --app-primary-hover: #1d4ed8;
-  --app-primary-soft: #eff6ff;
-  --app-primary-ink: #1d4ed8;
+  --app-border: #dce8f5;
+  --app-ink: #0f2137;
+  --app-ink-muted: #526a87;
+  --app-primary: #0b84e8;
+  --app-primary-hover: #0970c8;
+  --app-primary-soft: #eaf5ff;
+  --app-primary-ink: #0369a1;
   --app-danger: #dc2626;
   --app-danger-soft: #fef2f2;
   --app-success: #059669;
   --app-success-soft: #ecfdf5;
   --app-warning: #d97706;
   --app-warning-soft: #fffbeb;
-  --app-active-from: #2563eb;
-  --app-active-to: #3b82f6;
-  --app-active-border: #2563eb;
-  --app-active-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+  --app-active-from: #0ea5e9;
+  --app-active-to: #2563eb;
+  --app-active-border: #bae0ff;
+  --app-active-shadow: 0 6px 16px rgba(14, 165, 233, 0.22);
   --background: var(--app-canvas);
   --foreground: var(--app-ink);
   --yt-canvas: var(--app-canvas);
@@ -34,39 +34,39 @@
   --yt-ink: var(--app-ink);
   --yt-muted: var(--app-ink-muted);
   --yt-brand: var(--app-primary);
-  --yt-chart-grid: #dbe4f0;
+  --yt-chart-grid: #d4e3f3;
   --yt-radius-card: 16px;
   --yt-radius-control: 12px;
-  --yt-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
-  --yt-shadow-hover: 0 12px 32px rgba(15, 23, 42, 0.09);
+  --yt-shadow-card: 0 1px 2px rgba(15, 33, 55, 0.04), 0 8px 24px rgba(14, 116, 194, 0.05);
+  --yt-shadow-hover: 0 12px 32px rgba(14, 116, 194, 0.10);
 }
 
 :root.dark {
   color-scheme: dark;
   --background: var(--app-canvas);
   --foreground: var(--app-ink);
-  --app-canvas: #070e1b;
-  --app-surface: #0e1729;
-  --app-surface-raised: #142238;
-  --app-surface-muted: #17253b;
-  --app-field: #0a1322;
-  --app-border: #24344d;
-  --app-ink: #f1f5f9;
-  --app-ink-muted: #b8c7dc;
-  --app-primary: #3b82f6;
-  --app-primary-hover: #2563eb;
-  --app-primary-soft: rgba(59, 130, 246, 0.16);
-  --app-primary-ink: #93c5fd;
+  --app-canvas: #07101f;
+  --app-surface: #0d182b;
+  --app-surface-raised: #122138;
+  --app-surface-muted: #16263f;
+  --app-field: #0a1424;
+  --app-border: #1e3352;
+  --app-ink: #f2f7ff;
+  --app-ink-muted: #9eb3cc;
+  --app-primary: #2589f5;
+  --app-primary-hover: #1c74d8;
+  --app-primary-soft: rgba(37, 137, 245, 0.14);
+  --app-primary-ink: #7cc4ff;
   --app-danger: #f87171;
   --app-danger-soft: rgba(239, 68, 68, 0.14);
   --app-success: #34d399;
   --app-success-soft: rgba(16, 185, 129, 0.14);
   --app-warning: #fbbf24;
   --app-warning-soft: rgba(245, 158, 11, 0.14);
-  --app-active-from: #2563eb;
-  --app-active-to: #3b82f6;
-  --app-active-border: rgba(96, 165, 250, 0.55);
-  --app-active-shadow: 0 6px 20px rgba(37, 99, 235, 0.32);
+  --app-active-from: #0ea5e9;
+  --app-active-to: #2563eb;
+  --app-active-border: rgba(56, 189, 248, 0.45);
+  --app-active-shadow: 0 6px 20px rgba(14, 165, 233, 0.28);
   --yt-canvas: var(--app-canvas);
   --yt-surface: var(--app-surface);
   --yt-border: var(--app-border);
@@ -104,10 +104,29 @@
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image: radial-gradient(72% 48% at 92% 0%, rgba(14, 165, 233, 0.08), transparent 65%),
+    radial-gradient(60% 42% at 15% 100%, rgba(56, 189, 248, 0.05), transparent 65%);
+  background-attachment: fixed;
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: -0.004em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   margin: 0;
+}
+
+:root.dark body {
+  background-image: radial-gradient(68% 46% at 88% 0%, rgba(14, 165, 233, 0.09), transparent 62%),
+    radial-gradient(58% 40% at 12% 100%, rgba(37, 99, 235, 0.07), transparent 64%);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.018em;
 }
 
 /* Keep focus visible for keyboard navigation; do not disable browser zoom. */

@@ -21,7 +21,7 @@ const config: Config = {
         "yt-hover": "var(--yt-shadow-hover)",
       },
       fontFamily: {
-        sans: ["Inter", "var(--font-geist-sans)", "Arial", "sans-serif"],
+        sans: ["var(--font-geist-sans)", "system-ui", "-apple-system", "sans-serif"],
       },
     },
   },

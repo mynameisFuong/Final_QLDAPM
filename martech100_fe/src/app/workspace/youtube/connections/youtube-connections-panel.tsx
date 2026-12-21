@@ -374,11 +374,6 @@ function YouTubeAccountsHub() {
 
       <div className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         <VideoPageHeader
-          breadcrumbs={[
-            { label: "Martech100", href: "/platforms" },
-            { label: t("nav.youtube"), href: "/workspace/youtube" },
-            { label: t("nav.accounts") },
-          ]}
           title={t("accounts.title")}
           description={t("accounts.description")}
           actions={
@@ -572,26 +567,6 @@ function YouTubeAccountsHub() {
                 <p className={`max-w-md text-sm ${videoUi.textSecondary}`}>
                   {t("common.noChannels")}
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={connecting || mockAuth}
-                    onClick={() => void connectOAuth()}
-                    className={`h-9 ${videoUi.primaryButton}`}
-                  >
-                    <Link2 className="h-3.5 w-3.5" />
-                    {t("accounts.connectOAuth")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={mockAuth}
-                    onClick={() => setTrackOpen(true)}
-                    className={`h-9 ${videoUi.secondaryButton}`}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {t("accounts.trackPublic")}
-                  </button>
-                </div>
               </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

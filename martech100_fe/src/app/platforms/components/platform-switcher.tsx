@@ -79,26 +79,26 @@ export function PlatformSwitcher({
   }
 
   return (
-    <div ref={containerRef} className="relative mx-5 mb-4">
+    <div ref={containerRef} className="relative mx-3.5 mb-3">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex h-[68px] w-full items-center gap-3 rounded-2xl border border-app-border bg-app-surface px-3.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#B9D2FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#0B1628]/80 dark:shadow-none dark:hover:border-[rgba(120,160,220,0.28)]"
+        className="flex h-[58px] w-full items-center gap-2.5 rounded-xl border border-app-border bg-app-canvas/65 px-3 text-left transition hover:border-app-primary/40 hover:bg-app-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0B1628]/80 dark:hover:border-[rgba(56,189,248,0.35)]"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-app-border bg-app-muted dark:border-[rgba(120,160,220,0.12)] dark:bg-[#0F1F3A]" style={iconBackdrop}>
-          <PlatformIcon icon={active.icon} className="h-8 w-8" />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-app-border bg-app-surface dark:border-[rgba(120,160,220,0.14)] dark:bg-[#0F1F3A]" style={iconBackdrop}>
+          <PlatformIcon icon={active.icon} className="h-6 w-6" />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[15px] font-semibold text-[#17243D] dark:text-slate-100">
+          <span className="block truncate text-[14px] font-semibold text-app-ink">
             {active.name}
           </span>
-          <span className="mt-1 block text-[12px] text-app-ink-muted dark:text-[#8C9AB3]">Workspace</span>
+          <span className="mt-0.5 block text-[11.5px] font-medium text-app-ink-muted">Workspace</span>
         </span>
         <LuChevronDown
           aria-hidden="true"
-          className={`h-[18px] w-[18px] shrink-0 text-app-ink-muted transition-transform dark:text-[#AEB9CC] ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-app-ink-muted transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 

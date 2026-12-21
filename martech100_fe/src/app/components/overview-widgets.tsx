@@ -259,14 +259,10 @@ function makeActivityTrendTooltip(labels: Record<keyof typeof TREND_SERIES, stri
 }
 
 export function ActivityTrendCard({
-  period,
-  onPeriodChange,
   data,
   loading,
   hasError,
 }: {
-  period: string;
-  onPeriodChange: (value: string) => void;
   data: PlatformDailyPoint[];
   loading: boolean;
   hasError: boolean;
@@ -293,7 +289,6 @@ export function ActivityTrendCard({
           <h2 className="text-base font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">{t("title")}</h2>
           <p className="mt-1 text-xs text-[#71819A] dark:text-slate-400">{t("description")}</p>
         </div>
-        <PeriodSelect value={period} onChange={onPeriodChange} compact />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-4 text-[11px] font-medium text-[#52627A] dark:text-slate-400">

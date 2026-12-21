@@ -169,7 +169,7 @@ export function PostsDashboard() {
       activeItem="posts"
       searchValue={query}
       onSearchChange={setQuery}
-      searchPlaceholder={t("searchPlaceholder")}
+      showSearch={false}
       mobileTitle={t("mobileTitle")}
       showUpgradeCard
     >

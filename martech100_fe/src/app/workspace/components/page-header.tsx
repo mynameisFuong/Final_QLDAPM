@@ -58,13 +58,13 @@ export function PageHeader({
           })}
         </nav>
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
+          <h1 className="text-[24px] font-bold leading-[1.25] tracking-[-0.018em] text-app-ink sm:text-[26px]">
             {title}
           </h1>
           {badge}
         </div>
         {description && (
-          <p className="mt-1.5 max-w-3xl text-[13.5px] leading-5 text-app-ink-muted">
+          <p className="mt-1.5 max-w-3xl text-[13.5px] leading-[1.55] text-app-ink-muted">
             {description}
           </p>
         )}
