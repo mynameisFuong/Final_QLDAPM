@@ -10,6 +10,8 @@ import { apiFetch } from "@/lib/api-client";
 import { downloadWorkbook } from "@/lib/excel-export";
 import { syncAllTikTok } from "@/lib/tiktok-sync-client";
 import { Eye, Film, Heart, TrendingUp, Users } from "lucide-react";
+import { FilterBar } from "@/app/workspace/components";
+import { WorkspaceConnectEmptyState } from "@/app/components/ui-primitives";
 import {
   TikTokPageHeader,
   TikTokPeriodFilter,
@@ -17,6 +19,7 @@ import {
   videoPanel,
   videoControl,
   videoButton,
+  videoUi,
   type VideoPeriod,
 } from "../workspace-ui";
 import {
@@ -305,55 +308,8 @@ export function MarketingDashboard() {
           page="reports"
           actions={
             <>
-              <select
-                aria-label={t("channel")}
-                className={videoControl}
-                value={channel}
-                onChange={(e) => setChannel(e.target.value)}
-              >
-                <option value="all">{t("allChannels")}</option>
-                {(data?.accounts ?? []).map((a) => (
-                  <option key={a.openId} value={a.openId}>
-                    {a.displayName}
-                  </option>
-                ))}
-              </select>
-              {user?.role === "admin" && (
-                <select
-                  aria-label={t("admin")}
-                  className={videoControl}
-                  value={admin}
-                  onChange={(e) => {
-                    setLoading(true);
-                    setAdmin(e.target.value);
-                  }}
-                >
-                  <option value="all">{t("allAdmins")}</option>
-                  {admins.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.username}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <TikTokPeriodFilter
-                period={period}
-                from={from}
-                to={to}
-                onPeriod={(value) => {
-                  setLoading(true);
-                  setPeriodRange((prev) => ({ ...prev, period: value }));
-                }}
-                onFrom={(value) => {
-                  setLoading(true);
-                  setPeriodRange((prev) => ({ ...prev, from: value }));
-                }}
-                onTo={(value) => {
-                  setLoading(true);
-                  setPeriodRange((prev) => ({ ...prev, to: value }));
-                }}
-              />
               <button
+                type="button"
                 className={videoButton}
                 disabled={syncing}
                 onClick={() => void sync()}
@@ -361,7 +317,8 @@ export function MarketingDashboard() {
                 {t(syncing ? "syncing" : "sync")}
               </button>
               <button
-                className={videoButton}
+                type="button"
+                className={`${videoUi.primaryButton} h-9`}
                 disabled={loading || !data || !valid}
                 onClick={exportExcel}
               >
@@ -370,6 +327,58 @@ export function MarketingDashboard() {
             </>
           }
         />
+        <div className="mb-5">
+          <FilterBar label={t("period")}>
+            <select
+              aria-label={t("channel")}
+              className={videoControl}
+              value={channel}
+              onChange={(e) => setChannel(e.target.value)}
+            >
+              <option value="all">{t("allChannels")}</option>
+              {(data?.accounts ?? []).map((a) => (
+                <option key={a.openId} value={a.openId}>
+                  {a.displayName}
+                </option>
+              ))}
+            </select>
+            {user?.role === "admin" && (
+              <select
+                aria-label={t("admin")}
+                className={videoControl}
+                value={admin}
+                onChange={(e) => {
+                  setLoading(true);
+                  setAdmin(e.target.value);
+                }}
+              >
+                <option value="all">{t("allAdmins")}</option>
+                {admins.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.username}
+                  </option>
+                ))}
+              </select>
+            )}
+            <TikTokPeriodFilter
+              period={period}
+              from={from}
+              to={to}
+              onPeriod={(value) => {
+                setLoading(true);
+                setPeriodRange((prev) => ({ ...prev, period: value }));
+              }}
+              onFrom={(value) => {
+                setLoading(true);
+                setPeriodRange((prev) => ({ ...prev, from: value }));
+              }}
+              onTo={(value) => {
+                setLoading(true);
+                setPeriodRange((prev) => ({ ...prev, to: value }));
+              }}
+            />
+          </FilterBar>
+        </div>
         {(!valid || error || syncError) && (
           <p
             role="alert"
@@ -491,11 +500,21 @@ export function MarketingDashboard() {
                       ))}
                   </tbody>
                 </table>
-                {!content.length && (
-                  <p className="p-4 text-slate-500">
+                {!content.length && !loading && (data?.accounts ?? []).length === 0 ? (
+                  <div className="p-4">
+                    <WorkspaceConnectEmptyState
+                      platform="tiktok"
+                      title="Chưa có kênh TikTok nào được kết nối"
+                      description="Kết nối tài khoản TikTok để đồng bộ video, lượt xem, tương tác và xuất báo cáo hiệu suất."
+                      ctaLabel="Kết nối TikTok ngay"
+                      steps={["Kết nối tài khoản TikTok", "Đồng bộ dữ liệu video", "Xem báo cáo hiệu suất"]}
+                    />
+                  </div>
+                ) : !content.length ? (
+                  <p className="p-4 text-app-ink-muted">
                     {t(loading ? "loading" : "empty")}
                   </p>
-                )}
+                ) : null}
               </div>
             </section>
           </>

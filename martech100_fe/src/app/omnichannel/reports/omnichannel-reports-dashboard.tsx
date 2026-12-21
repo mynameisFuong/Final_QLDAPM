@@ -254,7 +254,7 @@ export function OmnichannelReportsDashboard() {
   const [compareMetric, setCompareMetric] =
     useState<CompareMetric>("reachViews");
   const [topSort, setTopSort] = useState<TopSort>("reachViews");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -1028,7 +1028,7 @@ export function OmnichannelReportsDashboard() {
       primarySub: "Chưa đọc",
       secondaryLabel: numFmt.format(platformMetrics.zalo.unanswered),
       secondarySub: "Chờ phản hồi",
-      href: "/workspace/zalo/reports",
+      href: "/workspace/zalo/dashboard",
     },
   ];
 
@@ -1044,64 +1044,40 @@ export function OmnichannelReportsDashboard() {
     <DashboardShell
       platform="omnichannel"
       activeItem="omnichannel-reports"
-      searchValue={searchQuery}
-      onSearchChange={setSearchQuery}
-      searchPlaceholder="Tìm bài viết hoặc kênh trong báo cáo..."
+      searchValue=""
+      onSearchChange={() => undefined}
+      showSearch={false}
       mobileTitle="Báo cáo đa kênh"
     >
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 pb-10 sm:px-6">
         {/* Header */}
-        <section className="flex flex-wrap items-start justify-between gap-4">
+        <section className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-[22px] font-bold tracking-tight text-slate-950 sm:text-[26px] dark:text-white">
                 Báo cáo đa kênh
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 shadow-xs dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-200">
-                <LuLayers className="h-3.5 w-3.5 text-blue-500" />
+              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-[11px] font-semibold text-app-ink shadow-xs">
+                <LuLayers className="h-3.5 w-3.5 text-app-primary" />
                 All Channels
               </span>
             </div>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-app-ink-muted">
               Tổng hợp hiệu quả nội dung và chăm sóc khách hàng trên Facebook,
               Zalo, TikTok và YouTube ({periodRangeLabel}).
               {lastUpdated ? ` Cập nhật ${lastUpdated}.` : ""}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl border border-slate-200/80 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-              {(
-                [
-                  { id: "7", label: "7 ngày" },
-                  { id: "28", label: "28 ngày" },
-                  { id: "90", label: "90 ngày" },
-                  { id: "all", label: "Tất cả" },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setPeriod(option.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    period === option.id
-                      ? "bg-blue-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => void loadAll(undefined, true)}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:opacity-60"
             >
               <LuRefreshCw
-                className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+                className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
               />
               Làm mới
             </button>
@@ -1109,44 +1085,70 @@ export function OmnichannelReportsDashboard() {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover"
             >
-              <LuDownload className="h-3.5 w-3.5" />
+              <LuDownload className="h-4 w-4" />
               Xuất CSV
             </button>
           </div>
         </section>
 
-        {/* Platform Filter Pills */}
-        <section className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "all", label: "Tất cả nền tảng" },
-              { id: "facebook", label: "Facebook" },
-              { id: "zalo", label: "Zalo" },
-              { id: "tiktok", label: "TikTok" },
-              { id: "youtube", label: "YouTube" },
-            ] as const
-          ).map((item) => {
-            const active = platform === item.id;
-            return (
+        {/* Platform Filter Pills + Period */}
+        <section className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: "all", label: "Tất cả nền tảng" },
+                { id: "facebook", label: "Facebook" },
+                { id: "zalo", label: "Zalo" },
+                { id: "tiktok", label: "TikTok" },
+                { id: "youtube", label: "YouTube" },
+              ] as const
+            ).map((item) => {
+              const active = platform === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setPlatform(item.id)}
+                  className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3 text-[13px] font-semibold transition ${
+                    active
+                      ? "border-app-primary/35 bg-app-primary-soft text-app-primary-ink"
+                      : "border-app-border bg-app-surface text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
+                  }`}
+                >
+                  {item.id !== "all" ? (
+                    <PlatformIcon icon={item.id} className="h-4 w-4" />
+                  ) : null}
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="inline-flex h-9 shrink-0 items-center rounded-xl border border-app-border bg-app-surface p-0.5">
+            {(
+              [
+                { id: "7", label: "7 ngày" },
+                { id: "28", label: "28 ngày" },
+                { id: "90", label: "90 ngày" },
+                { id: "all", label: "Tất cả" },
+              ] as const
+            ).map((option) => (
               <button
-                key={item.id}
+                key={option.id}
                 type="button"
-                onClick={() => setPlatform(item.id)}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? "border-blue-500/40 bg-blue-600 text-white shadow-xs"
-                    : "border-slate-200/80 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:bg-slate-800"
+                onClick={() => setPeriod(option.id)}
+                className={`h-full whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${
+                  period === option.id
+                    ? "bg-app-primary-soft text-app-primary-ink shadow-xs ring-1 ring-app-primary/25"
+                    : "text-app-ink-muted hover:text-app-ink"
                 }`}
               >
-                {item.id !== "all" ? (
-                  <PlatformIcon icon={item.id} className="h-4 w-4" />
-                ) : null}
-                {item.label}
+                {option.label}
               </button>
-            );
-          })}
+            ))}
+          </div>
         </section>
 
         {warnings.length > 0 ? (
@@ -1163,7 +1165,7 @@ export function OmnichannelReportsDashboard() {
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className={`${inboxUi.panel} p-4`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold text-app-ink-muted">
                 Tiếp cận / Lượt xem
               </span>
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
@@ -1173,14 +1175,14 @@ export function OmnichannelReportsDashboard() {
             <p className="mt-2.5 text-2xl font-bold tabular-nums text-slate-950 dark:text-white">
               {loading ? "—" : compactNum(kpis.reachViews)}
             </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-[11px] text-app-ink-muted">
               Facebook Reach + TikTok & YouTube Views
             </p>
           </div>
 
           <div className={`${inboxUi.panel} p-4`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold text-app-ink-muted">
                 Tổng tương tác
               </span>
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -1190,7 +1192,7 @@ export function OmnichannelReportsDashboard() {
             <p className="mt-2.5 text-2xl font-bold tabular-nums text-slate-950 dark:text-white">
               {loading ? "—" : compactNum(kpis.engagements)}
             </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-[11px] text-app-ink-muted">
               {period === "all"
                 ? "Lượt thích, bình luận & chia sẻ toàn thời gian"
                 : `Lượt thích, bình luận & chia sẻ trong ${period} ngày`}
@@ -1199,7 +1201,7 @@ export function OmnichannelReportsDashboard() {
 
           <div className={`${inboxUi.panel} p-4`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold text-app-ink-muted">
                 Hội thoại CSKH
               </span>
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
@@ -1209,7 +1211,7 @@ export function OmnichannelReportsDashboard() {
             <p className="mt-2.5 text-2xl font-bold tabular-nums text-slate-950 dark:text-white">
               {loading ? "—" : numFmt.format(kpis.conversations)}
             </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-[11px] text-app-ink-muted">
               <span className="font-semibold text-blue-600 dark:text-blue-400">
                 {numFmt.format(kpis.unread)} chưa đọc
               </span>
@@ -1222,7 +1224,7 @@ export function OmnichannelReportsDashboard() {
 
           <div className={`${inboxUi.panel} p-4`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold text-app-ink-muted">
                 Kênh đang kết nối
               </span>
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -1232,7 +1234,7 @@ export function OmnichannelReportsDashboard() {
             <p className="mt-2.5 text-2xl font-bold tabular-nums text-slate-950 dark:text-white">
               {loading ? "—" : numFmt.format(kpis.channels)}
             </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-[11px] text-app-ink-muted">
               FB {platformMetrics.facebook.channels} · Zalo{" "}
               {platformMetrics.zalo.channels} · TikTok{" "}
               {platformMetrics.tiktok.channels} · YT{" "}
@@ -1250,7 +1252,7 @@ export function OmnichannelReportsDashboard() {
                 <h2 className="text-sm font-bold text-slate-950 dark:text-white">
                   Xu hướng hoạt động theo ngày
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-xs text-app-ink-muted">
                   {period === "all"
                     ? "Biến động theo ngày của Facebook, YouTube và TikTok trên toàn thời gian"
                     : `Biến động theo ngày của Facebook, YouTube và TikTok trong ${period} ngày gần nhất`}
@@ -1263,7 +1265,7 @@ export function OmnichannelReportsDashboard() {
                   className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     compareMetric === "reachViews"
                       ? "bg-white text-blue-600 shadow-xs dark:bg-slate-800 dark:text-blue-300"
-                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                      : "text-app-ink-muted hover:text-app-ink"
                   }`}
                 >
                   Lượt xem / Tiếp cận
@@ -1274,7 +1276,7 @@ export function OmnichannelReportsDashboard() {
                   className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     compareMetric === "engagements"
                       ? "bg-white text-blue-600 shadow-xs dark:bg-slate-800 dark:text-blue-300"
-                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                      : "text-app-ink-muted hover:text-app-ink"
                   }`}
                 >
                   Tương tác
@@ -1373,13 +1375,13 @@ export function OmnichannelReportsDashboard() {
             ) : (
               <div className="mt-5 flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 text-center dark:border-slate-800">
                 <LuActivity className="h-7 w-7 text-slate-400" />
-                <p className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <p className="mt-2 text-xs font-medium text-app-ink-muted">
                   Chưa có dữ liệu phát sinh theo ngày trong kỳ đã chọn.
                 </p>
               </div>
             )}
 
-            <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-app-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
                 Facebook
@@ -1400,7 +1402,7 @@ export function OmnichannelReportsDashboard() {
             <h2 className="text-sm font-bold text-slate-950 dark:text-white">
               So sánh hiệu quả theo nền tảng
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-app-ink-muted">
               {compareMetric === "reachViews"
                 ? "Tổng Tiếp cận / Lượt xem giữa các kênh nội dung"
                 : "Tổng lượt tương tác giữa các kênh nội dung"}
@@ -1467,9 +1469,8 @@ export function OmnichannelReportsDashboard() {
               <h2 className="text-sm font-bold text-slate-950 dark:text-white">
                 Tổng hợp theo từng nền tảng
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Nhấn vào từng dòng để mở báo cáo chuyên sâu của nền tảng tương
-                ứng.
+              <p className="mt-0.5 text-xs text-app-ink-muted">
+                Chọn liên kết &ldquo;Xem chi tiết&rdquo; ở cuối mỗi dòng để mở báo cáo chuyên sâu của nền tảng tương ứng.
               </p>
             </div>
           </div>
@@ -1477,7 +1478,7 @@ export function OmnichannelReportsDashboard() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200/70 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400">
+                <tr className="border-b border-app-border bg-app-canvas/60 text-[11px] font-semibold uppercase tracking-wide text-app-ink-muted">
                   <th className="px-5 py-3">Nền tảng</th>
                   <th className="px-4 py-3 text-right">Kênh kết nối</th>
                   <th className="px-4 py-3 text-right">Khối lượng</th>
@@ -1499,7 +1500,7 @@ export function OmnichannelReportsDashboard() {
                           <div className="font-semibold text-slate-950 dark:text-white">
                             {row.name}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] text-app-ink-muted">
                             {row.subtitle}
                           </div>
                         </div>
@@ -1515,7 +1516,7 @@ export function OmnichannelReportsDashboard() {
                       <div className="font-semibold tabular-nums text-slate-950 dark:text-white">
                         {loading ? "—" : row.primaryLabel}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] text-app-ink-muted">
                         {row.primarySub}
                       </div>
                     </td>
@@ -1523,7 +1524,7 @@ export function OmnichannelReportsDashboard() {
                       <div className="font-semibold tabular-nums text-slate-950 dark:text-white">
                         {loading ? "—" : row.secondaryLabel}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] text-app-ink-muted">
                         {row.secondarySub}
                       </div>
                     </td>
@@ -1552,7 +1553,7 @@ export function OmnichannelReportsDashboard() {
                 <h2 className="text-sm font-bold text-slate-950 dark:text-white">
                   Top 10 nội dung hiệu quả nhất
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-xs text-app-ink-muted">
                   {period === "all"
                     ? "Xếp hạng bài viết & video tốt nhất toàn thời gian"
                     : `Xếp hạng bài viết & video tốt nhất trong ${period} ngày qua`}
@@ -1565,7 +1566,7 @@ export function OmnichannelReportsDashboard() {
                   className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     topSort === "reachViews"
                       ? "bg-white text-blue-600 shadow-xs dark:bg-slate-800 dark:text-blue-300"
-                      : "text-slate-500 dark:text-slate-400"
+                      : "text-app-ink-muted"
                   }`}
                 >
                   Lượt xem / Tiếp cận
@@ -1576,7 +1577,7 @@ export function OmnichannelReportsDashboard() {
                   className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     topSort === "engagements"
                       ? "bg-white text-blue-600 shadow-xs dark:bg-slate-800 dark:text-blue-300"
-                      : "text-slate-500 dark:text-slate-400"
+                      : "text-app-ink-muted"
                   }`}
                 >
                   Tương tác
@@ -1621,7 +1622,7 @@ export function OmnichannelReportsDashboard() {
                       <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
                         {item.title}
                       </p>
-                      <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="truncate text-[11px] text-app-ink-muted">
                         {item.channelName}
                         {item.publishedAt
                           ? ` · ${formatShortDate(item.publishedAt)}`
@@ -1668,16 +1669,10 @@ export function OmnichannelReportsDashboard() {
                 <h2 className="text-sm font-bold text-slate-950 dark:text-white">
                   Hiệu suất CSKH đa kênh
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-xs text-app-ink-muted">
                   Hộp thư hợp nhất Facebook & Zalo
                 </p>
               </div>
-              <Link
-                href="/omnichannel"
-                className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
-              >
-                Mở hộp thư
-              </Link>
             </div>
 
             <div className="mt-4 space-y-3">
@@ -1688,7 +1683,7 @@ export function OmnichannelReportsDashboard() {
                     <PlatformIcon icon="facebook" className="h-4 w-4" />
                     Facebook Messenger
                   </span>
-                  <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-semibold tabular-nums text-app-ink-muted">
                     {fbAccounts.length} trang
                   </span>
                 </div>
@@ -1697,19 +1692,19 @@ export function OmnichannelReportsDashboard() {
                     <div className="text-sm font-bold tabular-nums text-slate-950 dark:text-white">
                       {numFmt.format(platformMetrics.facebook.conversations)}
                     </div>
-                    <div className="text-[10px] text-slate-500">Hội thoại</div>
+                    <div className="text-[11px] font-medium text-app-ink-muted">Hội thoại</div>
                   </div>
                   <div className="rounded-lg bg-white p-2 dark:bg-slate-900">
                     <div className="text-sm font-bold tabular-nums text-blue-600 dark:text-blue-400">
                       {numFmt.format(platformMetrics.facebook.unread)}
                     </div>
-                    <div className="text-[10px] text-slate-500">Chưa đọc</div>
+                    <div className="text-[11px] font-medium text-app-ink-muted">Chưa đọc</div>
                   </div>
                   <div className="rounded-lg bg-white p-2 dark:bg-slate-900">
                     <div className="text-sm font-bold tabular-nums text-amber-600 dark:text-amber-400">
                       {numFmt.format(platformMetrics.facebook.unanswered)}
                     </div>
-                    <div className="text-[10px] text-slate-500">Chờ trả lời</div>
+                    <div className="text-[11px] font-medium text-app-ink-muted">Chờ trả lời</div>
                   </div>
                 </div>
               </div>
@@ -1721,7 +1716,7 @@ export function OmnichannelReportsDashboard() {
                     <PlatformIcon icon="zalo" className="h-4 w-4" />
                     Zalo Inbox
                   </span>
-                  <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-semibold tabular-nums text-app-ink-muted">
                     {zaloAccounts.length} tài khoản
                   </span>
                 </div>
@@ -1730,19 +1725,19 @@ export function OmnichannelReportsDashboard() {
                     <div className="text-sm font-bold tabular-nums text-slate-950 dark:text-white">
                       {numFmt.format(platformMetrics.zalo.conversations)}
                     </div>
-                    <div className="text-[10px] text-slate-500">Hội thoại</div>
+                    <div className="text-[11px] font-medium text-app-ink-muted">Hội thoại</div>
                   </div>
                   <div className="rounded-lg bg-white p-2 dark:bg-slate-900">
                     <div className="text-sm font-bold tabular-nums text-blue-600 dark:text-blue-400">
                       {numFmt.format(platformMetrics.zalo.unread)}
                     </div>
-                    <div className="text-[10px] text-slate-500">Chưa đọc</div>
+                    <div className="text-[11px] font-medium text-app-ink-muted">Chưa đọc</div>
                   </div>
                   <div className="rounded-lg bg-white p-2 dark:bg-slate-900">
                     <div className="text-sm font-bold tabular-nums text-amber-600 dark:text-amber-400">
                       {numFmt.format(platformMetrics.zalo.unanswered)}
                     </div>
-                    <div className="text-[10px] text-slate-500">Chờ trả lời</div>
+                    <div className="text-[11px] font-medium text-app-ink-muted">Chờ trả lời</div>
                   </div>
                 </div>
               </div>
@@ -1750,7 +1745,7 @@ export function OmnichannelReportsDashboard() {
               {/* Top Active Fanpages */}
               {fbSummary?.topPages && fbSummary.topPages.length > 0 ? (
                 <div className="pt-2">
-                  <p className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <p className="mb-2 text-xs font-semibold text-app-ink-muted">
                     Fanpage hoạt động nổi bật
                   </p>
                   <div className="space-y-2">
@@ -1769,7 +1764,7 @@ export function OmnichannelReportsDashboard() {
                           <div className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                             {page.pageName}
                           </div>
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] text-app-ink-muted">
                             {page.posts} bài · {page.comments} BL ·{" "}
                             {page.newConversations} inbox mới
                           </div>

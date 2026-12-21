@@ -70,7 +70,7 @@ export function SendFailureDialog({
             <p className="mt-1 text-[13px] text-[#52627A] dark:text-slate-400">
               {message}
             </p>
-            <p className="mt-2 text-[12px] text-[#71819A] dark:text-slate-500">
+            <p className="mt-2 text-[12px] text-[#71819A] dark:text-[#B8C7DC]">
               {t.rich("sendFailureHint", {
                 name: conversation.customer.name,
                 strong: (chunks) => <strong>{chunks}</strong>,

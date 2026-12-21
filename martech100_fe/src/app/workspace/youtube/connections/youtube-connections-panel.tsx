@@ -6,7 +6,6 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  BookOpen,
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -22,6 +21,7 @@ import {
   Video,
   X,
 } from "lucide-react";
+import { ActionMenu, buttonClass } from "@/app/components/ui-primitives";
 import { ConfirmDialog } from "@/app/settings/confirm-dialog";
 import { OrganizationsTab } from "@/app/settings/organizations-tab";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -383,40 +383,30 @@ function YouTubeAccountsHub() {
           description={t("accounts.description")}
           actions={
             <>
-              <Link
-                href="/workspace/youtube/guide"
-                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
-              >
-                <BookOpen className="h-3.5 w-3.5" />
-                {t("accounts.guide")}
-              </Link>
-              <button
-                type="button"
-                disabled={syncingAll || loading}
-                onClick={() => void handleSyncAll()}
-                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncingAll ? "animate-spin" : ""}`}
-                />
-                {syncingAll ? t("common.syncing") : t("common.syncAll")}
-              </button>
-              <button
-                type="button"
-                disabled={mockAuth}
-                onClick={() => setTrackOpen((v) => !v)}
-                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {t("accounts.trackPublic")}
-              </button>
+              <ActionMenu
+                label="Thao tác"
+                items={[
+                  {
+                    label: syncingAll ? t("common.syncing") : t("common.syncAll"),
+                    icon: <RefreshCw className={`h-4 w-4 ${syncingAll ? "animate-spin" : ""}`} />,
+                    onClick: () => void handleSyncAll(),
+                    disabled: syncingAll || loading,
+                  },
+                  {
+                    label: t("accounts.trackPublic"),
+                    icon: <Plus className="h-4 w-4" />,
+                    onClick: () => setTrackOpen((v) => !v),
+                    disabled: mockAuth,
+                  },
+                ]}
+              />
               <button
                 type="button"
                 disabled={connecting || mockAuth}
                 onClick={() => void connectOAuth()}
-                className={`h-9 ${videoUi.primaryButton} ${videoUi.focusRing}`}
+                className={`${videoUi.primaryButton} ${videoUi.focusRing}`}
               >
-                <Link2 className="h-3.5 w-3.5" />
+                <Link2 className="h-4 w-4" />
                 {connecting ? "Đang chuyển Google…" : t("accounts.connectOAuth")}
               </button>
             </>
@@ -655,49 +645,42 @@ function YouTubeAccountsHub() {
                         <>
                           <Link
                             href={`/workspace/youtube/videos?channel=${encodeURIComponent(ch.id)}`}
-                            className={`h-8 px-2.5 ${videoUi.secondaryButton}`}
+                            className={buttonClass("secondary", "xs", "rounded-xl")}
                           >
                             <Video className="h-3.5 w-3.5" />
                             {t("accounts.viewVideos")}
                           </Link>
-                          <button
-                            type="button"
-                            disabled={syncingId === ch.id}
-                            onClick={() => void handleSyncOne(ch)}
-                            className={`h-8 px-2.5 ${videoUi.secondaryButton}`}
-                          >
-                            <RefreshCw
-                              className={`h-3.5 w-3.5 ${syncingId === ch.id ? "animate-spin" : ""}`}
-                            />
-                            {t("common.sync")}
-                          </button>
-                          <a
-                            href={`https://www.youtube.com/channel/${encodeURIComponent(ch.id)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            title={t("common.openYoutube")}
-                            className={`h-8 px-2 ${videoUi.secondaryButton}`}
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                          {isOAuth && (
-                            <button
-                              type="button"
-                              onClick={() => setDisconnectTarget(ch)}
-                              title={t("accounts.disconnect")}
-                              className={`h-8 px-2.5 ${videoUi.secondaryButton}`}
-                            >
-                              <Unplug className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(ch)}
-                            title={t("accounts.deleteData")}
-                            className={`h-8 px-2.5 ${videoUi.dangerButton}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <ActionMenu
+                            size="xs"
+                            ariaLabel="Thao tác kênh"
+                            items={[
+                              {
+                                label: t("common.sync"),
+                                icon: <RefreshCw className={`h-3.5 w-3.5 ${syncingId === ch.id ? "animate-spin" : ""}`} />,
+                                onClick: () => void handleSyncOne(ch),
+                                disabled: syncingId === ch.id,
+                              },
+                              {
+                                label: t("common.openYoutube"),
+                                icon: <ExternalLink className="h-3.5 w-3.5" />,
+                                href: `https://www.youtube.com/channel/${encodeURIComponent(ch.id)}`,
+                                external: true,
+                              },
+                              ...(isOAuth
+                                ? [{
+                                    label: t("accounts.disconnect"),
+                                    icon: <Unplug className="h-3.5 w-3.5" />,
+                                    onClick: () => setDisconnectTarget(ch),
+                                  }]
+                                : []),
+                              {
+                                label: t("accounts.deleteData"),
+                                icon: <Trash2 className="h-3.5 w-3.5" />,
+                                onClick: () => setDeleteTarget(ch),
+                                danger: true,
+                              },
+                            ]}
+                          />
                         </>
                       }
                     />
@@ -716,7 +699,7 @@ function YouTubeAccountsHub() {
                     type="button"
                     disabled={page <= 1 || loading}
                     onClick={() => setPage(page - 1)}
-                    className={`h-8 ${videoUi.secondaryButton}`}
+                    className={buttonClass("secondary", "xs", "rounded-xl")}
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     Trước
@@ -725,7 +708,7 @@ function YouTubeAccountsHub() {
                     type="button"
                     disabled={!data?.hasMore || loading}
                     onClick={() => setPage(page + 1)}
-                    className={`h-8 ${videoUi.secondaryButton}`}
+                    className={buttonClass("secondary", "xs", "rounded-xl")}
                   >
                     Tiếp
                     <ChevronRight className="h-3.5 w-3.5" />

@@ -255,7 +255,7 @@ function CustomerTags({
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
           <LuTag className="h-3 w-3" />
         </span>
-        <span className="inline-flex items-center rounded-full border border-dashed border-[#D5DEEC] px-2.5 py-0.5 text-[12px] text-[#8290A8] dark:border-[rgba(120,160,220,0.22)] dark:text-[#6B7A91]">
+        <span className="inline-flex items-center rounded-full border border-dashed border-[#D5DEEC] px-2.5 py-0.5 text-[12px] text-[#8290A8] dark:border-[rgba(120,160,220,0.22)] dark:text-[#B8C7DC]">
           {t("noTags")}
         </span>
         <button
@@ -263,7 +263,7 @@ function CustomerTags({
           disabled
           title={t("customerNotSavedCannotTag")}
           aria-label={t("addTag")}
-          className="ml-auto flex h-6 w-6 shrink-0 cursor-not-allowed items-center justify-center rounded-md text-[#8290A8] opacity-60 dark:text-[#6B7A91]"
+          className="ml-auto flex h-6 w-6 shrink-0 cursor-not-allowed items-center justify-center rounded-md text-[#8290A8] opacity-60 dark:text-[#B8C7DC]"
         >
           <LuPlus className="h-3.5 w-3.5" />
         </button>
@@ -283,7 +283,7 @@ function CustomerTags({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap gap-1.5">
           {assignedTags.length === 0 && (
-            <span className="inline-flex items-center rounded-full border border-dashed border-[#D5DEEC] px-2.5 py-0.5 text-[12px] text-[#8290A8] dark:border-[rgba(120,160,220,0.22)] dark:text-[#6B7A91]">
+            <span className="inline-flex items-center rounded-full border border-dashed border-[#D5DEEC] px-2.5 py-0.5 text-[12px] text-[#8290A8] dark:border-[rgba(120,160,220,0.22)] dark:text-[#B8C7DC]">
               {t("noTags")}
             </span>
           )}

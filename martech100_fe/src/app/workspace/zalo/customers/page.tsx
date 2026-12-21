@@ -234,7 +234,7 @@ function CustomersContent({ query }: { query: string }) {
                   <ol className="mt-2 space-y-2">
                     {selected.messages.slice(-5).reverse().map((message) => (
                       <li key={message.id} className="rounded-xl border border-[#E9EEF6] p-3 dark:border-slate-800">
-                        <div className="flex items-center justify-between gap-2 text-[10px] text-[#8290A8] dark:text-slate-500">
+                        <div className="flex items-center justify-between gap-2 text-[10px] text-[#8290A8] dark:text-[#B8C7DC]">
                           <span>{message.isFromSelf ? t("staffLabel") : zaloConversationName(selected)}</span>
                           <time dateTime={message.sentAt}>{formatZaloDate(message.sentAt)}</time>
                         </div>

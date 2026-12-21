@@ -172,6 +172,12 @@ function LoginForm() {
           {t("noAccount")}{" "}
           <Link href={registerHref} replace>{t("registerLink")}</Link>
         </p>
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-slate-500/20 pt-4 text-xs opacity-80">
+          <Link href="/about" className="hover:underline">Giới thiệu</Link>
+          <Link href="/terms" className="hover:underline">Điều khoản</Link>
+          <Link href="/privacy" className="hover:underline">Bảo mật</Link>
+        </div>
       </form>
     </section>
   );

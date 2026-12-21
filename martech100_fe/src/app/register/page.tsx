@@ -162,7 +162,13 @@ function RegisterForm() {
       </div>
 
       <header className={styles.panelHeader}>
-        <p className={styles.eyebrow}>{t("eyebrow")}</p>
+        <p className={styles.eyebrow}>
+          {step === "form" ? "BƯỚC 1 / 2 · THÔNG TIN" : "BƯỚC 2 / 2 · XÁC MINH OTP"}
+        </p>
+        <div aria-hidden="true" className="mb-3 flex gap-1.5">
+          <span className="h-1.5 flex-1 rounded-full bg-blue-600" />
+          <span className={`h-1.5 flex-1 rounded-full transition-colors ${step === "otp" ? "bg-blue-600" : "bg-slate-400/30"}`} />
+        </div>
         <h2 id="register-title">{step === "form" ? t("title") : t("otpTitle")}</h2>
         <p>
           {step === "form"

@@ -137,7 +137,7 @@ export function ZaloOAuthCard({
                 type="button"
                 onClick={() => void disconnect()}
                 disabled={isPending}
-                className="mt-auto inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/20"
+                className="mt-auto inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 text-[13.5px] font-semibold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:cursor-wait disabled:opacity-60 dark:border-rose-500/35 dark:bg-rose-500/12 dark:text-rose-300 dark:hover:bg-rose-500/20"
               >
                 {isDisconnecting && <LoadingSpinner />}
                 {isDisconnecting ? t("disconnecting") : t("disconnect")}
@@ -147,7 +147,7 @@ export function ZaloOAuthCard({
                 type="button"
                 onClick={() => void connect()}
                 disabled={isPending || !isConfigured}
-                className="mt-auto inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0068FF] px-4 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(0,104,255,0.2)] transition hover:bg-[#0059DB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-65"
+                className="mt-auto inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-app-primary px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {isConnecting ? (
                   <LoadingSpinner />

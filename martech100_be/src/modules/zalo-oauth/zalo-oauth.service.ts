@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TokenEncryptionService } from '../../common/crypto/token-encryption.service';
+import { ZaloGraphApiException } from './zalo-graph.exceptions';
 import { ZaloGraphService } from './zalo-graph.service';
 import { I18nContext } from 'nestjs-i18n';
 
@@ -48,7 +49,12 @@ export class ZaloOAuthService {
       throw new NotImplementedException('Zalo OAuth is not configured');
     }
     await this.assertUserExists(userId);
-    const state = randomBytes(32).toString('base64url');
+    // A local test may share the registered callback with the hosted app.
+    const nonce = randomBytes(32).toString('base64url');
+    const relayKey = process.env.ZALO_LOCAL_RELAY_KEY;
+    const state = relayKey
+      ? nonce + createHmac('sha256', relayKey).update(nonce).digest('base64url')
+      : nonce;
     const stateHash = this.hashState(state);
     // 32 random bytes -> 43-char base64url string, matching Zalo's required
     // code_verifier length/charset (see docs linked above).
@@ -90,43 +96,74 @@ export class ZaloOAuthService {
         I18nContext.current()!.t('zalo.invalidOauthCallback'),
       );
     }
-    const { userId, codeVerifier } = await this.consumeState(state);
-    await this.assertUserExists(userId);
-    const appId = this.configService.getOrThrow<string>('zalo.appId');
-    const appSecret = this.configService.getOrThrow<string>('zalo.appSecret');
+    let stage = 'state';
+    try {
+      const { userId, codeVerifier } = await this.consumeState(state);
+      await this.assertUserExists(userId);
+      const appId = this.configService.getOrThrow<string>('zalo.appId');
+      const appSecret = this.configService.getOrThrow<string>('zalo.appSecret');
 
-    const token = await this.graph.exchangeCodeForToken(
-      code,
-      appId,
-      appSecret,
-      codeVerifier,
-    );
-    const profile = await this.graph.getProfile(token.access_token);
-    const expiresInSeconds = Number(token.expires_in);
-    const expiresAt = Number.isFinite(expiresInSeconds)
-      ? new Date(Date.now() + expiresInSeconds * 1000)
-      : null;
+      stage = 'token';
+      const token = await this.graph.exchangeCodeForToken(
+        code,
+        appId,
+        appSecret,
+        codeVerifier,
+      );
+      if (!token.refresh_token) {
+        stage = 'missing_refresh_token';
+        throw new ZaloGraphApiException(
+          undefined,
+          'Zalo refresh token unavailable',
+        );
+      }
+      stage = 'profile';
+      const profile = await this.graph.getProfile(token.access_token);
+      const expiresInSeconds = Number(token.expires_in);
+      const expiresAt = Number.isFinite(expiresInSeconds)
+        ? new Date(Date.now() + expiresInSeconds * 1000)
+        : null;
 
-    await this.prisma.zaloConnection.upsert({
-      where: { userId },
-      create: {
-        userId,
-        zaloUserId: profile.id,
-        zaloName: profile.name ?? profile.id,
-        avatarUrl: profile.picture?.data?.url,
-        accessTokenEncrypted: this.tokens.encrypt(token.access_token),
-        refreshTokenEncrypted: this.tokens.encrypt(token.refresh_token),
-        expiresAt,
-      },
-      update: {
-        zaloUserId: profile.id,
-        zaloName: profile.name ?? profile.id,
-        avatarUrl: profile.picture?.data?.url,
-        accessTokenEncrypted: this.tokens.encrypt(token.access_token),
-        refreshTokenEncrypted: this.tokens.encrypt(token.refresh_token),
-        expiresAt,
-      },
-    });
+      stage = 'save';
+      await this.prisma.zaloConnection.upsert({
+        where: { userId },
+        create: {
+          userId,
+          zaloUserId: profile.id,
+          zaloName: profile.name ?? profile.id,
+          avatarUrl: profile.picture?.data?.url,
+          accessTokenEncrypted: this.tokens.encrypt(token.access_token),
+          refreshTokenEncrypted: this.tokens.encrypt(token.refresh_token),
+          expiresAt,
+        },
+        update: {
+          zaloUserId: profile.id,
+          zaloName: profile.name ?? profile.id,
+          avatarUrl: profile.picture?.data?.url,
+          accessTokenEncrypted: this.tokens.encrypt(token.access_token),
+          refreshTokenEncrypted: this.tokens.encrypt(token.refresh_token),
+          expiresAt,
+        },
+      });
+    } catch (error) {
+      if (!(error instanceof ZaloOAuthStateInvalidException)) {
+        // Never log callback queries, provider messages or Prisma payloads.
+        const provider =
+          error instanceof ZaloGraphApiException
+            ? error.zaloErrorCode
+            : undefined;
+        const db = (error as { code?: unknown })?.code;
+        const reason = Number.isSafeInteger(provider)
+          ? 'zalo=' + provider
+          : typeof db === 'string' && /^P\d{4}$/.test(db)
+            ? 'db=' + db
+            : 'unknown';
+        this.logger.warn(
+          'Zalo OAuth callback failed stage=' + stage + ' ' + reason,
+        );
+      }
+      throw error;
+    }
   }
 
   async handleDeniedCallback(state: string): Promise<void> {

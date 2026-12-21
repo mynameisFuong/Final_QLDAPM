@@ -144,13 +144,13 @@ export function NegativeFeedbackWidget({
               <div className="flex items-center justify-between gap-3">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                   <Icon
-                    className="h-3.5 w-3.5 shrink-0 text-[#8290A8] dark:text-slate-500"
+                    className="h-3.5 w-3.5 shrink-0 text-[#8290A8] dark:text-[#B8C7DC]"
                     aria-hidden="true"
                   />
                   <span className="text-[13px] font-medium text-[#354B6B] dark:text-slate-300">
                     {t(`signal.${signal.labelKey}`)}
                   </span>
-                  <span className="hidden shrink-0 text-[11px] text-[#A3B0C4] dark:text-slate-600 2xl:inline">
+                  <span className="hidden shrink-0 text-[11px] text-[#A3B0C4] dark:text-[#B8C7DC] 2xl:inline">
                     {signal.hint}
                   </span>
                 </span>
@@ -158,7 +158,7 @@ export function NegativeFeedbackWidget({
                   <span className="text-[13px] font-bold tabular-nums text-[#17243D] dark:text-slate-100">
                     {formatNumber(count)}
                   </span>
-                  <span className="w-14 text-right text-[12px] tabular-nums text-[#8290A8] dark:text-slate-500">
+                  <span className="w-14 text-right text-[12px] tabular-nums text-[#8290A8] dark:text-[#B8C7DC]">
                     {rate.toFixed(3)}%
                   </span>
                 </span>

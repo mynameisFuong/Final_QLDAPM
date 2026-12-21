@@ -112,11 +112,11 @@ export function ConversationListShell<TTab extends string = string>({
       className={`${inboxUi.panel} h-full min-h-0 flex-col overflow-hidden ${className}`}
     >
       {/* Search + right actions */}
-      <div className="flex shrink-0 items-center gap-2.5 px-3.5 pt-3.5">
+      <div className="flex shrink-0 items-center gap-2 px-3 pt-3">
         <label
-          className={`${inboxUi.inset} group flex h-[42px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3.5 transition focus-within:border-[#1877F2]/60 focus-within:ring-2 focus-within:ring-[#1877F2]/15 dark:focus-within:border-[#1877F2]/60`}
+          className={`${inboxUi.inset} group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 transition focus-within:border-app-primary/60 focus-within:ring-2 focus-within:ring-app-primary/15`}
         >
-          <LuSearch className={`h-[18px] w-[18px] shrink-0 ${inboxUi.textMuted}`} aria-hidden="true" />
+          <LuSearch className={`h-4 w-4 shrink-0 ${inboxUi.textMuted}`} aria-hidden="true" />
           <span className="sr-only">{searchLabel}</span>
           <input
             ref={searchRef}
@@ -124,7 +124,7 @@ export function ConversationListShell<TTab extends string = string>({
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder={searchPlaceholder}
-            className={`h-full min-w-0 flex-1 bg-transparent text-[14px]! leading-5! outline-none placeholder:text-[#8290A8] dark:placeholder:text-[#6B7A91] [&::-webkit-search-cancel-button]:hidden ${inboxUi.textPrimary}`}
+            className={`h-full min-w-0 flex-1 bg-transparent text-[13.5px]! leading-5! outline-none placeholder:text-[#8290A8] dark:placeholder:text-[#6B7A91] [&::-webkit-search-cancel-button]:hidden ${inboxUi.textPrimary}`}
           />
           {query && (
             <button

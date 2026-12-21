@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
+import { PageHeader } from "@/app/workspace/components";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { ImageIcon, VideoIcon } from "@/app/workspace/components/icons";
 import { FacebookPageAvatar } from "@/app/workspace/facebook/facebook-page-avatar";
@@ -144,17 +145,16 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
       searchPlaceholder="Tìm Fanpage..."
       mobileTitle="Gửi bài hàng loạt"
     >
-      <main className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-7">
-        <nav className="mb-2 text-xs text-slate-500">
-          <Link href="/workspace/facebook" className="hover:text-blue-600">
-            Facebook
-          </Link>{" "}
-          / Gửi bài hàng loạt
-        </nav>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Gửi bài hàng loạt</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Soạn một bài viết (kèm ảnh hoặc video nếu muốn) và đăng cùng lúc lên nhiều Fanpage (tối đa {MAX_PAGES} Page mỗi lần).
-        </p>
+      <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-7">
+        <PageHeader
+          title="Gửi bài hàng loạt"
+          description={`Soạn một bài viết (kèm ảnh hoặc video nếu muốn) và đăng cùng lúc lên nhiều Fanpage (tối đa ${MAX_PAGES} Page mỗi lần).`}
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "Facebook", href: "/workspace/facebook" },
+            { label: "Gửi bài hàng loạt" },
+          ]}
+        />
         {loadError && (
           <div
             role="alert"
@@ -168,8 +168,11 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
         )}
 
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,1fr)]">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-lg font-semibold dark:text-white">Nội dung bài viết</h2>
+          <section className="rounded-2xl border border-app-border bg-app-surface p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <h2 className="flex items-center gap-2 text-base font-bold text-app-ink">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-app-primary-soft text-xs font-bold text-app-primary-ink">1</span>
+              Nội dung bài viết
+            </h2>
             <textarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}
@@ -214,10 +217,13 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold dark:text-white">Fanpage nhận bài ({selected.length} đã chọn)</h2>
-              <label className="flex items-center gap-2 text-xs text-slate-500">
+          <section className="rounded-2xl border border-app-border bg-app-surface p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-app-ink">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-xs font-bold text-app-primary-ink">2</span>
+                Fanpage nhận bài ({selected.length} đã chọn)
+              </h2>
+              <label className="flex items-center gap-2 text-xs text-app-ink-muted">
                 <input
                   type="checkbox"
                   checked={allVisiblePostableSelected}
@@ -227,7 +233,7 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
                 Chọn tất cả
               </label>
             </div>
-            <p className="mt-1 text-sm text-slate-500">Chỉ các Page bạn có quyền đăng bài mới chọn được.</p>
+            <p className="mt-1 text-sm text-app-ink-muted">Chỉ các Page bạn có quyền đăng bài mới chọn được.</p>
             <div className="mt-4 max-h-[560px] space-y-2 overflow-y-auto">
               {visible.map((page) => {
                 const canPost = page.permissionStatus === "APPROVED" && page.credentialStatus === "AVAILABLE";

@@ -5,9 +5,9 @@ export default function YouTubeGrowthPage() {
   return (
     <Suspense
       fallback={
-        <p role="status" className="p-6 text-sm text-slate-400">
+        <div role="status" className="min-h-screen bg-app-canvas p-6 text-sm text-app-ink-muted">
           Đang tải so sánh kênh YouTube…
-        </p>
+        </div>
       }
     >
       <YouTubeGrowthDashboard />

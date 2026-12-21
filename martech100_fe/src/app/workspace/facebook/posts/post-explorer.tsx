@@ -373,25 +373,27 @@ function SelectField({
   label,
   children,
   icon,
+  className = "",
 }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
   children: React.ReactNode;
   icon?: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <label className="relative block min-w-0">
+    <label className={`relative block min-w-0 ${className}`}>
       <span className="sr-only">{label}</span>
       {icon && <span className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-[#6E819C]">{icon}</span>}
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-10 w-full appearance-none rounded-xl border border-[#DCE4F0] bg-white pr-9 text-[11px] font-semibold text-[#354B6B] outline-none transition hover:border-[#B9C8DC] focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 ${icon ? "pl-9" : "pl-3"}`}
+        className={`h-9 w-full appearance-none whitespace-nowrap rounded-xl border border-app-border bg-app-field pr-7 text-[12.5px] font-medium text-app-ink outline-none transition hover:border-blue-300 focus:border-app-primary focus:ring-2 focus:ring-app-primary/15 ${icon ? "pl-8" : "pl-3"}`}
       >
         {children}
       </select>
-      <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E819C]" />
+      <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E819C]" />
     </label>
   );
 }
@@ -867,9 +869,8 @@ export function PostExplorer({
   onLoadMore?: () => void;
 }) {
   const t = useTranslations("posts.postExplorer");
-  const [activeTab, setActiveTab] = useState<TabValue>("all");
+  const [activeTab, setActiveTab] = useUrlFilterState<TabValue>("type", "all", POST_TYPE_CODEC);
   const [pageId, setPageId] = useUrlFilterState("page", "all", textFilterCodec);
-  const [typeFilter, setTypeFilter] = useUrlFilterState<TabValue>("type", "all", POST_TYPE_CODEC);
   const [sort, setSort] = useUrlFilterState<SortValue>("sort", "newest", POST_SORT_CODEC);
   const [interactionFilter, setInteractionFilter] = useUrlFilterState("interaction", EMPTY_INTERACTION_FILTER, POST_INTERACTION_CODEC);
   const [draftInteractionFilter, setDraftInteractionFilter] = useState<InteractionFilter>(EMPTY_INTERACTION_FILTER);
@@ -898,7 +899,6 @@ export function PostExplorer({
         const matchesQuery = !normalizedQuery || post.message?.toLocaleLowerCase("vi").includes(normalizedQuery) || post.pageName.toLocaleLowerCase("vi").includes(normalizedQuery);
         const matchesPage = pageId === "all" || post.pageId === pageId;
         const matchesTab = activeTab === "all" || post.contentType === activeTab;
-        const matchesType = typeFilter === "all" || post.contentType === typeFilter;
         const metricValue = effectiveMetric
           ? interactionMetricValue(post, effectiveMetric)
           : undefined;
@@ -913,7 +913,7 @@ export function PostExplorer({
           && (minimum === undefined || metricValue >= minimum)
           && (maximum === undefined || metricValue <= maximum)
         );
-        return Boolean(matchesQuery && matchesPage && matchesTab && matchesType && matchesStatus && matchesInteraction);
+        return Boolean(matchesQuery && matchesPage && matchesTab && matchesStatus && matchesInteraction);
       })
       .sort((a, b) => {
         const aTime = a.createdTime ? new Date(a.createdTime).getTime() : 0;
@@ -930,14 +930,14 @@ export function PostExplorer({
         }
         return sort === "newest" ? bTime - aTime : aTime - bTime;
       });
-  }, [activeTab, interactionFilter, pageId, posts, query, sort, typeFilter]);
+  }, [activeTab, interactionFilter, pageId, posts, query, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPosts.length / PAGE_SIZE));
   const safePage = Math.min(pageNumber, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
   const visiblePosts = filteredPosts.slice(start, start + PAGE_SIZE);
   const hasInteractionFilter = Boolean(interactionFilter.metric || interactionFilter.status !== "all");
-  const hasFilters = Boolean(query || pageId !== "all" || typeFilter !== "all" || activeTab !== "all" || sort !== "newest" || hasInteractionFilter);
+  const hasFilters = Boolean(query || pageId !== "all" || activeTab !== "all" || sort !== "newest" || hasInteractionFilter);
 
   const update = (callback: () => void) => {
     callback();
@@ -947,7 +947,6 @@ export function PostExplorer({
   const resetFilters = () => update(() => {
     onQueryChange("");
     setPageId("all");
-    setTypeFilter("all");
     setActiveTab("all");
     setSort("newest");
     setInteractionFilter(EMPTY_INTERACTION_FILTER);
@@ -995,21 +994,17 @@ export function PostExplorer({
             </div>
           </div>
 
-          <div className="grid gap-2.5 border-b border-[#EDF1F7] p-3 dark:border-slate-800 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-[minmax(170px,1fr)_170px_190px_125px_140px_auto]">
-            <label className="relative block sm:col-span-2 lg:col-span-1 xl:col-span-2 2xl:col-span-1">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#EDF1F7] p-3 dark:border-slate-800 xl:flex-nowrap">
+            <label className="relative block min-w-[130px] flex-1 basis-[150px]">
               <span className="sr-only">{t("searchContentAriaLabel")}</span>
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8190A8]" />
-              <input type="search" value={query} onChange={(event) => update(() => onQueryChange(event.target.value))} placeholder={t("searchPlaceholder")} className="h-10 w-full rounded-xl border border-transparent bg-[#F5F7FB] pl-10 pr-3 text-[11px] text-[#263956] outline-none transition focus:border-[#B9D2FF] focus:bg-white focus:ring-4 focus:ring-blue-500/10 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-500" />
+              <input type="search" value={query} onChange={(event) => update(() => onQueryChange(event.target.value))} placeholder={t("searchPlaceholder")} className="h-9 w-full rounded-xl border border-app-border bg-app-field pl-9 pr-3 text-[12.5px] text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15" />
             </label>
-            <SelectField value={pageId} onChange={(value) => update(() => setPageId(value))} label={t("filterByPageLabel")}>
+            <SelectField value={pageId} onChange={(value) => update(() => setPageId(value))} label={t("filterByPageLabel")} className="w-full shrink-0 sm:w-auto sm:min-w-[136px] sm:max-w-[175px]">
               <option value="all">{t("allPages")}</option>
               {pages.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </SelectField>
-            <SelectField value={typeFilter} onChange={(value) => update(() => setTypeFilter(value as TabValue))} label={t("filterByTypeLabel")}>
-              <option value="all">{t("allTypes")}</option>
-              <option value="image">{t("typeImage")}</option><option value="video">{t("typeVideo")}</option><option value="link">{t("typeLink")}</option><option value="text">{t("typeText")}</option>
-            </SelectField>
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -1017,11 +1012,11 @@ export function PostExplorer({
                   setFilterPanelOpen((open) => !open);
                 }}
                 aria-expanded={filterPanelOpen}
-                className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border px-3 text-[11px] font-semibold transition ${hasInteractionFilter ? "border-blue-300 bg-blue-50 text-[#2563EB] dark:border-blue-500/50 dark:bg-blue-500/10 dark:text-blue-300" : "border-[#DCE4F0] bg-white text-[#354B6B] hover:border-[#B9C8DC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`}
+                className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[12.5px] font-semibold transition ${hasInteractionFilter ? "border-blue-300 bg-blue-50 text-[#2563EB] dark:border-blue-500/50 dark:bg-blue-500/10 dark:text-blue-300" : "border-app-border bg-app-surface text-app-ink hover:border-blue-300 hover:bg-app-muted"}`}
               >
-                <FilterIcon className="h-4 w-4" />
+                <FilterIcon className="h-3.5 w-3.5" />
                 {t("filterButton")}
-                {hasInteractionFilter && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2563EB] px-1 text-[9px] font-bold text-white">1</span>}
+                {hasInteractionFilter && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-app-primary px-1 text-[10px] font-bold text-white">1</span>}
               </button>
               {filterPanelOpen && (
                 <InteractionFilterPanel
@@ -1033,15 +1028,24 @@ export function PostExplorer({
                 />
               )}
             </div>
-            <SelectField value={sort} onChange={(value) => update(() => setSort(value as SortValue))} label={t("sortLabel")} icon={<SortIcon className="h-4 w-4" />}>
+            <SelectField value={sort} onChange={(value) => update(() => setSort(value as SortValue))} label={t("sortLabel")} icon={<SortIcon className="h-3.5 w-3.5" />} className="w-full shrink-0 sm:w-auto sm:min-w-[118px]">
               <option value="newest">{t("sortNewest")}</option><option value="oldest">{t("sortOldest")}</option>
             </SelectField>
-            <button type="button" onClick={resetFilters} disabled={!hasFilters} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#DCE4F0] px-3 text-[11px] font-semibold text-[#64748B] transition hover:border-[#B9C8DC] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800" title={t("clearFiltersTitle")}><ResetIcon className="h-4 w-4" /><span className="lg:hidden 2xl:inline">{t("clearFiltersText")}</span></button>
+            <button
+              type="button"
+              onClick={resetFilters}
+              disabled={!hasFilters}
+              aria-label={t("clearFiltersTitle")}
+              title={t("clearFiltersTitle")}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-app-border text-app-ink-muted transition hover:border-blue-300 hover:bg-app-muted disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ResetIcon className="h-4 w-4" />
+            </button>
           </div>
 
           <div className="p-3 sm:p-4">
             {loading ? <ExplorerSkeleton /> : error ? <EmptyState error={error} onRetry={onRetry} /> : filteredPosts.length === 0 ? <EmptyState error={null} onRetry={onRetry} /> : (
-              <div key={`${safePage}-${activeTab}-${pageId}-${typeFilter}-${sort}-${interactionFilter.metric}-${interactionFilter.status}-${interactionFilter.order}-${interactionFilter.min}-${interactionFilter.max}`} className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+              <div key={`${safePage}-${activeTab}-${pageId}-${sort}-${interactionFilter.metric}-${interactionFilter.status}-${interactionFilter.order}-${interactionFilter.min}-${interactionFilter.max}`} className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                 {visiblePosts.map((post) => <PostCard key={post.id} post={post} selected={selectedPost?.id === post.id} menuOpen={openMenuId === post.id} onSelect={() => { setSelectedPost(post); setOpenMenuId(null); }} onToggleMenu={() => setOpenMenuId((value) => value === post.id ? null : post.id)} />)}
               </div>
             )}

@@ -11,6 +11,11 @@ export class ZaloOAuthCallbackQueryDto {
   @IsNotEmpty()
   state?: string;
 
+  // Zalo may echo this value. Token exchange uses the server-stored verifier.
+  @IsOptional()
+  @IsString()
+  code_challenge?: string;
+
   @IsOptional()
   @IsString()
   error?: string;

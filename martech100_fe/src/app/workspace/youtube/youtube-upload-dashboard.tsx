@@ -11,7 +11,6 @@ import {
   Square,
   SquarePlay,
   Upload,
-  Users,
 } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { ConfirmDialog } from "@/app/settings/confirm-dialog";
@@ -355,15 +354,6 @@ export function YouTubeUploadDashboard() {
           ]}
           title={t("upload.title")}
           description={t("upload.description")}
-          actions={
-            <Link
-              href="/platforms/connections?platform=youtube&manage=youtube"
-              className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
-            >
-              <Users className="h-3.5 w-3.5" />
-              {t("common.goToAccounts")}
-            </Link>
-          }
         />
 
         {error && (
@@ -402,20 +392,44 @@ export function YouTubeUploadDashboard() {
 
             <fieldset disabled={uploading} className="space-y-4">
               <div>
-                <label
+                <span
                   className={`mb-1.5 block text-xs font-semibold ${videoUi.textSecondary}`}
                 >
                   Tệp video MP4
+                </span>
+                <label
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (!uploading) {
+                      handleFileChange(event.dataTransfer.files?.[0] ?? null);
+                    }
+                  }}
+                  className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-app-border bg-app-canvas/60 p-5 text-center transition hover:border-app-primary/50 hover:bg-app-primary-soft/50"
+                >
+                  <Upload
+                    className="mb-2 h-7 w-7 text-app-primary-ink"
+                    aria-hidden="true"
+                  />
+                  <span className={`text-sm font-semibold ${videoUi.textPrimary}`}>
+                    {file
+                      ? `${file.name} · ${(file.size / (1024 * 1024)).toFixed(1)} MB`
+                      : "Kéo thả tệp MP4 vào đây hoặc nhấn để chọn"}
+                  </span>
+                  <span className={`mt-1 text-xs ${videoUi.textMuted}`}>
+                    Hỗ trợ MP4 tối đa 1 GB · Tự động nhận diện Video thường hoặc Shorts
+                  </span>
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    accept="video/mp4,.mp4"
+                    aria-label="Chọn tệp video MP4"
+                    onChange={(event) =>
+                      handleFileChange(event.target.files?.[0] ?? null)
+                    }
+                    className="sr-only"
+                  />
                 </label>
-                <input
-                  ref={inputRef}
-                  type="file"
-                  accept="video/mp4,.mp4"
-                  onChange={(event) =>
-                    handleFileChange(event.target.files?.[0] ?? null)
-                  }
-                  className={`block w-full cursor-pointer p-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#2563EB]/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#2563EB] dark:file:bg-[#2563EB]/20 dark:file:text-[#93C5FD] ${videoUi.input}`}
-                />
                 {metadata && (
                   <p
                     className={`mt-1.5 text-xs ${

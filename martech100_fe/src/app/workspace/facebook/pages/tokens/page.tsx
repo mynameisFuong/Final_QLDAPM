@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { RefreshCw } from "lucide-react";
+import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader, ErrorState } from "@/app/workspace/components";
+import { buttonClass } from "@/app/components/ui-primitives";
 
 type TokenRow = {
   id: string;
@@ -19,6 +22,7 @@ export default function TokensPage() {
   const [tokens, setTokens] = useState<TokenRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const loadTokens = useCallback(async () => {
     setLoading(true);
@@ -44,81 +48,65 @@ export default function TokensPage() {
   }, [loadTokens]);
 
   return (
-    <div className="flex flex-col flex-1 items-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex w-full max-w-3xl flex-col gap-6 py-24 px-6">
-        <Link
-          href="/workspace/facebook/pages"
-          className="text-sm font-medium text-zinc-600 hover:underline dark:text-zinc-400"
-        >
-          {t("backToPages")}
-        </Link>
+    <DashboardShell
+      platform="facebook"
+      activeItem="fanpage"
+      searchValue={query}
+      onSearchChange={setQuery}
+      mobileTitle={t("title")}
+    >
+      <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 py-6 sm:px-6">
+        <PageHeader
+          title={t("title")}
+          description={`${t("descriptionBefore")} src/lib/facebook-tokens.ts ${t("descriptionAfter")}`}
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "Facebook", href: "/workspace/facebook" },
+            { label: "Fanpage", href: "/workspace/facebook/pages" },
+            { label: t("title") },
+          ]}
+          actions={
+            <button
+              type="button"
+              onClick={loadTokens}
+              disabled={loading}
+              className={buttonClass("primary", "sm")}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+              {loading ? t("loading") : t("reload")}
+            </button>
+          }
+        />
 
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
-            {t("title")}
-          </h1>
-          <button
-            type="button"
-            onClick={loadTokens}
-            disabled={loading}
-            className="flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
-          >
-            {loading ? t("loading") : t("reload")}
-          </button>
-        </div>
+        {error && <ErrorState description={error} />}
 
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {t("descriptionBefore")}{" "}
-          <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-            src/lib/facebook-tokens.ts
-          </code>{" "}
-          {t("descriptionAfter")}
-        </p>
-
-        {error && (
-          <p className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-            {error}
-          </p>
-        )}
-
-        <div className="overflow-x-auto rounded-xl border border-black/[.08] dark:border-white/[.145]">
+        <div className="overflow-x-auto rounded-2xl border border-app-border bg-app-surface shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="bg-black/[.03] text-zinc-600 dark:bg-white/[.06] dark:text-zinc-400">
+            <thead className="border-b border-app-border bg-app-canvas/60 text-xs font-semibold uppercase tracking-wide text-app-ink-muted">
               <tr>
-                <th className="px-4 py-3 font-medium">{t("columnLabel")}</th>
-                <th className="px-4 py-3 font-medium">{t("columnEnvVar")}</th>
-                <th className="px-4 py-3 font-medium">{t("columnToken")}</th>
-                <th className="px-4 py-3 font-medium">{t("columnAccountOwner")}</th>
-                <th className="px-4 py-3 font-medium">{t("columnStatus")}</th>
+                <th className="px-4 py-3">{t("columnLabel")}</th>
+                <th className="px-4 py-3">{t("columnEnvVar")}</th>
+                <th className="px-4 py-3">{t("columnToken")}</th>
+                <th className="px-4 py-3">{t("columnAccountOwner")}</th>
+                <th className="px-4 py-3">{t("columnStatus")}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-app-border">
               {tokens.map((row) => (
-                <tr
-                  key={row.id}
-                  className="border-t border-black/[.08] dark:border-white/[.145]"
-                >
-                  <td className="px-4 py-3 text-black dark:text-zinc-50">
-                    {row.label}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                    {row.envVar}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                    {row.maskedToken ?? "—"}
-                  </td>
-                  <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">
-                    {row.accountName ?? "—"}
-                  </td>
+                <tr key={row.id} className="transition hover:bg-app-muted/40">
+                  <td className="px-4 py-3 font-medium text-app-ink">{row.label}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-app-ink-muted">{row.envVar}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-app-ink-muted">{row.maskedToken ?? "—"}</td>
+                  <td className="px-4 py-3 text-app-ink-muted">{row.accountName ?? "—"}</td>
                   <td className="px-4 py-3">
                     {row.valid ? (
-                      <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700 dark:bg-green-950 dark:text-green-300">
+                      <span className="inline-flex items-center rounded-full bg-app-success-soft px-2.5 py-0.5 text-xs font-semibold text-app-success">
                         {t("valid")}
                       </span>
                     ) : (
                       <span
                         title={row.error}
-                        className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700 dark:bg-red-950 dark:text-red-300"
+                        className="inline-flex items-center rounded-full bg-app-danger-soft px-2.5 py-0.5 text-xs font-semibold text-app-danger"
                       >
                         {t("invalid")}
                       </span>
@@ -129,10 +117,7 @@ export default function TokensPage() {
 
               {!loading && tokens.length === 0 && (
                 <tr>
-                  <td
-                    colSpan={5}
-                    className="px-4 py-6 text-center text-sm text-zinc-500 dark:text-zinc-500"
-                  >
+                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-app-ink-muted">
                     {t("noTokens")}
                   </td>
                 </tr>
@@ -141,6 +126,6 @@ export default function TokensPage() {
           </table>
         </div>
       </main>
-    </div>
+    </DashboardShell>
   );
 }

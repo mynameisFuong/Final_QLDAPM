@@ -179,6 +179,8 @@ export function PostsDashboard() {
             <nav aria-label={t("breadcrumbAriaLabel")} className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#71819A] dark:text-slate-400">
               <Link href="/platforms" className="transition hover:text-[#2563EB]">Martech100</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
+              <Link href="/workspace/facebook" className="transition hover:text-[#2563EB]">Facebook</Link>
+              <ChevronRightIcon className="h-3.5 w-3.5" />
               <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
             </nav>
             <div className="flex items-center gap-2.5">
@@ -190,28 +192,28 @@ export function PostsDashboard() {
             <p className="mt-1 text-[12px] leading-5 text-[#64748B] dark:text-slate-400">{t("subtitle")}</p>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <label className="relative block w-full sm:w-[154px]">
+          <div className="flex flex-wrap items-center gap-2 xl:shrink-0">
+            <label className="relative block w-full shrink-0 sm:w-auto sm:min-w-[152px]">
               <span className="sr-only">{t("periodAriaLabel")}</span>
-              <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#52627A] dark:text-slate-400" />
-              <select value={period} onChange={(event) => setPeriod(event.target.value as PeriodValue)} className="h-11 w-full appearance-none rounded-xl border border-[#DCE4F0] bg-white pl-9 pr-8 text-[11px] font-semibold text-[#31435F] shadow-[0_4px_14px_rgba(31,64,115,0.035)] outline-none transition hover:border-[#B9C8DC] focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200">
+              <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-app-ink-muted" />
+              <select value={period} onChange={(event) => setPeriod(event.target.value as PeriodValue)} className="h-9 w-full appearance-none whitespace-nowrap rounded-xl border border-app-border bg-app-field pl-9 pr-8 text-[13px] font-medium text-app-ink outline-none transition hover:border-blue-300 focus:border-app-primary focus:ring-2 focus:ring-app-primary/15">
                 <option value="7">{t("period7")}</option>
                 <option value="30">{t("period30")}</option>
                 <option value="90">{t("period90")}</option>
                 <option value="all">{t("periodAll")}</option>
               </select>
-              <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+              <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" />
             </label>
             <button
               type="button"
               onClick={handleExportExcel}
               disabled={loading || posts.length === 0}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DCE4F0] bg-white px-4 text-[12px] font-semibold text-[#52627A] shadow-[0_4px_14px_rgba(31,64,115,0.035)] transition hover:bg-[#F1F5FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-white/5"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-55"
             >
               <DownloadIcon className="h-4 w-4" />
               {t("exportExcel")}
             </button>
-            <button type="button" onClick={() => loadPosts()} disabled={loading} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 text-[12px] font-semibold text-white shadow-[0_8px_18px_rgba(37,99,235,0.22)] transition hover:-translate-y-0.5 hover:bg-[#1D4ED8] hover:shadow-[0_10px_22px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-70">
+            <button type="button" onClick={() => loadPosts()} disabled={loading} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-wait disabled:opacity-70">
               <RefreshIcon className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               {loading ? t("loading") : t("reload")}
             </button>

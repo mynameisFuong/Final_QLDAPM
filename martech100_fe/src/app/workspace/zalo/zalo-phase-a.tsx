@@ -233,8 +233,9 @@ export function ZaloPinsBar({ conversationId, accountId, version, onJump, onLoad
       });
     } catch (caught) { setError(caught instanceof Error ? caught.message : t("unpinError")); }
   };
+  if (!error && (loading || pins.length === 0)) return null;
   return <div className="shrink-0 border-b border-[#E8EDF5] bg-[#EFF5FF]/80 px-4 py-1.5 text-xs dark:border-[rgba(120,160,220,0.14)] dark:bg-[#111F35]/80">
     <span className="mr-2 font-semibold text-[#0068FF] dark:text-[#7CC0FF]">{t("pinnedBarLabel")}</span>
-    {loading ? <span>{t("loadingDots")}</span> : error ? <span role="alert" className="text-red-600">{error}</span> : pins.length ? <span className="inline-flex max-w-full gap-1 overflow-x-auto align-middle">{pins.map((pin) => <span key={pin.pinId} className="inline-flex shrink-0 items-center rounded bg-white dark:bg-[#0B1628]"><button type="button" onClick={() => onJump(pin.location.messageId)} className="max-w-36 truncate px-2 py-1 text-left hover:text-[#0068FF] dark:hover:text-[#7CC0FF]">{pin.message || t("messageFallback")}</button><button type="button" aria-label={t("unpinLocalAria")} onClick={() => void unpin(pin.messageId)} className="px-1.5 py-1 text-[#8290A8] hover:text-red-600 dark:text-[#6B7A91]">×</button></span>)}</span> : <span className="text-[#8290A8] dark:text-[#6B7A91]">{t("noPinnedMessages")}</span>}
+    {error ? <span role="alert" className="text-red-600">{error}</span> : <span className="inline-flex max-w-full gap-1 overflow-x-auto align-middle">{pins.map((pin) => <span key={pin.pinId} className="inline-flex shrink-0 items-center rounded bg-white dark:bg-[#0B1628]"><button type="button" onClick={() => onJump(pin.location.messageId)} className="max-w-36 truncate px-2 py-1 text-left hover:text-[#0068FF] dark:hover:text-[#7CC0FF]">{pin.message || t("messageFallback")}</button><button type="button" aria-label={t("unpinLocalAria")} onClick={() => void unpin(pin.messageId)} className="px-1.5 py-1 text-[#8290A8] hover:text-red-600 dark:text-[#B8C7DC]">×</button></span>)}</span>}
   </div>;
 }

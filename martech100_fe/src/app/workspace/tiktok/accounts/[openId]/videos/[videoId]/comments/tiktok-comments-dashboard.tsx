@@ -244,9 +244,10 @@ export function TikTokCommentsDashboard({
       );
   }, [data?.comments, searchValue]);
 
+  const Wrapper = embedded ? "div" : "main";
   const content = (
     <div>
-      <main
+      <Wrapper
         className={
           embedded
             ? "min-w-0"
@@ -288,7 +289,7 @@ export function TikTokCommentsDashboard({
                 type="button"
                 onClick={() => void load()}
                 disabled={loading}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#DCE4F1] px-4 text-sm font-semibold text-[#415674] disabled:opacity-50 dark:border-slate-700 dark:text-slate-200"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:opacity-50"
               >
                 <RefreshIcon className="h-4 w-4" />
                 {t("reloadButton")}
@@ -303,13 +304,13 @@ export function TikTokCommentsDashboard({
               placeholder={t("searchPlaceholder")}
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-[#0B1628] dark:text-white"
+              className="h-9 min-w-0 flex-1 rounded-xl border border-app-border bg-app-field px-3 text-[13px] text-app-ink"
             />
             <button
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-[#DCE4F1] bg-white px-4 text-sm font-semibold text-[#415674] disabled:opacity-50 dark:border-slate-700 dark:bg-[#0F1E36] dark:text-slate-200"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:opacity-50"
             >
               <RefreshIcon className="h-4 w-4" />
               {t("reloadButton")}
@@ -330,7 +331,7 @@ export function TikTokCommentsDashboard({
                     })
                   : t("publicReaderDisabled")}
               </p>
-              <p className="mt-1 text-xs text-[#8492A8] dark:text-slate-500">
+              <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">
                 {t("publicReaderNotice")}
               </p>
               {businessStatus?.authorized && (
@@ -546,7 +547,7 @@ export function TikTokCommentsDashboard({
             </button>
           )}
         </section>
-      </main>
+      </Wrapper>
     </div>
   );
   return embedded ? (

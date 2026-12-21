@@ -22,7 +22,6 @@ import {
   LuLoaderCircle,
   LuSendHorizontal,
   LuSmile,
-  LuSticker,
   LuMic,
 } from "react-icons/lu";
 import { AttachmentPreview } from "@/app/workspace/facebook/inbox/attachment-preview";
@@ -494,7 +493,7 @@ export function ZaloChatComposer({
             <p className="text-[11px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">
               {stickerOpen ? t("stickerPanelAriaLabelOpen") : t("stickerPanelAriaLabelSuggested")}
             </p>
-            <p className="hidden text-[10px] text-[#8290A8] dark:text-[#6B7A91] sm:block">
+            <p className="hidden text-[10px] text-[#8290A8] dark:text-[#B8C7DC] sm:block">
               {t("stickerKeyboardHint")}
             </p>
           </div>
@@ -590,23 +589,8 @@ export function ZaloChatComposer({
           )}
         </div>
 
-        <div ref={stickerWrapRef}>
-          <ComposerButton
-            label={t("quickStickerLabel")}
-            active={stickerOpen}
-            disabled={controlsDisabled}
-            onClick={() => {
-              setStickerOpen((open) => !open);
-              setEmojiOpen(false);
-              setSelectedSticker(0);
-              setKeyboardSelectingSticker(false);
-            }}
-          >
-            <LuSticker className="h-[18px] w-[18px]" aria-hidden="true" />
-          </ComposerButton>
-        </div>
-
-        {!stickerDisabled && (
+        <div ref={stickerWrapRef} className="hidden" aria-hidden="true" />
+        {!stickerDisabled && stickerOpen && (
           <ZaloStickerPicker
             accountId={stickerAccountId}
             conversationId={stickerConversationId}
@@ -721,7 +705,7 @@ export function ZaloChatComposer({
             )}
           </button>
         </div>
-        <p className={`${styles.composerHint} mt-1.5 px-1 text-[10px] text-[#8290A8] dark:text-[#6B7A91]`}>
+        <p className={`${styles.composerHint} mt-1.5 px-1 text-[10px] text-[#8290A8] dark:text-[#B8C7DC]`}>
           {t("composerHint")}
         </p>
       </div>

@@ -56,13 +56,13 @@ export function CapabilityList({
           {capability.supported ? (
             <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           ) : (
-            <CloseIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B8C4D9] dark:text-slate-600" />
+            <CloseIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B8C4D9] dark:text-[#B8C7DC]" />
           )}
           <span
             className={
               capability.supported
                 ? "text-[#354B6B] dark:text-slate-300"
-                : "text-[#8290A8] dark:text-slate-500"
+                : "text-[#8290A8] dark:text-[#B8C7DC]"
             }
           >
             {capability.text}

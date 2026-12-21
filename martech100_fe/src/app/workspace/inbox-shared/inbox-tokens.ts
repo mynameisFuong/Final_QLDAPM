@@ -4,26 +4,26 @@
 export const inboxUi = {
   /** Outer panel / card surface. */
   panel:
-    "rounded-2xl border border-[#E3E9F3] bg-white shadow-[0_8px_24px_rgba(15,35,70,0.05)] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#0B1628]/90 dark:shadow-[0_18px_40px_rgba(0,0,0,0.28)]",
+    "rounded-2xl border border-app-border bg-app-surface shadow-[0_2px_12px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.22)]",
   /** Nested surface: inputs, incoming bubbles, stat tiles. */
   inset:
-    "border border-[#E3E9F3] bg-[#F4F7FC] dark:border-[rgba(120,160,220,0.12)] dark:bg-[#111F35]",
+    "border border-app-border bg-app-muted/65",
   /** Chat message timeline background. */
-  timelineBg: "bg-[#F7F9FD] dark:bg-[#081325]/60",
-  divider: "border-[#E8EDF5] dark:border-[rgba(120,160,220,0.12)]",
-  textPrimary: "text-[#17243D] dark:text-[#E6EDF7]",
-  textSecondary: "text-[#52627A] dark:text-[#A3B1C6]",
-  textMuted: "text-[#8290A8] dark:text-[#6B7A91]",
+  timelineBg: "bg-app-canvas",
+  divider: "border-app-border",
+  textPrimary: "text-app-ink",
+  textSecondary: "text-app-ink-muted",
+  textMuted: "text-app-ink-muted",
   /** Square icon button (36px). */
   iconButton:
-    "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E3E9F3] bg-white text-[#52627A] transition hover:border-[#C9D8EE] hover:text-[#17243D] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:hover:border-[rgba(120,160,220,0.32)] dark:hover:text-white",
+    "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-app-border bg-app-surface text-app-ink-muted transition hover:border-blue-300 hover:text-app-ink disabled:cursor-not-allowed disabled:opacity-45 dark:hover:border-blue-500/40",
   primaryButton:
-    "bg-[#1877F2] text-white shadow-[0_8px_20px_rgba(24,119,242,0.32)] transition hover:bg-[#166FE5] disabled:cursor-not-allowed disabled:opacity-50",
+    "bg-app-primary text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-50",
   /** Pill badge with the unread count. */
   countBadge:
-    "flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1877F2] px-1.5 text-[11px] font-bold leading-none text-white",
+    "flex h-5 min-w-5 items-center justify-center rounded-full bg-app-primary px-1.5 text-[11px] font-bold leading-none text-white tabular-nums",
   focusRing:
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2]",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary",
 } as const;
 
 export const CHANNEL_BADGE_STYLES = {

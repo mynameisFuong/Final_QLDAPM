@@ -10,10 +10,10 @@ import {
   DownloadIcon,
 } from "@/app/workspace/components/icons";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { buttonClass } from "@/app/components/ui-primitives";
 import { fetchAllFacebookPages } from "./channels-data";
 import { fetchPlatformOverview, rangeForDays } from "@/lib/insights-client";
 import { downloadWorkbook, timestampForFilename } from "@/lib/excel-export";
-import { TikTokOverview } from "@/app/components/tiktok-overview";
 import type { CustomDateRange } from "@/app/components/insights-filter-bar";
 import type { PlatformOverview } from "@/types/insights";
 import {
@@ -21,13 +21,12 @@ import {
   CategoryDistributionCard,
   OverviewStats,
   PeriodSelect,
-  QuickManagementCard,
   RecentActivityCard,
   TopPagesCard,
 } from "@/app/components/overview-widgets";
 
 const DATE_INPUT =
-  "h-10 rounded-xl border border-[#DCE4F0] bg-white px-3 text-xs font-medium text-[#31435F] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200";
+  "h-9 rounded-xl border border-app-border bg-app-field px-3 text-xs font-medium text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15";
 
 /** "7"/"30"/"90" trailing days, or an explicit custom {from,to}. Falls back to 7 days until both custom dates are picked. */
 function resolvePeriodRange(period: string, customRange?: CustomDateRange) {
@@ -195,17 +194,19 @@ export function OverviewDashboard() {
             <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
               <Link href="/platforms" className="transition hover:text-[#2563EB]">{t("breadcrumbHome")}</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
+              <Link href="/workspace/facebook" className="transition hover:text-[#2563EB]">Facebook</Link>
+              <ChevronRightIcon className="h-3.5 w-3.5" />
               <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
             </nav>
-            <h1 className="text-[26px] font-bold leading-tight tracking-[-0.04em] text-[#13213A] dark:text-white sm:text-[28px]">
-              {t("heading")} <span aria-hidden="true">👋</span>
+            <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
+              {t("heading")}
             </h1>
             <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-[#64748B] dark:text-slate-400">
               {t("description")}
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
             <PeriodSelect value={period} onChange={setPeriod} showCalendar />
             {period === "custom" && (
               <div className="flex items-center gap-1.5">
@@ -222,7 +223,7 @@ export function OverviewDashboard() {
                   }
                   className={DATE_INPUT}
                 />
-                <span className="text-[13px] text-[#8290A8] dark:text-slate-500">–</span>
+                <span className="text-[13px] text-[#8290A8] dark:text-[#B8C7DC]">–</span>
                 <input
                   type="date"
                   aria-label={t("toDate")}
@@ -243,9 +244,9 @@ export function OverviewDashboard() {
               onClick={handleExportExcel}
               disabled={!overview}
               title={overview ? undefined : t("exportDisabledTitle")}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-5 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(37,99,235,0.18)] transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-65"
+              className={buttonClass("primary", "sm")}
             >
-              <DownloadIcon className="h-[18px] w-[18px]" />
+              <DownloadIcon className="h-4 w-4" />
               {t("exportReport")}
             </button>
           </div>
@@ -264,13 +265,12 @@ export function OverviewDashboard() {
           totalComments={overview?.totals.comments ?? 0}
           totalShares={overview?.totals.shares ?? 0}
           totalConversations={overview?.totals.newConversations ?? 0}
+          period={period}
           loading={loading || overviewLoading}
           hasError={Boolean(error) || Boolean(overviewError)}
         />
 
-        <TikTokOverview />
-
-        <section className="mt-3.5 grid gap-3.5 xl:grid-cols-[minmax(0,1.65fr)_minmax(330px,0.9fr)]">
+        <section className="mt-3.5 grid min-w-0 grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.9fr)]">
           <ActivityTrendCard
             period={period}
             onPeriodChange={setPeriod}
@@ -281,7 +281,7 @@ export function OverviewDashboard() {
           <CategoryDistributionCard pages={pages} loading={loading} hasError={Boolean(error)} />
         </section>
 
-        <section className="mt-3.5 grid gap-3.5 xl:grid-cols-[1.35fr_0.95fr_0.82fr]">
+        <section className="mt-3.5 grid min-w-0 grid-cols-1 gap-3.5 xl:grid-cols-2">
           <RecentActivityCard
             posts={overview?.recentPosts ?? []}
             loading={overviewLoading}
@@ -292,7 +292,6 @@ export function OverviewDashboard() {
             loading={overviewLoading}
             hasError={Boolean(overviewError)}
           />
-          <QuickManagementCard />
         </section>
       </main>
     </DashboardShell>

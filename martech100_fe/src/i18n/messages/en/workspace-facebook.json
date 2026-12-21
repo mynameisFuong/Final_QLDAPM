@@ -50,7 +50,8 @@
     "commentsTitle": "Comments",
     "sharesTitle": "Shares",
     "messagesTitle": "Messages",
-    "periodDescription": "Within the selected period",
+    "periodDescription": "Selected period",
+    "periodCustomShort": "Custom range",
     "messagesDescription": "New conversations"
   },
   "periodSelect": {
@@ -111,6 +112,7 @@
     "viewPostsDescription": "Track posts across pages",
     "viewCommentsTitle": "View comments",
     "viewMessagesTitle": "View messages",
+    "viewMessagesDescription": "Reply to customer messages",
     "comingSoon": "Coming soon"
   }
 }

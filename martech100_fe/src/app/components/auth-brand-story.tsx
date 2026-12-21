@@ -2,7 +2,7 @@
 
 import { BarChart3, Gauge, ShieldCheck, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { FaFacebookF, FaFacebookMessenger } from "react-icons/fa6";
+import { FaFacebookF, FaFacebookMessenger, FaTiktok, FaYoutube } from "react-icons/fa6";
 import { SiZalo } from "react-icons/si";
 import styles from "@/app/login/login.module.css";
 
@@ -80,8 +80,13 @@ export function AuthBrandStory() {
           <FaFacebookMessenger aria-hidden="true" />
           <span className={styles.srOnly}>Messenger</span>
         </div>
-        <div className={`${styles.platformIcon} ${styles.platformText}`} title="CRM">
-          CRM
+        <div className={styles.platformIcon} title="TikTok">
+          <FaTiktok aria-hidden="true" />
+          <span className={styles.srOnly}>TikTok</span>
+        </div>
+        <div className={styles.platformIcon} title="YouTube">
+          <FaYoutube aria-hidden="true" />
+          <span className={styles.srOnly}>YouTube</span>
         </div>
         <div className={styles.platformIcon} title="Analytics">
           <BarChart3 aria-hidden="true" />

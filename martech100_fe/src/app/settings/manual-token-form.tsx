@@ -86,7 +86,7 @@ export function ManualTokenForm({
       >
         <span className="flex items-center gap-2">
           <KeyRound
-            className="h-4 w-4 text-[#8290A8] dark:text-slate-500"
+            className="h-4 w-4 text-[#8290A8] dark:text-[#B8C7DC]"
             aria-hidden="true"
           />
           <span className="text-[13px] font-semibold text-[#354B6B] dark:text-slate-300">
@@ -94,7 +94,7 @@ export function ManualTokenForm({
           </span>
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#8290A8] transition-transform dark:text-slate-500 ${
+          className={`h-4 w-4 shrink-0 text-[#8290A8] transition-transform dark:text-[#B8C7DC] ${
             open ? "rotate-180" : ""
           }`}
           aria-hidden="true"
@@ -121,10 +121,10 @@ export function ManualTokenForm({
             autoComplete="off"
             placeholder="EAAX..."
             aria-invalid={Boolean(error)}
-            className={`w-full resize-y rounded-xl border bg-[#F5F7FB] px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-[#17243D] outline-none transition focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900 ${
+            className={`w-full resize-y rounded-xl border bg-app-field px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-app-ink outline-none transition focus:ring-2 focus:ring-app-primary/15 ${
               error
                 ? "border-rose-400 focus:border-rose-400"
-                : "border-transparent focus:border-[#FDBA8C] dark:focus:border-orange-500"
+                : "border-app-border focus:border-app-primary"
             }`}
           />
 
@@ -149,7 +149,7 @@ export function ManualTokenForm({
                   ? t("updateSubmit")
                   : t("saveSubmit")}
             </PrimaryButton>
-            <span className="text-[12px] text-[#8290A8] dark:text-slate-500">
+            <span className="text-[12px] text-[#8290A8] dark:text-[#B8C7DC]">
               {t("encryptedNotice")}
             </span>
           </div>

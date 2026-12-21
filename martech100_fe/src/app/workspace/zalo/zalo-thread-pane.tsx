@@ -4,15 +4,12 @@ import { useTranslations } from "next-intl";
 
 import { useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, PanelRight, Pin, Search, Settings2, Star } from "lucide-react";
+import { ActionMenu } from "@/app/components/ui-primitives";
 import { ChatHeaderShell, groupItemsByDay } from "@/app/workspace/inbox-shared";
-import { AnchoredPopover } from "@/app/components/anchored-popover";
 import {
-  CheckIcon,
-  CloseIcon,
   InboxIcon,
   LinkIcon,
   RefreshIcon,
-  TrashIcon,
   UserPlusIcon,
 } from "@/app/workspace/components/icons";
 import { apiFetch } from "@/lib/api-client";
@@ -47,7 +44,6 @@ import {
   REACTION_OPTIONS,
   safeUrl,
   senderDisplayName,
-  TAG_COLOR_SWATCHES,
   zaloContactCard,
   type GroupMembersResponse,
   type ZaloAttachment,
@@ -411,7 +407,6 @@ export function ZaloThreadPane({
   mobileVisible,
   detailOpen,
   threadSearchOpen,
-  toolsOpen,
   important,
   resolved,
   isPinned,
@@ -486,18 +481,7 @@ export function ZaloThreadPane({
     exhaustedThreads,
     loadOlderMessages,
     handleMessagesScroll,
-    tags,
-    tagDraft,
-    setTagDraft,
-    tagBusy,
-    colorPickerTagId,
-    setColorPickerTagId,
-    colorPickerAnchorRef,
     tagBarRef,
-    applyConversationTags,
-    handleCreateTag,
-    handleChangeTagColor,
-    handleDeleteTag,
     membersResult,
     setMembersResult,
     openMemberProfile,
@@ -602,50 +586,6 @@ export function ZaloThreadPane({
                   ` · ${tz(`accountStatus.${conversation.account.status}`).toLowerCase()}`}
               </span>}
               actions={<>
-              <button
-                type="button"
-                onClick={onToggleImportant}
-                title={important ? tz("unmarkAsImportant") : tz("toggleImportant")}
-                aria-pressed={important}
-                aria-label={tz("toggleImportant")}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
-                  important
-                    ? "border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-400/30 dark:bg-amber-400/10"
-                    : "border-[#E3E9F3] bg-white text-[#52627A] hover:border-[#C9D8EE] hover:text-[#17243D] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:hover:border-[rgba(120,160,220,0.32)] dark:hover:text-white"
-                }`}
-              >
-                <Star className="h-4 w-4" fill={important ? "currentColor" : "none"} />
-              </button>
-              <button
-                type="button"
-                onClick={onToggleResolved}
-                title={resolved ? tz("unmarkAsResolved") : tz("markAsResolved")}
-                aria-pressed={resolved}
-                aria-label={tz("markAsResolved")}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
-                  resolved
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-600 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
-                    : "border-[#E3E9F3] bg-white text-[#52627A] hover:border-[#C9D8EE] hover:text-[#17243D] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:hover:border-[rgba(120,160,220,0.32)] dark:hover:text-white"
-                }`}
-              >
-                <CheckCircle2 className="h-4 w-4" />
-              </button>
-              {onTogglePin && (
-                <button
-                  type="button"
-                  onClick={onTogglePin}
-                  title={isPinned ? tz("unpinConversation") : tz("pinConversation")}
-                  aria-pressed={Boolean(isPinned)}
-                  aria-label={tz("pinConversation")}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
-                    isPinned
-                      ? "border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-400/30 dark:bg-amber-400/10"
-                      : "border-[#E3E9F3] bg-white text-[#52627A] hover:border-[#C9D8EE] hover:text-[#17243D] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:hover:border-[rgba(120,160,220,0.32)] dark:hover:text-white"
-                  }`}
-                >
-                  <Pin className="h-4 w-4" fill={isPinned ? "currentColor" : "none"} />
-                </button>
-              )}
               {conversation.threadType === "GROUP" && !isViewingOthers && (
                 <div className="relative shrink-0">
                   <button
@@ -653,9 +593,9 @@ export function ZaloThreadPane({
                     onClick={() => setAddMemberOpen((value) => !value)}
                     title={tz("addMembers")}
                     aria-label={tz("addMembers")}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E3E9F3] bg-white text-[#52627A] transition hover:border-[#C9D8EE] hover:text-[#17243D] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1D33] dark:text-[#A3B1C6] dark:hover:border-[rgba(120,160,220,0.32)] dark:hover:text-white"
+                    className={inboxStyles.headerButton}
                   >
-                    <UserPlusIcon className="h-4 w-4" />
+                    <UserPlusIcon className="h-[18px] w-[18px]" />
                   </button>
                   {addMemberOpen && (
                     <ZaloAddMembersDialog
@@ -675,18 +615,6 @@ export function ZaloThreadPane({
                   )}
                 </div>
               )}
-              {!isViewingOthers && (
-                <button
-                  type="button"
-                  className={inboxStyles.headerButton}
-                  title={tz("manageConversation")}
-                  aria-label={tz("manageConversation")}
-                  aria-pressed={toolsOpen}
-                  onClick={onToggleTools}
-                >
-                  <Settings2 size={18} strokeWidth={1.75} />
-                </button>
-              )}
               <button
                 type="button"
                 className={inboxStyles.headerButton}
@@ -697,6 +625,36 @@ export function ZaloThreadPane({
               >
                 <Search size={18} strokeWidth={1.75} />
               </button>
+              <ActionMenu
+                size="sm"
+                ariaLabel={tz("manageConversation")}
+                items={[
+                  {
+                    label: important ? tz("unmarkAsImportant") : tz("toggleImportant"),
+                    icon: <Star className={`h-4 w-4 ${important ? "fill-amber-400 text-amber-500" : ""}`} />,
+                    onClick: onToggleImportant,
+                  },
+                  {
+                    label: resolved ? tz("unmarkAsResolved") : tz("markAsResolved"),
+                    icon: <CheckCircle2 className={`h-4 w-4 ${resolved ? "text-emerald-500" : ""}`} />,
+                    onClick: onToggleResolved,
+                  },
+                  ...(onTogglePin
+                    ? [{
+                        label: isPinned ? tz("unpinConversation") : tz("pinConversation"),
+                        icon: <Pin className={`h-4 w-4 ${isPinned ? "fill-amber-400 text-amber-500" : ""}`} />,
+                        onClick: onTogglePin,
+                      }]
+                    : []),
+                  ...(!isViewingOthers
+                    ? [{
+                        label: tz("manageConversation"),
+                        icon: <Settings2 className="h-4 w-4" />,
+                        onClick: onToggleTools,
+                      }]
+                    : []),
+                ]}
+              />
               <button
                 type="button"
                 className={inboxStyles.headerButton}
@@ -705,139 +663,27 @@ export function ZaloThreadPane({
                 aria-pressed={detailOpen}
                 onClick={onToggleDetails}
               >
-                <PanelRight size={19} strokeWidth={1.75} />
+                <PanelRight size={18} strokeWidth={1.75} />
               </button>
               </>}
             />
 
+            {conversation.tags.length > 0 && (
             <div
               ref={tagBarRef}
-              className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[#E8EDF5] bg-white px-4 py-2 dark:border-[rgba(120,160,220,0.12)] dark:bg-[#0B1628]/90 sm:px-5"
+              className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-app-border bg-app-surface px-4 py-1.5 [scrollbar-width:none] sm:px-5 [&::-webkit-scrollbar]:hidden"
             >
               {conversation.tags.map((tag) => (
                 <span
                   key={tag.id}
-                  className="relative inline-flex items-center gap-1 rounded-full py-0.5 pl-1 pr-2 text-[10px] font-semibold text-white"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-white"
                   style={{ backgroundColor: tag.color }}
                 >
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      colorPickerAnchorRef.current = event.currentTarget;
-                      setColorPickerTagId((current) => (current === tag.id ? null : tag.id));
-                    }}
-                    disabled={tagBusy}
-                    title={tz("changeTagColor")}
-                    aria-label={tz("changeColorOf", { value1: tag.name })}
-                    aria-haspopup="true"
-                    aria-expanded={colorPickerTagId === tag.id}
-                    className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-white/60 transition hover:ring-white"
-                  />
                   {tag.name}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void applyConversationTags(
-                        conversation.conversationId,
-                        conversation.tags
-                          .filter((item) => item.id !== tag.id)
-                          .map((item) => item.id),
-                      )
-                    }
-                    disabled={tagBusy}
-                    aria-label={tz("removeTag", { value1: tag.name })}
-                    className="rounded-full hover:bg-black/15"
-                  >
-                    <CloseIcon className="h-2.5 w-2.5" />
-                  </button>
-
-                  {colorPickerTagId === tag.id && (
-                    <AnchoredPopover
-                      anchorRef={colorPickerAnchorRef}
-                      width={160}
-                      placement="bottom"
-                      align="start"
-                      role="menu"
-                      className={`${inboxStyles.popover} rounded-xl border border-[#E3E9F3] bg-white p-2 shadow-[0_12px_32px_rgba(15,35,70,0.16)] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0F1D33]`}
-                    >
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {TAG_COLOR_SWATCHES.map((swatch) => (
-                          <button
-                            key={swatch}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={tag.color.toLowerCase() === swatch.toLowerCase()}
-                            aria-label={swatch}
-                            onClick={() => void handleChangeTagColor(tag.id, swatch)}
-                            className="flex h-6 w-6 items-center justify-center rounded-full transition hover:scale-110"
-                            style={{ backgroundColor: swatch }}
-                          >
-                            {tag.color.toLowerCase() === swatch.toLowerCase() && (
-                              <CheckIcon className="h-3.5 w-3.5 text-white" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="my-1.5 h-px bg-[#E8EDF5] dark:bg-[rgba(120,160,220,0.12)]" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => void handleDeleteTag(tag)}
-                        disabled={tagBusy}
-                        className="flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-left text-[11px] font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-500/10"
-                      >
-                        <TrashIcon className="h-3.5 w-3.5" />{tz("deleteTag")}</button>
-                    </AnchoredPopover>
-                  )}
                 </span>
               ))}
-
-              {tags
-                .filter((tag) => !conversation.tags.some((item) => item.id === tag.id))
-                .map((tag) => (
-                  <span
-                    key={tag.id}
-                    className="inline-flex items-center gap-0.5 rounded-full border border-dashed py-0.5 pl-2 pr-0.5 text-[10px] font-semibold transition"
-                    style={{ borderColor: tag.color, color: tag.color }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void applyConversationTags(conversation.conversationId, [
-                          ...conversation.tags.map((item) => item.id),
-                          tag.id,
-                        ])
-                      }
-                      disabled={tagBusy}
-                      className="transition hover:opacity-70"
-                    >
-                      + {tag.name}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteTag(tag)}
-                      disabled={tagBusy}
-                      title={tz("deleteTag")}
-                      aria-label={tz("deleteTag2", { value1: tag.name })}
-                      className="rounded-full p-0.5 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
-                    >
-                      <TrashIcon className="h-2.5 w-2.5" />
-                    </button>
-                  </span>
-                ))}
-
-              <input
-                type="text"
-                value={tagDraft}
-                onChange={(event) => setTagDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") void handleCreateTag();
-                }}
-                placeholder={tz("newTag")}
-                disabled={tagBusy}
-                className="h-6 w-24 rounded-full border border-[#DCE4F0] bg-transparent px-2.5 text-[10px] text-[#17243D] outline-none transition focus:border-[#0068FF] dark:border-[rgba(120,160,220,0.2)] dark:text-[#E6EDF7]"
-              />
             </div>
+            )}
 
             {!isViewingOthers && effectivePhaseAError && (
               <p
@@ -893,7 +739,7 @@ export function ZaloThreadPane({
               </div>
             )}
             {loadingOlder && (
-              <p className="py-2 text-center text-[11px] text-[#8290A8] dark:text-[#6B7A91]">{tz("loadingOlderMessages")}</p>
+              <p className="py-2 text-center text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">{tz("loadingOlderMessages")}</p>
             )}
 
             {conversation.messages.length === 0 && (
@@ -992,7 +838,7 @@ export function ZaloThreadPane({
                         } sm:max-w-[80%] [overflow-wrap:anywhere]`}
                       >
                         <p
-                          className={`${inboxStyles.senderName} mb-1 text-[11px] text-[#8290A8] dark:text-[#6B7A91] ${
+                          className={`${inboxStyles.senderName} mb-1 text-[11px] text-[#8290A8] dark:text-[#B8C7DC] ${
                             message.isFromSelf ? "text-right" : ""
                           }`}
                         >
@@ -1243,7 +1089,7 @@ export function ZaloThreadPane({
                           </div>
                         )}
                         <p
-                          className={`${inboxStyles.messageTime} mt-1 text-[10px] text-[#8290A8] dark:text-[#6B7A91] ${
+                          className={`${inboxStyles.messageTime} mt-1 text-[10px] text-[#8290A8] dark:text-[#B8C7DC] ${
                             message.isFromSelf ? "text-right" : ""
                           }`}
                         >
@@ -1272,7 +1118,7 @@ export function ZaloThreadPane({
                                 ))}
                               </div>
                               <span
-                                className="text-[10px] text-[#8290A8] dark:text-[#6B7A91]"
+                                className="text-[10px] text-[#8290A8] dark:text-[#B8C7DC]"
                                 title={groupSeenBy
                                   .map((entry) => entry.name ?? tz("member"))
                                   .join(", ")}

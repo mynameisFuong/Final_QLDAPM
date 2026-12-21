@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
+  ChevronRight,
   Eye,
   FileSpreadsheet,
   Heart,
@@ -393,7 +394,7 @@ export function PagesInsightsDashboard({
                 type="button"
                 onClick={handleResync}
                 disabled={syncing}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#F97316] px-4 text-[13px] font-semibold text-white transition hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-app-primary px-4 text-[13px] font-semibold text-white transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <RefreshCw
                   className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
@@ -430,20 +431,57 @@ export function PagesInsightsDashboard({
         {!showPageFilter && (
           <Link
             href="/workspace/facebook/pages"
-            className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#71819A] transition hover:text-[#F97316] dark:text-slate-400"
+            className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-app-ink-muted transition hover:text-app-primary"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {t("backToPages")}
           </Link>
         )}
 
-        <header className="mb-5">
-          <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">
-            {t("pageTitle")}
-          </h1>
-          <p className="mt-1 text-[13px] text-[#71819A] dark:text-slate-400">
-            {t("pageSubtitle", { pageName: metric.pageName })}
-          </p>
+        <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
+              <Link href="/platforms" className="transition hover:text-app-primary">Martech100</Link>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Link href="/workspace/facebook" className="transition hover:text-app-primary">Facebook</Link>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Link href="/workspace/facebook/pages" className="transition hover:text-app-primary">Fanpage</Link>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span aria-current="page" className="text-[#465A78] dark:text-slate-300">
+                {isPinnedToRoute ? metric.pageName : t("pageTitle")}
+              </span>
+            </nav>
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">
+              {t("pageTitle")}
+            </h1>
+            <p className="mt-1 text-[13px] text-[#71819A] dark:text-slate-400">
+              {t("pageSubtitle", { pageName: metric.pageName })}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted"
+            >
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              {t("exportExcel")}
+            </button>
+            {singleTargetPageId && (
+              <button
+                type="button"
+                onClick={handleResync}
+                disabled={syncing}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+                {syncing ? t("syncing") : t("resyncButton")}
+              </button>
+            )}
+          </div>
         </header>
 
         {/* One filter row scoping every number below it. */}
@@ -461,32 +499,6 @@ export function PagesInsightsDashboard({
             onGranularityChange={setGranularity}
             reachSource={reachSource}
             onReachSourceChange={setReachSource}
-            right={
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleExportExcel}
-                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5EBF5] bg-white px-3 text-[13px] font-semibold text-[#52627A] transition hover:bg-[#F1F5FB] dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-white/5"
-                >
-                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                  {t("exportExcel")}
-                </button>
-                {singleTargetPageId && (
-                  <button
-                    type="button"
-                    onClick={handleResync}
-                    disabled={syncing}
-                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5EBF5] bg-white px-3 text-[13px] font-semibold text-[#52627A] transition hover:bg-[#F1F5FB] disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-white/5"
-                  >
-                    <RefreshCw
-                      className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
-                      aria-hidden="true"
-                    />
-                    {syncing ? t("syncing") : t("resyncButton")}
-                  </button>
-                )}
-              </div>
-            }
           />
           {syncNote && (
             <p
@@ -580,7 +592,7 @@ export function PagesInsightsDashboard({
               <p className="text-[13px] font-semibold text-[#52627A] dark:text-slate-300">
                 {t("metrics.noAdsTitle")}
               </p>
-              <p className="mt-1 text-[12px] text-[#8290A8] dark:text-slate-500">
+              <p className="mt-1 text-[12px] text-[#8290A8] dark:text-[#B8C7DC]">
                 {t("metrics.noAdsDescription")}
               </p>
             </article>

@@ -310,29 +310,33 @@ export function YouTubeGrowthDashboard() {
               : t("growth.description")
           }
           actions={
-            <>
-              <VideoPeriodFilter
-                period={period}
-                from={customFrom}
-                to={customTo}
-                onPeriodChange={setPeriod}
-                onFromChange={setCustomFrom}
-                onToChange={setCustomTo}
+            <button
+              type="button"
+              onClick={() => void handleSyncAll()}
+              disabled={syncing}
+              className={`${videoUi.secondaryButton} ${videoUi.focusRing}`}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
               />
-              <button
-                type="button"
-                onClick={() => void handleSyncAll()}
-                disabled={syncing}
-                className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing}`}
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
-                />
-                {syncing ? t("common.syncing") : t("common.syncAll")}
-              </button>
-            </>
+              {syncing ? t("common.syncing") : t("common.syncAll")}
+            </button>
           }
         />
+
+        <section
+          aria-label="Bộ lọc tăng trưởng YouTube"
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-app-border bg-app-surface p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+        >
+          <VideoPeriodFilter
+            period={period}
+            from={customFrom}
+            to={customTo}
+            onPeriodChange={setPeriod}
+            onFromChange={setCustomFrom}
+            onToChange={setCustomTo}
+          />
+        </section>
 
         {error && (
           <div

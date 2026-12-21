@@ -249,7 +249,7 @@ export function ConversationInfoPanel({
                   {memberCount} {tz("members")}</p>
               )}
               {conversation.groupMetadata?.syncedAt && (
-                <p className="mt-1 text-[10px] text-[#8290A8] dark:text-[#6B7A91]">{tz("metadataUpdated")} {formatDate(conversation.groupMetadata.syncedAt)}
+                <p className="mt-1 text-[10px] text-[#8290A8] dark:text-[#B8C7DC]">{tz("metadataUpdated")} {formatDate(conversation.groupMetadata.syncedAt)}
                 </p>
               )}
             </ZaloInfoSection>
@@ -318,7 +318,7 @@ export function ConversationInfoPanel({
               <dl className="mt-3 space-y-2.5 text-[12px]">
                 {details?.phoneNumber && (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("phone")}</dt>
+                    <dt className="text-[#8290A8] dark:text-[#B8C7DC]">{tz("phone")}</dt>
                     <dd className="text-right font-medium text-[#354B6B] dark:text-[#E6EDF7]">
                       {details.phoneNumber}
                     </dd>
@@ -326,7 +326,7 @@ export function ConversationInfoPanel({
                 )}
                 {details?.dateOfBirthText && (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("dateOfBirth")}</dt>
+                    <dt className="text-[#8290A8] dark:text-[#B8C7DC]">{tz("dateOfBirth")}</dt>
                     <dd className="text-right font-medium text-[#354B6B] dark:text-[#E6EDF7]">
                       {details.dateOfBirthText}
                     </dd>
@@ -334,7 +334,7 @@ export function ConversationInfoPanel({
                 )}
                 {details?.isFriend !== null && details?.isFriend !== undefined && (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-[#8290A8] dark:text-[#6B7A91]">{tz("relationship")}</dt>
+                    <dt className="text-[#8290A8] dark:text-[#B8C7DC]">{tz("relationship")}</dt>
                     <dd className="text-right font-medium text-[#354B6B] dark:text-[#E6EDF7]">
                       {details.isFriend ? tz("friendsOnZalo") : tz("notFriendsYet")}
                     </dd>

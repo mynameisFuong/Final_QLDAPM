@@ -13,7 +13,6 @@ import {
   LuLayoutGrid,
   LuList,
   LuMessageCircle,
-  LuPlus,
   LuRefreshCw,
   LuSearch,
   LuSend,
@@ -835,9 +834,10 @@ export function OmnichannelPostsDashboard() {
     <DashboardShell
       platform="omnichannel"
       activeItem="omnichannel-posts"
-      searchValue={query}
-      onSearchChange={setQuery}
-      searchPlaceholder="Tìm bài viết, video hoặc tên kênh..."
+      activeSubItem={tab === "compose" ? "omnichannel-compose" : "omnichannel-feed"}
+      searchValue=""
+      onSearchChange={() => undefined}
+      showSearch={false}
       mobileTitle="Bài viết đa kênh"
     >
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6">
@@ -869,19 +869,11 @@ export function OmnichannelPostsDashboard() {
               <LuRefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
               Làm mới
             </button>
-            <button
-              type="button"
-              onClick={() => setTab(tab === "compose" ? "feed" : "compose")}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold ${inboxUi.primaryButton}`}
-            >
-              <LuPlus className="h-3.5 w-3.5" />
-              {tab === "compose" ? "Xem danh sách bài" : "Đăng đa kênh"}
-            </button>
           </div>
         </header>
 
-        {/* Tabs */}
-        <div className={`flex items-center gap-1 border-b ${inboxUi.divider}`}>
+        {/* Tabs (mobile/tablet only; desktop uses sidebar submenu) */}
+        <div className={`flex items-center gap-1 border-b lg:hidden ${inboxUi.divider}`}>
           {(
             [
               { id: "feed", label: "Quản lý bài viết & video" },
@@ -964,110 +956,111 @@ export function OmnichannelPostsDashboard() {
             </div>
 
             {/* Filter toolbar */}
-            <div className={`${inboxUi.panel} flex flex-col gap-3 p-3.5 lg:flex-row lg:items-center lg:justify-between`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className={`inline-flex rounded-xl p-1 ${inboxUi.inset}`}>
-                  {(
-                    [
-                      { id: "all", label: "Tất cả", icon: null },
-                      { id: "facebook", label: "Facebook", icon: "facebook" as const },
-                      { id: "tiktok", label: "TikTok", icon: "tiktok" as const },
-                      { id: "youtube", label: "YouTube", icon: "youtube" as const },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setPlatform(opt.id);
-                        setChannelKey("all");
-                      }}
-                      className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
-                        platform === opt.id
-                          ? "bg-white text-[#17243D] shadow-sm dark:bg-[#1877F2]/20 dark:text-white"
-                          : `${inboxUi.textSecondary} hover:text-[#17243D] dark:hover:text-white`
-                      }`}
-                    >
-                      {opt.icon && <PlatformIcon icon={opt.icon} className="h-3.5 w-3.5" />}
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-
-                <select
-                  value={channelKey}
-                  onChange={(e) => setChannelKey(e.target.value)}
-                  aria-label="Lọc theo kênh"
-                  className={`h-9 max-w-[220px] rounded-xl border px-3 text-xs font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
-                >
-                  <option value="all">Tất cả kênh ({channelOptions.length})</option>
-                  {channelOptions.map((c) => (
-                    <option key={c.key} value={c.key}>
-                      [{platformLabel(c.platform)}] {c.name}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={period}
-                  onChange={(e) => setPeriod(e.target.value as PeriodFilter)}
-                  aria-label="Khoảng thời gian"
-                  className={`h-9 rounded-xl border px-3 text-xs font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
-                >
-                  <option value="7">7 ngày gần đây</option>
-                  <option value="28">28 ngày gần đây</option>
-                  <option value="90">90 ngày gần đây</option>
-                  <option value="all">Toàn thời gian</option>
-                </select>
-
-                <select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortKey)}
-                  aria-label="Sắp xếp"
-                  className={`h-9 rounded-xl border px-3 text-xs font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
-                >
-                  <option value="newest">Mới nhất</option>
-                  <option value="views">Nhiều lượt xem / tiếp cận</option>
-                  <option value="engagement">Nhiều tương tác nhất</option>
-                </select>
+            <div className={`${inboxUi.panel} flex flex-wrap items-center gap-2 p-3`}>
+              <div className={`inline-flex h-9 shrink-0 items-center rounded-xl p-0.5 ${inboxUi.inset}`}>
+                {(
+                  [
+                    { id: "all", label: "Tất cả", icon: null },
+                    { id: "facebook", label: "Facebook", icon: "facebook" as const },
+                    { id: "tiktok", label: "TikTok", icon: "tiktok" as const },
+                    { id: "youtube", label: "YouTube", icon: "youtube" as const },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setPlatform(opt.id);
+                      setChannelKey("all");
+                    }}
+                    className={`inline-flex h-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition ${
+                      platform === opt.id
+                        ? "bg-white text-[#17243D] shadow-sm dark:bg-[#1877F2]/20 dark:text-white"
+                        : `${inboxUi.textSecondary} hover:text-[#17243D] dark:hover:text-white`
+                    }`}
+                  >
+                    {opt.icon && <PlatformIcon icon={opt.icon} className="h-3.5 w-3.5" />}
+                    {opt.label}
+                  </button>
+                ))}
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1 lg:w-64">
-                  <LuSearch className={`pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${inboxUi.textMuted}`} />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Tìm tiêu đề, kênh..."
-                    className={`h-9 w-full rounded-xl border pl-8 pr-3 text-xs ${inboxUi.inset} ${inboxUi.textPrimary}`}
-                  />
-                </div>
-                <div className={`inline-flex rounded-xl p-1 ${inboxUi.inset}`}>
-                  <button
-                    type="button"
-                    onClick={() => setView("grid")}
-                    title="Dạng lưới"
-                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                      view === "grid"
-                        ? "bg-white text-[#1877F2] shadow-sm dark:bg-[#1877F2]/20"
-                        : inboxUi.textMuted
-                    }`}
-                  >
-                    <LuLayoutGrid className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setView("table")}
-                    title="Dạng bảng"
-                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                      view === "table"
-                        ? "bg-white text-[#1877F2] shadow-sm dark:bg-[#1877F2]/20"
-                        : inboxUi.textMuted
-                    }`}
-                  >
-                    <LuList className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              <select
+                value={channelKey}
+                onChange={(e) => setChannelKey(e.target.value)}
+                aria-label="Lọc theo kênh"
+                className={`h-9 max-w-[180px] shrink-0 rounded-xl border px-2.5 text-[12.5px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
+              >
+                <option value="all">Tất cả kênh ({channelOptions.length})</option>
+                {channelOptions.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    [{platformLabel(c.platform)}] {c.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={period}
+                onChange={(e) => setPeriod(e.target.value as PeriodFilter)}
+                aria-label="Khoảng thời gian"
+                className={`h-9 shrink-0 rounded-xl border px-2.5 text-[12.5px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
+              >
+                <option value="7">7 ngày</option>
+                <option value="28">28 ngày</option>
+                <option value="90">90 ngày</option>
+                <option value="all">Tất cả</option>
+              </select>
+
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKey)}
+                aria-label="Sắp xếp"
+                className={`h-9 shrink-0 rounded-xl border px-2.5 text-[12.5px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
+              >
+                <option value="newest">Mới nhất</option>
+                <option value="views">Lượt xem</option>
+                <option value="engagement">Tương tác</option>
+              </select>
+
+              <div className="relative min-w-[160px] flex-1">
+                <LuSearch className={`pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${inboxUi.textMuted}`} />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Tìm tiêu đề, kênh..."
+                  className={`h-9 w-full rounded-xl border pl-8 pr-3 text-[12.5px] ${inboxUi.inset} ${inboxUi.textPrimary}`}
+                />
+              </div>
+
+              <div className={`inline-flex h-9 shrink-0 items-center rounded-xl p-0.5 ${inboxUi.inset}`}>
+                <button
+                  type="button"
+                  onClick={() => setView("grid")}
+                  aria-label="Hiển thị dạng lưới"
+                  aria-pressed={view === "grid"}
+                  title="Dạng lưới"
+                  className={`flex h-full w-8 items-center justify-center rounded-lg ${
+                    view === "grid"
+                      ? "bg-white text-[#1877F2] shadow-sm dark:bg-[#1877F2]/20"
+                      : inboxUi.textMuted
+                  }`}
+                >
+                  <LuLayoutGrid className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView("table")}
+                  aria-label="Hiển thị dạng bảng"
+                  aria-pressed={view === "table"}
+                  title="Dạng bảng"
+                  className={`flex h-full w-8 items-center justify-center rounded-lg ${
+                    view === "table"
+                      ? "bg-white text-[#1877F2] shadow-sm dark:bg-[#1877F2]/20"
+                      : inboxUi.textMuted
+                  }`}
+                >
+                  <LuList className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
 

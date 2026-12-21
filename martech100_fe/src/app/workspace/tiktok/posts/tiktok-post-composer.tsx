@@ -6,6 +6,7 @@ import { TikTokPageHeader } from "../workspace-ui";
 import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { WorkspaceConnectEmptyState } from "@/app/components/ui-primitives";
 import {
   TikTokIcon,
   VideoIcon,
@@ -377,9 +378,10 @@ export function TikTokPostComposer({
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,1fr)]">
           <section
             id="tiktok-publish-content"
-            className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111F35]"
+            className="rounded-2xl border border-app-border bg-app-surface p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
           >
-            <h2 className="text-lg font-semibold dark:text-white">
+            <h2 className="flex items-center gap-2 text-base font-bold text-app-ink">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-app-primary-soft text-xs font-bold text-app-primary-ink">1</span>
               {pc("contentSectionTitle")}
             </h2>
             <label
@@ -445,16 +447,25 @@ export function TikTokPostComposer({
             </span>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111F35]">
-            <h2 className="text-lg font-semibold dark:text-white">
+          <section className="rounded-2xl border border-app-border bg-app-surface p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <h2 className="flex items-center gap-2 text-base font-bold text-app-ink">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-app-primary-soft text-xs font-bold text-app-primary-ink">2</span>
               {pc("channelsSectionTitle")}
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-app-ink-muted">
               {pc.rich("channelsSectionDescription", {
                 code: (chunks) => <code>{chunks}</code>,
               })}
             </p>
             <div className="mt-4 max-h-[620px] space-y-3 overflow-y-auto">
+              {!accounts.length && !loadError && (
+                <WorkspaceConnectEmptyState
+                  platform="tiktok"
+                  title="Chưa kết nối tài khoản TikTok"
+                  description="Hãy kết nối ít nhất một tài khoản TikTok có quyền đăng video trước khi xuất bản."
+                  ctaLabel="Kết nối TikTok"
+                />
+              )}
               {visible.map((account) => {
                 const choice = choices[account.openId];
                 const canPost = account.scopes.includes("video.publish");

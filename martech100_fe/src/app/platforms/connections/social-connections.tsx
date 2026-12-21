@@ -14,7 +14,6 @@ import {
   LuCircleCheck,
   LuLayers,
   LuLink2,
-  LuPlus,
   LuRefreshCw,
   LuSearch,
   LuSparkles,
@@ -123,20 +122,51 @@ export function SocialConnections({
   const managePlatform = platforms.find((id) => id === manage);
 
   return (
-    <div className="min-h-screen bg-app-canvas text-app-ink lg:grid lg:grid-cols-[230px_minmax(0,1fr)]">
-      <PlatformHubSidebar activeItem="connections" />
+    <div className="min-h-screen bg-app-canvas text-app-ink lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+      <PlatformHubSidebar
+        activeItem="connections"
+        activeConnectionSection={managePlatform ?? "all"}
+      />
       <main className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
         <div className="mx-auto max-w-6xl">
-          <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-3 flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"
+          >
+            <Link href="/platforms" className="transition hover:text-app-primary">
+              Martech100
+            </Link>
+            <LuChevronRight className="size-3.5 opacity-60" aria-hidden="true" />
+            {managePlatform ? (
+              <>
+                <Link
+                  href="/platforms/connections?platform=all"
+                  className="transition hover:text-app-primary"
+                >
+                  {t("title")}
+                </Link>
+                <LuChevronRight className="size-3.5 opacity-60" aria-hidden="true" />
+                <span aria-current="page" className="font-semibold text-app-ink">
+                  {platformInfo[managePlatform].name}
+                </span>
+              </>
+            ) : (
+              <span aria-current="page" className="font-semibold text-app-ink">
+                {t("title")}
+              </span>
+            )}
+          </nav>
+
+          <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-blue-500/25 bg-gradient-to-br from-blue-500/15 via-indigo-500/10 to-cyan-500/10 text-blue-700 shadow-xs dark:text-blue-300">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-app-border bg-app-primary-soft text-app-primary-ink">
                 <LuLink2 className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                <h1 className="text-[24px] font-bold tracking-[-0.03em] sm:text-[28px]">
                   {t("title")}
                 </h1>
-                <p className="mt-1.5 max-w-2xl text-sm text-app-ink-muted">
+                <p className="mt-1 max-w-2xl text-sm text-app-ink-muted">
                   {t("subtitle")}
                 </p>
               </div>
@@ -144,15 +174,15 @@ export function SocialConnections({
           </header>
 
           {isLoading ? (
-            <p role="status" className="text-sm text-app-ink-muted">
-              {t("loading")}
-            </p>
+            <div role="status" aria-label={t("loading")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((idx) => (
+                <div key={idx} className="h-24 animate-pulse rounded-2xl border border-app-border bg-app-surface" />
+              ))}
+            </div>
           ) : user ? (
             <Suspense
               fallback={
-                <p role="status" className="text-sm text-app-ink-muted">
-                  {t("loading")}
-                </p>
+                <div role="status" aria-label={t("loading")} className="h-48 animate-pulse rounded-2xl border border-app-border bg-app-surface" />
               }
             >
               <ConnectionsView
@@ -162,9 +192,15 @@ export function SocialConnections({
               />
             </Suspense>
           ) : (
-            <Link className="font-medium underline" href="/login">
-              {t("login")}
-            </Link>
+            <div className="rounded-2xl border border-app-border bg-app-surface p-8 text-center shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+              <p className="text-sm text-app-ink-muted">Vui lòng đăng nhập để quản lý kết nối nền tảng.</p>
+              <Link
+                className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-app-primary px-5 text-sm font-semibold text-white transition hover:bg-app-primary-hover"
+                href="/login"
+              >
+                {t("login")}
+              </Link>
+            </div>
           )}
         </div>
       </main>
@@ -189,11 +225,12 @@ function ConnectionsView({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-app-border bg-app-raised px-4 py-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-3">
           <Link
-            className="inline-flex items-center gap-1.5 rounded-xl border border-app-border bg-app-canvas px-3 py-1.5 text-sm font-medium text-app-ink transition hover:border-blue-500/40 hover:text-blue-700 dark:hover:text-blue-300"
+            title={t("backToList")}
+            aria-label={t("backToList")}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-app-border bg-app-canvas text-app-ink-muted transition hover:border-blue-500/40 hover:bg-app-muted hover:text-app-ink"
             href={connectionUrl(filter)}
           >
             <LuArrowLeft className="size-4" aria-hidden="true" />
-            {t("backToList")}
           </Link>
           <div className="flex items-center gap-2 text-sm font-semibold">
             <span
@@ -213,15 +250,16 @@ function ConnectionsView({
             <Link
               key={id}
               href={connectionUrl(filter, id)}
+              title={platformInfo[id].name}
+              aria-label={platformInfo[id].name}
               aria-current={id === platform ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
                 id === platform
                   ? PLATFORM_THEME[id].activePill
                   : "border-app-border bg-app-canvas text-app-ink-muted hover:bg-app-muted hover:text-app-ink"
               }`}
             >
-              <PlatformIcon icon={id} className="size-3.5" daylight />
-              {platformInfo[id].name}
+              <PlatformIcon icon={id} className="size-4" daylight />
             </Link>
           ))}
         </div>
@@ -451,10 +489,18 @@ function Connections({ filter }: { filter: FilterValue }) {
                 key={id}
                 type="button"
                 aria-pressed={isActive}
+                title={id === "all" ? t("all") : platformInfo[id].name}
+                aria-label={
+                  id === "all"
+                    ? `${t("all")} (${count})`
+                    : `${platformInfo[id].name} (${count})`
+                }
                 onClick={() =>
                   router.replace(connectionUrl(id), { scroll: false })
                 }
-                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-blue-500 sm:text-sm ${
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-blue-500 ${
+                  id === "all" ? "px-3" : "px-2.5"
+                } ${
                   isActive
                     ? id === "all"
                       ? "border-blue-500/50 bg-blue-500/12 text-blue-700 shadow-xs dark:text-blue-300"
@@ -462,10 +508,11 @@ function Connections({ filter }: { filter: FilterValue }) {
                     : "border-transparent bg-app-canvas/60 text-app-ink-muted hover:border-app-border hover:bg-app-muted hover:text-app-ink"
                 }`}
               >
-                {id !== "all" && (
-                  <PlatformIcon icon={id} className="size-4" daylight />
+                {id === "all" ? (
+                  <span>{t("all")}</span>
+                ) : (
+                  <PlatformIcon icon={id} className="size-[18px]" daylight />
                 )}
-                <span>{id === "all" ? t("all") : platformInfo[id].name}</span>
                 <span className="rounded-full bg-app-muted px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-app-ink-muted">
                   {count}
                 </span>
@@ -481,7 +528,7 @@ function Connections({ filter }: { filter: FilterValue }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-initial">
+          <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-initial md:w-80">
             <LuSearch
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-app-ink-muted"
               aria-hidden="true"
@@ -543,46 +590,27 @@ function Connections({ filter }: { filter: FilterValue }) {
         </div>
       )}
 
-      {/* Attention Required Group */}
-      <section
-        aria-labelledby="connections-attention"
-        className={`overflow-hidden rounded-2xl border bg-app-raised shadow-xs ${
-          attention.length > 0
-            ? "border-amber-500/40"
-            : "border-app-border"
-        }`}
-      >
-        <div
-          className={`flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 ${
-            attention.length > 0
-              ? "bg-gradient-to-r from-amber-500/12 via-amber-500/5 to-transparent"
-              : ""
-          }`}
+      {/* Attention Required Group (only when there are items needing action) */}
+      {attention.length > 0 && (
+        <section
+          aria-labelledby="connections-attention"
+          className="overflow-hidden rounded-2xl border border-amber-500/40 bg-app-raised shadow-xs"
         >
-          <h2
-            id="connections-attention"
-            className="flex items-center gap-2 text-sm font-bold sm:text-base"
-          >
-            {attention.length > 0 || pending || failed.length > 0 ? (
+          <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-amber-500/12 via-amber-500/5 to-transparent px-4 py-3.5 sm:px-5">
+            <h2
+              id="connections-attention"
+              className="flex items-center gap-2 text-sm font-bold sm:text-base"
+            >
               <LuCircleAlert
                 className="size-5 text-amber-600 dark:text-amber-400"
                 aria-hidden="true"
               />
-            ) : (
-              <LuCircleCheck
-                className="size-5 text-emerald-600 dark:text-emerald-400"
-                aria-hidden="true"
-              />
-            )}
-            <span>{t("attention")}</span>
-            {attention.length > 0 && (
+              <span>{t("attention")}</span>
               <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold tabular-nums text-amber-800 dark:text-amber-200">
                 {attention.length}
               </span>
-            )}
-          </h2>
-        </div>
-        {attention.length > 0 ? (
+            </h2>
+          </div>
           <ConnectionList
             rows={attention}
             filter={filter}
@@ -590,78 +618,52 @@ function Connections({ filter }: { filter: FilterValue }) {
             resetKey={`${filter}:${normalizedSearch}`}
             defaultPageSize={5}
           />
-        ) : (
-          <p className="border-t border-app-border/60 px-4 py-3.5 text-sm text-app-ink-muted sm:px-5">
-            {t(
-              pending
-                ? "checking"
-                : failed.length
-                  ? "attentionIncomplete"
-                  : scopedRows.length > 0
-                    ? "attentionHealthy"
-                    : "attentionEmpty",
-            )}
-          </p>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Main Connections Directory */}
-      <section
-        aria-labelledby="connections-list"
-        className="overflow-hidden rounded-2xl border border-app-border bg-app-raised shadow-xs"
-      >
-        <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-          <h2 id="connections-list" className="text-sm font-bold sm:text-base">
-            {t("other")}
-          </h2>
-          {remaining.length > 0 && (
-            <span className="rounded-full bg-app-muted px-2.5 py-0.5 text-xs font-semibold tabular-nums text-app-ink-muted">
-              {remaining.length}
-            </span>
-          )}
-        </div>
-        {remaining.length > 0 && (
-          <ConnectionList
-            rows={remaining}
-            filter={filter}
-            resetKey={`${filter}:${normalizedSearch}`}
-            defaultPageSize={10}
-            pageSizeOptions={[10, 20, 50]}
-          />
-        )}
-        {pending && (
-          <div
-            role="status"
-            className="space-y-2 border-t border-app-border px-4 py-4 sm:px-5"
-          >
-            <p className="text-sm text-app-ink-muted">{t("loading")}</p>
-            <div className="h-12 animate-pulse rounded-xl bg-app-muted/70" />
-          </div>
-        )}
-        {!pending && !remaining.length && (
-          <div className="border-t border-app-border px-4 py-6 sm:px-5">
-            <p className="text-sm text-app-ink-muted">
-              {normalizedSearch && scopedRows.length > 0
-                ? t("noSearchMatch")
-                : t(attention.length ? "noOther" : "empty")}
-            </p>
-            {!scopedRows.length && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {manage.map((platform) => (
-                  <Link
-                    key={platform}
-                    href={connectionUrl(filter, platform)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/35 bg-blue-500/10 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-500/15 dark:text-blue-300"
-                  >
-                    <LuPlus className="size-3.5" aria-hidden="true" />
-                    {t("setupPlatform", { name: platformInfo[platform].name })}
-                  </Link>
-                ))}
-              </div>
+      {/* Connected Accounts Directory (hidden when empty & not searching/loading) */}
+      {(pending ||
+        remaining.length > 0 ||
+        (Boolean(normalizedSearch) && scopedRows.length > 0)) && (
+        <section
+          aria-labelledby="connections-list"
+          className="overflow-hidden rounded-2xl border border-app-border bg-app-raised shadow-xs"
+        >
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <h2 id="connections-list" className="text-sm font-bold sm:text-base">
+              Tài khoản đã kết nối
+            </h2>
+            {remaining.length > 0 && (
+              <span className="rounded-full bg-app-muted px-2.5 py-0.5 text-xs font-semibold tabular-nums text-app-ink-muted">
+                {remaining.length}
+              </span>
             )}
           </div>
-        )}
-      </section>
+          {remaining.length > 0 && (
+            <ConnectionList
+              rows={remaining}
+              filter={filter}
+              resetKey={`${filter}:${normalizedSearch}`}
+              defaultPageSize={10}
+              pageSizeOptions={[10, 20, 50]}
+            />
+          )}
+          {pending && (
+            <div
+              role="status"
+              className="space-y-2 border-t border-app-border px-4 py-4 sm:px-5"
+            >
+              <p className="text-sm text-app-ink-muted">{t("loading")}</p>
+              <div className="h-12 animate-pulse rounded-xl bg-app-muted/70" />
+            </div>
+          )}
+          {!pending && !remaining.length && normalizedSearch && scopedRows.length > 0 && (
+            <div className="border-t border-app-border px-4 py-6 sm:px-5">
+              <p className="text-sm text-app-ink-muted">{t("noSearchMatch")}</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Platform Quick-Manage / Setup Launchpad */}
       <section aria-labelledby="connections-manage-platforms" className="pt-1">
@@ -877,7 +879,7 @@ function ConnectionList({
               <Link
                 href={connectionUrl(filter, row.platform)}
                 aria-label={t("manageItem", { name: displayName })}
-                className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${
                   attention
                     ? "bg-amber-600 text-white shadow-xs hover:bg-amber-700"
                     : "border border-app-border bg-app-canvas text-app-ink hover:border-blue-500/40 hover:text-blue-700 dark:hover:text-blue-300"
@@ -910,7 +912,7 @@ function ConnectionList({
                     setPageSize(Number(event.target.value));
                     setPage(1);
                   }}
-                  className="h-7 rounded-lg border border-app-border bg-app-canvas px-2 text-xs font-semibold text-app-ink outline-none focus:border-blue-500/60"
+                  className="h-8 rounded-lg border border-app-border bg-app-canvas px-2 text-xs font-semibold text-app-ink outline-none focus:border-blue-500/60"
                 >
                   {pageSizeOptions.map((option) => (
                     <option key={option} value={option}>

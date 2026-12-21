@@ -133,7 +133,13 @@ function ForgotPasswordForm() {
       </div>
 
       <header className={styles.panelHeader}>
-        <p className={styles.eyebrow}>{t("eyebrow")}</p>
+        <p className={styles.eyebrow}>
+          {step === "email" ? "BƯỚC 1 / 2 · EMAIL" : "BƯỚC 2 / 2 · ĐẶT LẠI MẬT KHẨU"}
+        </p>
+        <div aria-hidden="true" className="mb-3 flex gap-1.5">
+          <span className="h-1.5 flex-1 rounded-full bg-blue-600" />
+          <span className={`h-1.5 flex-1 rounded-full transition-colors ${step === "reset" ? "bg-blue-600" : "bg-slate-400/30"}`} />
+        </div>
         <h2 id="forgot-title">{step === "email" ? t("title") : t("resetTitle")}</h2>
         <p>
           {step === "email"

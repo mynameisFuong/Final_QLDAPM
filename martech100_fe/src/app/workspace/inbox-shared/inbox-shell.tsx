@@ -21,6 +21,8 @@ export type InboxShellProps = {
   chat?: ReactNode;
   detail?: ReactNode;
   activeThread?: ReactNode;
+  /** When false on `2xl+`, collapses the right detail column so the chat canvas expands full width. */
+  detailOpen?: boolean;
   /** Optional slide-over drawer for detail content below `2xl`. */
   detailDrawerOpen?: boolean;
   detailDrawerAriaLabel?: string;
@@ -44,6 +46,7 @@ export function InboxShell({
   chat,
   detail,
   activeThread,
+  detailOpen = true,
   detailDrawerOpen = false,
   detailDrawerAriaLabel = "Thông tin chi tiết",
   detailDrawerCloseLabel = "Đóng bảng thông tin",
@@ -66,13 +69,15 @@ export function InboxShell({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [detailDrawerOpen, onCloseDetailDrawer]);
 
+  const showDetailTrack = detailOpen && (Boolean(detail) || Boolean(activeThread));
+
   return (
     <main
       ref={viewportRef}
       className={
         mobileView === "chat"
-          ? "flex h-[calc(var(--chat-viewport-height,100dvh)-72px)] min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 md:gap-4 md:px-5 md:pb-4 md:pt-4 lg:gap-[18px] lg:pt-5"
-          : "flex h-[calc(var(--chat-viewport-height,100dvh)-72px)] w-full min-w-0 flex-col gap-4 overflow-hidden px-4 pb-4 pt-4 sm:px-5 lg:gap-[18px] lg:pt-5"
+          ? "flex h-[calc(var(--chat-viewport-height,100dvh)-68px)] min-h-0 w-full min-w-0 flex-col gap-2.5 overflow-hidden px-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-3.5 md:px-4 md:pb-3 md:pt-3"
+          : "flex h-[calc(var(--chat-viewport-height,100dvh)-68px)] w-full min-w-0 flex-col gap-2.5 overflow-hidden px-2.5 pb-2.5 pt-2.5 sm:px-3.5 md:px-4 md:pb-3 md:pt-3"
       }
     >
       {header && (
@@ -83,7 +88,13 @@ export function InboxShell({
 
       {banners && <div className="shrink-0 space-y-2">{banners}</div>}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(340px,390px)_minmax(0,1fr)_minmax(300px,328px)]">
+      <div
+        className={`grid min-h-0 flex-1 grid-cols-1 gap-2.5 md:grid-cols-[minmax(300px,344px)_minmax(0,1fr)] ${
+          showDetailTrack
+            ? "2xl:grid-cols-[minmax(320px,360px)_minmax(0,1fr)_minmax(290px,320px)]"
+            : "2xl:grid-cols-[minmax(320px,360px)_minmax(0,1fr)]"
+        }`}
+      >
         {list}
         {activeThread ?? (
           <>

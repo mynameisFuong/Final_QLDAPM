@@ -628,7 +628,7 @@ function FindPeopleDialog({
             )}
 
             {!liveResult && !searchError && hasSearchedPhone && !searching && (
-              <div className="mb-5 rounded-xl border border-dashed border-[#DCE4F0] px-4 py-6 text-center text-xs text-[#8290A8] dark:border-[rgba(120,160,220,0.2)] dark:text-[#6B7A91]">
+              <div className="mb-5 rounded-xl border border-dashed border-[#DCE4F0] px-4 py-6 text-center text-xs text-[#8290A8] dark:border-[rgba(120,160,220,0.2)] dark:text-[#B8C7DC]">
                 {t("noDirectResult")}
               </div>
             )}
@@ -660,7 +660,7 @@ function FindPeopleDialog({
                         <p className="truncate text-[13px] font-semibold text-[#17243D] dark:text-[#E6EDF7]">
                           {name}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-[#8290A8] dark:text-[#6B7A91]">
+                        <p className="mt-0.5 truncate text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
                           {t("zaloIdShort", { id: conversation.threadId })}
                         </p>
                       </div>
@@ -694,7 +694,7 @@ function FindPeopleDialog({
                 })}
               </ul>
             ) : (
-              <p className="rounded-xl border border-dashed border-[#DCE4F0] px-4 py-6 text-center text-xs text-[#8290A8] dark:border-[rgba(120,160,220,0.2)] dark:text-[#6B7A91]">
+              <p className="rounded-xl border border-dashed border-[#DCE4F0] px-4 py-6 text-center text-xs text-[#8290A8] dark:border-[rgba(120,160,220,0.2)] dark:text-[#B8C7DC]">
                 {t("noMatchingSyncedContact")}
               </p>
             )}
@@ -710,7 +710,7 @@ function FindPeopleDialog({
               </p>
             )}
             {!profile && !profileError && (
-              <p className="mt-3 text-xs leading-5 text-[#8290A8] dark:text-[#6B7A91]">
+              <p className="mt-3 text-xs leading-5 text-[#8290A8] dark:text-[#B8C7DC]">
                 {t("viewProfileHint")}
               </p>
             )}
@@ -725,7 +725,7 @@ function FindPeopleDialog({
                     <p className="truncate text-sm font-bold text-[#17243D] dark:text-[#E6EDF7]">
                       {profile.displayName || profile.zaloName || t("zaloUserFallback")}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#8290A8] dark:text-[#6B7A91]">
+                    <p className="mt-0.5 text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
                       {friendshipStatusLabel(profile.friendshipStatus, ts)}
                     </p>
                   </div>
@@ -733,7 +733,7 @@ function FindPeopleDialog({
                 <dl className="mt-4 space-y-2 text-xs">
                   {profile.phone && (
                     <div className="rounded-xl bg-white px-3 py-2 dark:bg-[#111F35]">
-                      <dt className="text-[#8290A8] dark:text-[#6B7A91]">{t("phoneNumberLabel")}</dt>
+                      <dt className="text-[#8290A8] dark:text-[#B8C7DC]">{t("phoneNumberLabel")}</dt>
                       <dd className="mt-0.5 font-semibold text-[#17243D] dark:text-[#E6EDF7]">
                         {profile.phone}
                       </dd>
@@ -741,7 +741,7 @@ function FindPeopleDialog({
                   )}
                   {profile.status && (
                     <div className="rounded-xl bg-white px-3 py-2 dark:bg-[#111F35]">
-                      <dt className="text-[#8290A8] dark:text-[#6B7A91]">{t("statusLabel")}</dt>
+                      <dt className="text-[#8290A8] dark:text-[#B8C7DC]">{t("statusLabel")}</dt>
                       <dd className="mt-0.5 break-words font-medium text-[#17243D] dark:text-[#E6EDF7]">
                         {profile.status}
                       </dd>
@@ -749,7 +749,7 @@ function FindPeopleDialog({
                   )}
                   {profile.dateOfBirthText && (
                     <div className="rounded-xl bg-white px-3 py-2 dark:bg-[#111F35]">
-                      <dt className="text-[#8290A8] dark:text-[#6B7A91]">{t("dateOfBirthLabel")}</dt>
+                      <dt className="text-[#8290A8] dark:text-[#B8C7DC]">{t("dateOfBirthLabel")}</dt>
                       <dd className="mt-0.5 font-medium text-[#17243D] dark:text-[#E6EDF7]">
                         {profile.dateOfBirthText}
                       </dd>

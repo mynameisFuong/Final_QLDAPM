@@ -381,7 +381,7 @@ export function TikTokVideosDashboard({
             type="button"
             onClick={() => void synchronizeVideos()}
             disabled={loading || !hasVideoScope}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DCE4F1] bg-white px-4 text-sm font-semibold text-[#415674] transition hover:border-[#B8C9E3] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3.5 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshIcon
               className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}

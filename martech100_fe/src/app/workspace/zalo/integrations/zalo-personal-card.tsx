@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
+import { ActionMenu, buttonClass } from "@/app/components/ui-primitives";
 import { useZaloPersonalConnection } from "@/hooks/use-zalo-personal-connection";
 import type { ZaloPersonalAccount } from "@/services/integrations";
 import {
@@ -156,15 +157,27 @@ function AccountRow({
         )}
       </div>
 
-      <div className="col-span-2 ml-auto flex max-w-full flex-wrap items-center gap-1.5">
-        {account.connected && (
+      <div className="col-span-2 ml-auto flex max-w-full shrink-0 items-center gap-1.5">
+        {canRescanQr ? (
+          <button
+            type="button"
+            onClick={onRescanQr}
+            disabled={rescanDisabled || reconnecting || disconnecting}
+            aria-label={t("rescanQrAria", { name })}
+            title={t("rescanQrTitle")}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-app-primary-soft px-2.5 text-xs font-semibold text-app-primary-ink transition hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
+          >
+            <QrCodeIcon className="h-3.5 w-3.5" />
+            <span>QR</span>
+          </button>
+        ) : account.connected ? (
           <button
             type="button"
             onClick={onRefresh}
             disabled={refreshing || disconnecting}
             aria-label={t("refreshAria", { name })}
             title={t("refreshTitle")}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#D9E2F0] bg-white px-2.5 text-[12px]! font-semibold! text-[#52627A] transition hover:border-[#B9D2FF] hover:bg-[#F7FAFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className={buttonClass("secondary", "xs", "rounded-lg")}
           >
             {refreshing ? (
               <LoadingSpinner className="h-3 w-3" />
@@ -173,27 +186,14 @@ function AccountRow({
             )}
             {t("refresh")}
           </button>
-        )}
-        {canRescanQr && (
-          <button
-            type="button"
-            onClick={onRescanQr}
-            disabled={rescanDisabled || reconnecting || disconnecting}
-            aria-label={t("rescanQrAria", { name })}
-            title={t("rescanQrTitle")}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#B9D2FF] bg-[#EEF5FF] text-[#0068FF] transition hover:border-[#0068FF] hover:bg-[#E0EDFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20"
-          >
-            <QrCodeIcon className="h-4 w-4" />
-          </button>
-        )}
-        {canReconnect && (
+        ) : canReconnect ? (
           <button
             type="button"
             onClick={onReconnect}
             disabled={reconnecting || disconnecting}
             aria-label={t("reconnectAria", { name })}
             title={t("reconnectTitle")}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#D9E2F0] bg-white px-2.5 text-[12px]! font-semibold! text-[#2563EB] transition hover:border-[#B9D2FF] hover:bg-[#F7FAFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-800"
+            className={buttonClass("secondary", "xs", "rounded-lg")}
           >
             {reconnecting ? (
               <LoadingSpinner className="h-3 w-3" />
@@ -202,17 +202,35 @@ function AccountRow({
             )}
             {t("reconnect")}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={onDisconnect}
-          disabled={disconnecting}
-          aria-label={t("disconnectAria", { name })}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 text-[12px]! font-semibold! text-rose-600 transition hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/20"
-        >
-          {disconnecting && <LoadingSpinner className="h-3 w-3" />}
-          {t("disconnect")}
-        </button>
+        ) : null}
+        <ActionMenu
+          size="xs"
+          ariaLabel={`Thao tác tài khoản ${name}`}
+          items={[
+            ...(canRescanQr && account.connected
+              ? [{
+                  label: t("refresh"),
+                  icon: <RefreshIcon className="h-3.5 w-3.5" />,
+                  onClick: onRefresh,
+                  disabled: refreshing || disconnecting,
+                }]
+              : []),
+            ...(canRescanQr && canReconnect
+              ? [{
+                  label: t("reconnect"),
+                  icon: <RefreshIcon className="h-3.5 w-3.5" />,
+                  onClick: onReconnect,
+                  disabled: reconnecting || disconnecting,
+                }]
+              : []),
+            {
+              label: t("disconnect"),
+              onClick: onDisconnect,
+              disabled: disconnecting,
+              danger: true,
+            },
+          ]}
+        />
       </div>
     </li>
   );
