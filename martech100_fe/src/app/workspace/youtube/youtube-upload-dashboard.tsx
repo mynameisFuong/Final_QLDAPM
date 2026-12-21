@@ -332,7 +332,7 @@ export function YouTubeUploadDashboard() {
       activeItem="youtube-upload"
       searchValue={channelSearch}
       onSearchChange={setChannelSearch}
-      searchPlaceholder="Tìm kênh YouTube để đăng…"
+      showSearch={false}
       mobileTitle={t("upload.title")}
     >
       <ConfirmDialog

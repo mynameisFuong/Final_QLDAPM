@@ -59,14 +59,14 @@ export function VideoPageHeader({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <h1
-            className={`text-[24px] font-bold leading-tight tracking-[-0.03em] sm:text-[28px] ${videoUi.textPrimary}`}
+            className={`text-[24px] font-bold leading-[1.25] tracking-[-0.018em] sm:text-[26px] ${videoUi.textPrimary}`}
           >
             {title}
           </h1>
           {badge}
         </div>
         {description && (
-          <p className={`mt-1 max-w-2xl text-[13px] leading-5 ${videoUi.textSecondary}`}>
+          <p className={`mt-1.5 max-w-2xl text-[13.5px] leading-[1.55] ${videoUi.textSecondary}`}>
             {description}
           </p>
         )}

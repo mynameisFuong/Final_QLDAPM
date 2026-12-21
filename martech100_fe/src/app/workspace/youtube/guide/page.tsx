@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, BookOpen, CirclePlay, Info, Link2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CirclePlay, Info } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { VideoPageHeader } from "@/app/workspace/video-shared";
 import { buttonClass } from "@/app/components/ui-primitives";
@@ -47,13 +47,6 @@ export default function YouTubeGuidePage() {
         ]}
         title="Hướng dẫn sử dụng YouTube"
         description="Kết nối kênh YouTube với Martech100 theo từng bước hướng dẫn bên dưới."
-        actions={
-          <Link href="/platforms/connections?platform=youtube&manage=youtube" className={buttonClass("primary", "sm")}>
-            <Link2 className="h-4 w-4" aria-hidden="true" />
-            Đi tới Kết nối
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        }
       />
 
 

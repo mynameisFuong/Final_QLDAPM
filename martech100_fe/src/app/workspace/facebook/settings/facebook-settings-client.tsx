@@ -673,17 +673,6 @@ export function FacebookSettingsClient({
                 ? t("noPagesDescription")
                 : t("notConnectedDescription")}
             </p>
-            {!isConnected && (
-              <button
-                type="button"
-                onClick={() => void connectFacebook()}
-                disabled={connecting}
-                className="mt-4 inline-flex h-9 items-center gap-2 rounded-xl bg-[#1877F2] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1366D6] disabled:cursor-wait disabled:opacity-65"
-              >
-                <LinkIcon className="h-3.5 w-3.5" />
-                {t("connect")}
-              </button>
-            )}
           </div>
         )}
       </section>

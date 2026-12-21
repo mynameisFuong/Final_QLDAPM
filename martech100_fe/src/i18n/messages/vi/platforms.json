@@ -3,7 +3,7 @@
     "facebookConnection": "Kết nối Facebook",
     "facebookAccess": "Quyền truy cập Trang",
     "backToList": "Quay lại danh sách kết nối",
-    "title": "Kết nối mạng xã hội",
+    "title": "Kết nối kênh",
     "subtitle": "Xem và quản lý các kết nối Zalo, Facebook, TikTok và YouTube.",
     "loading": "Đang tải kết nối…",
     "login": "Đăng nhập để xem các kết nối",
@@ -104,7 +104,7 @@
   },
   "sidebar": {
     "nav": {
-      "connections": "Kết nối mạng xã hội",
+      "connections": "Kết nối kênh",
       "platforms": "Nền tảng",
       "notifications": "Thông báo",
       "app": "App",

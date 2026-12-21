@@ -2,16 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import {
-  LuLogOut,
   LuShieldCheck,
   LuUserRound,
 } from "react-icons/lu";
-import { HubPageShell, buttonClass } from "@/app/components/ui-primitives";
+import { HubPageShell } from "@/app/components/ui-primitives";
 import { useAuth } from "@/context/AuthContext";
 
 export default function AccountPage() {
   const t = useTranslations("account");
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading } = useAuth();
   const initial = (user?.name || user?.username || "M").charAt(0).toUpperCase();
 
   function roleLabel(role?: string) {
@@ -27,20 +26,10 @@ export default function AccountPage() {
       description={t("subtitle")}
       icon={LuUserRound}
       maxWidth="max-w-[780px]"
-      actions={
-        <button
-          type="button"
-          onClick={() => void logout()}
-          className={buttonClass("danger", "sm")}
-        >
-          <LuLogOut className="h-4 w-4" aria-hidden="true" />
-          {t("logout")}
-        </button>
-      }
     >
       <section className="rounded-2xl border border-app-border bg-app-surface p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-app-primary text-2xl font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.28)]">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-2xl font-bold text-white shadow-[0_8px_20px_rgba(14,165,233,0.28)]">
             {initial}
           </span>
           <div className="min-w-0">

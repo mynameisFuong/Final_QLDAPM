@@ -126,6 +126,7 @@ export default function FacebookPagesPage() {
       activeItem="fanpage"
       searchValue={query}
       onSearchChange={setQuery}
+      showSearch={false}
       mobileTitle={t("breadcrumbCurrent")}
     >
       <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-6 lg:px-7">

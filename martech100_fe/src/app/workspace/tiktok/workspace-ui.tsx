@@ -32,18 +32,24 @@ export type VideoPeriod = "7" | "30" | "90" | "custom";
 export function TikTokPageHeader({
   page,
   actions,
+  hideBreadcrumbs = false,
 }: {
   page: "reports" | "growth" | "videos" | "posts" | "comments" | "accounts";
   actions?: ReactNode;
+  hideBreadcrumbs?: boolean;
 }) {
   const t = useTranslations("workspaceTiktok.unified");
   return (
     <VideoPageHeader
-      breadcrumbs={[
-        { label: "Martech100", href: "/platforms" },
-        { label: "TikTok", href: "/workspace/tiktok/reports" },
-        { label: t(page) },
-      ]}
+      breadcrumbs={
+        hideBreadcrumbs
+          ? undefined
+          : [
+              { label: "Martech100", href: "/platforms" },
+              { label: "TikTok", href: "/workspace/tiktok/reports" },
+              { label: t(page) },
+            ]
+      }
       title={t(`${page}Title`)}
       description={t(`${page}Description`)}
       actions={actions}

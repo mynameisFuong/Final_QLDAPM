@@ -272,8 +272,6 @@ export function OverviewDashboard() {
 
         <section className="mt-3.5 grid min-w-0 grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.9fr)]">
           <ActivityTrendCard
-            period={period}
-            onPeriodChange={setPeriod}
             data={overview?.daily ?? []}
             loading={overviewLoading}
             hasError={Boolean(overviewError)}
