@@ -129,9 +129,9 @@ export default function ZaloOverviewPage() {
 
   return <div className={styles.scope}>
     <DashboardShell platform="zalo" activeItem="overview" searchValue={query} onSearchChange={setQuery} searchPlaceholder={t("searchPlaceholder")} mobileTitle={t("mobileTitle")}>
-      <main className={styles.main}>
-        <div className={styles.breadcrumb}><Link href="/platforms">{t("breadcrumbHome")}</Link><ChevronRight size={13} aria-hidden /><span>{t("breadcrumbCurrent")}</span></div>
-        <div className={styles.heading}><div><h1>{t("heading")}</h1><p>{t("headingDescription")}</p></div><div className={styles.dateControl}>{filter}<span>{rangeLabel(range)}</span></div></div>
+      <main id="main-content" className={styles.main}>
+        <div className={styles.breadcrumb}><Link href="/platforms">{t("breadcrumbHome")}</Link><ChevronRight size={13} aria-hidden /><Link href="/workspace/zalo">{t("breadcrumbCurrent")}</Link><ChevronRight size={13} aria-hidden /><span>Tổng quan</span></div>
+        <div className={styles.heading}><div><h1>{t("heading")}</h1><p>{t("headingDescription")}</p></div><div className={styles.dateControl}>{filter}<span suppressHydrationWarning>{rangeLabel(range)}</span></div></div>
         {period === "custom" && <form onSubmit={applyRange} className={styles.customRange}><label>{t("fromDate")}<input type="date" required value={draft.from} onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))} /></label><label>{t("toDate")}<input type="date" required value={draft.to} onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))} /></label><button type="submit">{t("apply")}</button>{rangeError && <p role="alert">{rangeError}</p>}</form>}
         <label className={styles.mobileSearch}><Search size={17} aria-hidden /><input type="search" aria-label={t("mobileSearchAriaLabel")} placeholder={t("mobileSearchPlaceholder")} value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         <div className={styles.scopeNote}><span>{t("scopeNote", { period: labels[period].toLowerCase() })}</span><button type="button" onClick={retry} disabled={loading} aria-label={t("refreshAriaLabel")}><RefreshCw size={14} aria-hidden />{t("refresh")}</button></div>

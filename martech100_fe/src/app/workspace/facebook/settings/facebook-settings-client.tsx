@@ -497,7 +497,7 @@ export function FacebookSettingsClient({
               type="button"
               onClick={() => void connectFacebook()}
               disabled={connecting || connectionState === "loading"}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-5 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(24,119,242,0.24)] transition hover:bg-[#1366D6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] disabled:cursor-wait disabled:opacity-65"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-app-primary px-5 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(29,78,216,0.24)] transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-wait disabled:opacity-65"
             >
               {connecting ? (
                 <LoadingSpinner />
@@ -711,7 +711,7 @@ export function FacebookSettingsClient({
                   type="button"
                   onClick={() => void requestSelectedAccess()}
                   disabled={selectedPageIds.size === 0 || requestingSelected}
-                  className="inline-flex h-9 items-center justify-center rounded-xl bg-[#1877F2] px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1366D6] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-9 items-center justify-center rounded-xl bg-app-primary px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {requestingSelected
                     ? tAccess("requesting")

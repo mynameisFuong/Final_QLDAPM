@@ -132,7 +132,7 @@ export default function AppListPage() {
             <div className="mt-3.5 rounded-xl border border-app-border bg-app-canvas/60 p-3">
               <p className="mb-1.5 text-xs font-semibold text-app-ink-muted">Phạm vi nhận sự kiện</p>
               <div className="flex flex-col gap-1.5">
-                <label className="inline-flex items-center gap-2 text-[13px] text-app-ink">
+                <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-2 text-[13px] text-app-ink">
                   <input
                     type="radio"
                     name="webhook-app-scope"
@@ -142,7 +142,7 @@ export default function AppListPage() {
                   />
                   Cá nhân — chỉ nhận sự kiện của bạn
                 </label>
-                <label className="inline-flex items-center gap-2 text-[13px] text-app-ink">
+                <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-2 text-[13px] text-app-ink">
                   <input
                     type="radio"
                     name="webhook-app-scope"

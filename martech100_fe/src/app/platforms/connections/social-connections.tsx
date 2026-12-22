@@ -127,7 +127,7 @@ export function SocialConnections({
         activeItem="connections"
         activeConnectionSection={managePlatform ?? "all"}
       />
-      <main className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
+      <main id="main-content" className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
         <div className="mx-auto max-w-6xl">
           <nav
             aria-label="Breadcrumb"

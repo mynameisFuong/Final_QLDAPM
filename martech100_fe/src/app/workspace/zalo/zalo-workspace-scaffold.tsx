@@ -31,7 +31,15 @@ export function ZaloWorkspaceScaffold({
       mobileTitle={title}
     >
       <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-6 lg:px-7">
-        <PageHeader title={title} description={description} />
+        <PageHeader
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "Zalo", href: "/workspace/zalo/overview" },
+            { label: title },
+          ]}
+          title={title}
+          description={description}
+        />
         <div className="mt-5">{children(query, setQuery)}</div>
       </main>
     </DashboardShell>

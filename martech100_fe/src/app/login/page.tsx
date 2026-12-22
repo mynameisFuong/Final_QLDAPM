@@ -71,7 +71,7 @@ function LoginForm() {
 
       <header className={styles.panelHeader}>
         <p className={styles.eyebrow}>MARTECH 100 CONTROL CENTER</p>
-        <h2 id="login-title">{t("welcomeBack")}</h2>
+        <h1 id="login-title">{t("welcomeBack")}</h1>
         <p>{t("subtitle")}</p>
       </header>
 
@@ -174,9 +174,9 @@ function LoginForm() {
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-slate-500/20 pt-4 text-xs opacity-80">
-          <Link href="/about" className="hover:underline">Giới thiệu</Link>
-          <Link href="/terms" className="hover:underline">Điều khoản</Link>
-          <Link href="/privacy" className="hover:underline">Bảo mật</Link>
+          <Link href="/about" className="inline-flex min-h-[32px] items-center px-1.5 hover:underline">Giới thiệu</Link>
+          <Link href="/terms" className="inline-flex min-h-[32px] items-center px-1.5 hover:underline">Điều khoản</Link>
+          <Link href="/privacy" className="inline-flex min-h-[32px] items-center px-1.5 hover:underline">Bảo mật</Link>
         </div>
       </form>
     </section>
@@ -185,7 +185,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className={styles.page}>
+    <main id="main-content" className={styles.page}>
       <div className={styles.themeToggle}><AuthThemeToggle /></div>
       <div className={styles.background} aria-hidden="true" />
       <div className={styles.overlay} aria-hidden="true" />

@@ -189,7 +189,7 @@ function MultiSelectFilter({
             {selectedIds.length === 0 && <CheckIcon className="h-4 w-4 text-[#2563EB]" />}
           </button>
           {items.length === 0 ? (
-            <p className="px-2.5 py-2 text-[12px] text-[#8290A8]">{emptyItemsLabel}</p>
+            <p className="px-2.5 py-2 text-[12px] text-app-ink-muted">{emptyItemsLabel}</p>
           ) : (
             <>
               <div className="my-1 h-px bg-[#EDF1F7] dark:bg-slate-800" />
@@ -246,7 +246,7 @@ function MetricCard({
         <div className="min-w-0 pt-0.5">
           <p className="text-[13px] font-medium text-[#536784] dark:text-slate-400">{label}</p>
           <p className="mt-0.5 text-[27px] font-bold leading-8 tracking-[-0.04em] text-[#13213A] dark:text-white">{value}</p>
-          <p className="mt-1 text-xs leading-4 text-[#71819A] dark:text-slate-400">{detail}</p>
+          <p className="mt-1 text-xs leading-4 text-app-ink-muted">{detail}</p>
         </div>
       </div>
     </article>
@@ -755,13 +755,15 @@ export function ZaloDashboard() {
       <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
         <header className="dashboard-reveal mb-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
-            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/platforms" className="transition hover:text-app-primary">{t("breadcrumbHome")}</Link>
+            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
+              <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">{t("breadcrumbHome")}</Link>
+              <ChevronRightIcon className="h-3.5 w-3.5" />
+              <Link href="/workspace/zalo/overview" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Zalo</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
               <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
             </nav>
             <h1 className="text-[26px] font-bold leading-tight tracking-[-0.04em] text-[#13213A] dark:text-white sm:text-[28px]">{t("heading")}</h1>
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-[#64748B] dark:text-slate-400">
+            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-app-ink-muted">
               {t("headingDescription")}
             </p>
           </div>
@@ -783,7 +785,7 @@ export function ZaloDashboard() {
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#DCE4F0] bg-white px-6 py-14 text-center dark:border-slate-700 dark:bg-[#111827]">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300"><Users className="h-6 w-6" /></span>
             <p className="text-sm font-semibold text-[#17243D] dark:text-white">{t("noOrgTitle")}</p>
-            <p className="max-w-sm text-xs text-[#71819A] dark:text-slate-400">{t("noOrgDescription")}</p>
+            <p className="max-w-sm text-xs text-app-ink-muted">{t("noOrgDescription")}</p>
             <Link href="/settings?tab=organizations" className="mt-1 inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-xs font-semibold text-white shadow-[0_6px_14px_rgba(37,99,235,0.16)] transition hover:bg-[#1D4ED8]">
               {t("openOrgSettings")}
             </Link>
@@ -858,7 +860,7 @@ export function ZaloDashboard() {
                     </option>
                   ))}
                 </select>
-                <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8290A8]" />
+                <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-ink-muted" />
               </label>
               {datePreset === "custom" && (
                 <div className="flex items-center gap-1.5">
@@ -872,7 +874,7 @@ export function ZaloDashboard() {
                     }
                     className="h-9 rounded-lg border border-[#DCE4F0] bg-white px-2.5 text-xs font-semibold text-[#355071] outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                   />
-                  <span className="text-xs text-[#8290A8]">—</span>
+                  <span className="text-xs text-app-ink-muted">—</span>
                   <input
                     type="date"
                     aria-label={t("toDateAriaLabel")}
@@ -925,7 +927,7 @@ export function ZaloDashboard() {
                     {t("messagesByDayPrefix")}{" "}
                     {chartGranularity === "day" ? t("granularityDay") : chartGranularity === "week" ? t("granularityWeek") : t("granularityMonth")}
                   </h2>
-                  <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">
+                  <p className="mt-1 text-xs text-app-ink-muted">
                     {formatDay(dateRange.from)} – {formatDay(dateRange.to)}
                     {!dailyLoading && !dailyError && daily.length > 0 && (
                       <>
@@ -950,7 +952,7 @@ export function ZaloDashboard() {
                       className={`rounded-md px-3 py-1.5 transition ${
                         chartGranularity === option.value
                           ? "bg-white text-[#2563EB] shadow-sm dark:bg-slate-700 dark:text-blue-300"
-                          : "text-[#71819A] hover:text-[#17243D] dark:text-slate-400 dark:hover:text-slate-100"
+                          : "text-app-ink-muted hover:text-app-ink"
                       }`}
                     >
                       {option.label}
@@ -1002,7 +1004,7 @@ export function ZaloDashboard() {
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-[#8492A8] dark:border-slate-700">{t("noMessagesInRange")}</div>
+                  <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-app-ink-muted dark:border-slate-700">{t("noMessagesInRange")}</div>
                 )}
               </div>
             </section>
@@ -1011,7 +1013,7 @@ export function ZaloDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("bulkSectionTitle")}</h2>
-                  <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("bulkSectionDescription")}</p>
+                  <p className="mt-1 text-xs text-app-ink-muted">{t("bulkSectionDescription")}</p>
                 </div>
               </div>
 
@@ -1092,7 +1094,7 @@ export function ZaloDashboard() {
                             </BarChart>
                           </ResponsiveContainer>
                         ) : (
-                          <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-[#8492A8] dark:border-slate-700">{t("bulkNoMessagesYet")}</div>
+                          <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-app-ink-muted dark:border-slate-700">{t("bulkNoMessagesYet")}</div>
                         )}
                       </div>
                     </div>
@@ -1126,7 +1128,7 @@ export function ZaloDashboard() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("topSendersTitle")}</h2>
-                    <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("topSendersDescription")}</p>
+                    <p className="mt-1 text-xs text-app-ink-muted">{t("topSendersDescription")}</p>
                   </div>
                   <Crown className="h-5 w-5 text-amber-500" />
                 </div>
@@ -1144,14 +1146,14 @@ export function ZaloDashboard() {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-[#8492A8] dark:border-slate-700">{t("noMessagesMatchFilter")}</div>
+                    <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-app-ink-muted dark:border-slate-700">{t("noMessagesMatchFilter")}</div>
                   )}
                 </div>
               </article>
 
               <article className="rounded-2xl border border-[#E4EAF4] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
                 <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("individualGroupTitle")}</h2>
-                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("individualGroupDescription")}</p>
+                <p className="mt-1 text-xs text-app-ink-muted">{t("individualGroupDescription")}</p>
                 <div className="relative mt-3 h-[200px]">
                   {loading ? (
                     <div className="h-full animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
@@ -1185,7 +1187,7 @@ export function ZaloDashboard() {
             <section className="mt-5 grid gap-5 xl:grid-cols-2">
               <article className="rounded-2xl border border-[#E4EAF4] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
                 <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("connectionStatusTitle")}</h2>
-                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("connectionStatusDescription")}</p>
+                <p className="mt-1 text-xs text-app-ink-muted">{t("connectionStatusDescription")}</p>
                 <div
                   className="mt-4 w-full"
                   style={{ height: Math.max(140, statusChartData.length * 40) }}
@@ -1207,14 +1209,14 @@ export function ZaloDashboard() {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-[#8492A8] dark:border-slate-700">{t("noAccountsMatchFilter")}</div>
+                    <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-app-ink-muted dark:border-slate-700">{t("noAccountsMatchFilter")}</div>
                   )}
                 </div>
               </article>
 
               <article className="rounded-2xl border border-[#E4EAF4] bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
                 <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("tagDistributionTitle")}</h2>
-                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("tagDistributionDescription")}</p>
+                <p className="mt-1 text-xs text-app-ink-muted">{t("tagDistributionDescription")}</p>
                 <div
                   className="mt-4 w-full"
                   style={{ height: Math.max(140, tagChartData.length * 40) }}
@@ -1236,7 +1238,7 @@ export function ZaloDashboard() {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-[#8492A8] dark:border-slate-700">{t("noTagsMatchFilter")}</div>
+                    <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-app-ink-muted dark:border-slate-700">{t("noTagsMatchFilter")}</div>
                   )}
                 </div>
               </article>
@@ -1245,7 +1247,7 @@ export function ZaloDashboard() {
             <section className="mt-5 grid gap-5 rounded-2xl border border-[#E4EAF4] bg-white p-5 dark:border-slate-800 dark:bg-[#111827] lg:grid-cols-[minmax(0,1fr)_minmax(200px,260px)]">
               <div>
                 <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("messagesPerNickTitle")}</h2>
-                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("messagesPerNickDescription")}</p>
+                <p className="mt-1 text-xs text-app-ink-muted">{t("messagesPerNickDescription")}</p>
                 <div className="relative mt-4 h-[280px]">
                   {loading ? (
                     <div className="h-full animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
@@ -1277,7 +1279,7 @@ export function ZaloDashboard() {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-[#8492A8] dark:border-slate-700">{t("noMessagesMatchFilter")}</div>
+                    <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] text-center text-sm text-app-ink-muted dark:border-slate-700">{t("noMessagesMatchFilter")}</div>
                   )}
                 </div>
               </div>
@@ -1301,7 +1303,7 @@ export function ZaloDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDF1F7] px-5 py-4 dark:border-slate-800">
                 <div>
                   <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("topConversationsTitle")}</h2>
-                  <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("topConversationsDescription")}</p>
+                  <p className="mt-1 text-xs text-app-ink-muted">{t("topConversationsDescription")}</p>
                 </div>
                 <div className="flex items-center gap-1.5 rounded-lg bg-[#F5F7FB] p-1 text-[12px] font-semibold dark:bg-slate-800">
                   {(
@@ -1318,7 +1320,7 @@ export function ZaloDashboard() {
                       className={`rounded-md px-3 py-1.5 transition ${
                         threadTypeFilter === option.value
                           ? "bg-white text-[#2563EB] shadow-sm dark:bg-slate-700 dark:text-blue-300"
-                          : "text-[#71819A] hover:text-[#17243D] dark:text-slate-400 dark:hover:text-slate-100"
+                          : "text-app-ink-muted hover:text-app-ink"
                       }`}
                     >
                       {option.label}
@@ -1328,7 +1330,7 @@ export function ZaloDashboard() {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left">
-                  <thead className="bg-[#F9FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#8B98AB] dark:bg-slate-900/60 dark:text-[#B8C7DC]">
+                  <thead className="bg-[#F9FAFC] text-[11px] font-semibold uppercase tracking-wider text-app-ink-muted dark:bg-slate-900/60">
                     <tr>
                       <th className="px-5 py-3">{t("colConversation")}</th>
                       <th className="px-3 py-3">{t("colType")}</th>
@@ -1354,7 +1356,7 @@ export function ZaloDashboard() {
                       </tr>
                     ))}
                     {!loading && topConversations.length === 0 && (
-                      <tr><td colSpan={5} className="px-5 py-12 text-center text-sm text-[#8794A9]">{t("noConversationsMatchFilter")}</td></tr>
+                      <tr><td colSpan={5} className="px-5 py-12 text-center text-sm text-app-ink-muted">{t("noConversationsMatchFilter")}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -1365,7 +1367,7 @@ export function ZaloDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDF1F7] px-5 py-4 dark:border-slate-800">
                 <div>
                   <h2 className="text-base font-bold text-[#17243D] dark:text-white">{t("orgNicksTitle")}</h2>
-                  <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">{t("orgNicksDescription")}</p>
+                  <p className="mt-1 text-xs text-app-ink-muted">{t("orgNicksDescription")}</p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
                   <FilterIcon className="h-3 w-3" /> {t("nickCount", { count: accounts.length })}
@@ -1373,7 +1375,7 @@ export function ZaloDashboard() {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left">
-                  <thead className="bg-[#F9FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#8B98AB] dark:bg-slate-900/60 dark:text-[#B8C7DC]">
+                  <thead className="bg-[#F9FAFC] text-[11px] font-semibold uppercase tracking-wider text-app-ink-muted dark:bg-slate-900/60">
                     <tr>
                       <th className="px-5 py-3">{t("colNickHeader")}</th>
                       <th className="px-3 py-3">{t("colOwner")}</th>
@@ -1425,7 +1427,7 @@ export function ZaloDashboard() {
                       );
                     })}
                     {!loading && accounts.length === 0 && (
-                      <tr><td colSpan={8} className="px-5 py-12 text-center text-sm text-[#8794A9]">{t("noOrgAccountsMatchFilter")}</td></tr>
+                      <tr><td colSpan={8} className="px-5 py-12 text-center text-sm text-app-ink-muted">{t("noOrgAccountsMatchFilter")}</td></tr>
                     )}
                   </tbody>
                 </table>

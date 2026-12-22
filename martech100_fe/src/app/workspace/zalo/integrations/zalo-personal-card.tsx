@@ -273,9 +273,9 @@ export function ZaloPersonalCard() {
           <ZaloMark />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[17px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">
+              <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">
                 {t("cardTitle")}
-              </h3>
+              </h2>
               {/* <MethodBadge official={false} /> */}
               {limit > 0 && (
                 <span className="inline-flex items-center rounded-full bg-[#F1F5FB] px-2.5 py-1 text-[11px] font-semibold text-[#52627A] dark:bg-slate-800 dark:text-slate-300">
@@ -287,17 +287,37 @@ export function ZaloPersonalCard() {
               {t("cardDescription")}
             </p>
           </div>
-          {connectedCount > 0 && (
-            <Link
-              href="/workspace/zalo"
-              className="hidden shrink-0 items-center gap-1 rounded-xl border border-[#D9E2F0] px-3 py-2 text-[12px] font-semibold text-[#2563EB] transition hover:border-[#B9D2FF] hover:bg-[#F7FAFF] dark:border-slate-700 dark:text-blue-300 dark:hover:bg-slate-800 sm:inline-flex"
-            >
-              <InboxIcon className="h-4 w-4" />
-              {t("openInbox")}
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-            </Link>
-          )}
-        </div>
+            {connectedCount > 0 && (
+              <Link
+                href="/workspace/zalo"
+                className="hidden shrink-0 items-center gap-1 rounded-xl border border-[#D9E2F0] px-3 py-2 text-[12px] font-semibold text-[#2563EB] transition hover:border-[#B9D2FF] hover:bg-[#F7FAFF] dark:border-slate-700 dark:text-blue-300 dark:hover:bg-slate-800 sm:inline-flex"
+              >
+                <InboxIcon className="h-4 w-4" />
+                {t("openInbox")}
+                <ChevronRightIcon className="h-3.5 w-3.5" />
+              </Link>
+            )}
+            {!isLoading && (
+              <button
+                type="button"
+                onClick={() => void addAccount()}
+                disabled={isConnecting || !canAddAccount}
+                title={canAddAccount ? undefined : t("limitReached", { limit })}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#0068FF] px-4 text-[13px]! font-semibold! text-white shadow-[0_6px_14px_rgba(0,104,255,0.2)] transition hover:bg-[#0059DB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-65"
+              >
+                {isConnecting ? (
+                  <LoadingSpinner />
+                ) : (
+                  <LinkIcon className="h-4 w-4" />
+                )}
+                {isConnecting
+                  ? t("creatingQr")
+                  : accounts.length === 0
+                    ? t("connectZalo")
+                    : t("addZaloAccount")}
+              </button>
+            )}
+          </div>
 
         <div className="my-5 h-px bg-[#EDF1F7] dark:bg-slate-800" />
 
@@ -354,31 +374,6 @@ export function ZaloPersonalCard() {
               <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
               {t("noZaloAccountConnected")}
             </div>
-          )}
-
-          {!isLoading && (
-            <button
-              type="button"
-              onClick={() => void addAccount()}
-              disabled={isConnecting || !canAddAccount}
-              title={
-                canAddAccount
-                  ? undefined
-                  : t("limitReached", { limit })
-              }
-              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0068FF] px-4 text-[13px]! font-semibold! text-white shadow-[0_8px_18px_rgba(0,104,255,0.2)] transition hover:bg-[#0059DB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-65"
-            >
-              {isConnecting ? (
-                <LoadingSpinner />
-              ) : (
-                <LinkIcon className="h-[17px] w-[17px]" />
-              )}
-              {isConnecting
-                ? t("creatingQr")
-                : accounts.length === 0
-                  ? t("connectZalo")
-                  : t("addZaloAccount")}
-            </button>
           )}
         </div>
       </article>

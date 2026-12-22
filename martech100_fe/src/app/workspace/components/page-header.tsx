@@ -42,7 +42,7 @@ export function PageHeader({
               <span key={`${crumb.label}-${index}`} className="inline-flex items-center gap-1.5">
                 {index > 0 && <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />}
                 {crumb.href && !isLast ? (
-                  <Link href={crumb.href} className="transition hover:text-app-primary">
+                  <Link href={crumb.href} className="inline-flex min-h-[26px] items-center py-0.5 transition hover:text-app-primary">
                     {crumb.label}
                   </Link>
                 ) : (

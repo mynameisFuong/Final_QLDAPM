@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -276,7 +277,7 @@ export function YouTubeVideosDashboard() {
       activeItem="youtube-videos"
       searchValue=""
       onSearchChange={() => undefined}
-      showSearch={false}
+      searchPlaceholder="Tìm video, kênh YouTube..."
       mobileTitle={t("videos.title")}
     >
       <ConfirmDialog
@@ -320,7 +321,7 @@ export function YouTubeVideosDashboard() {
         <section className={`${videoUi.card} p-4`}>
           <div className="flex flex-wrap items-center gap-2.5">
             <label
-              className={`flex h-9 min-w-[200px] flex-1 items-center gap-2 px-3 ${videoUi.input}`}
+              className={`flex h-9 min-w-[200px] flex-1 items-center gap-2 px-3 focus-within:border-app-primary focus-within:ring-2 focus-within:ring-app-primary/20 ${videoUi.input}`}
             >
               <Search className={`h-3.5 w-3.5 shrink-0 ${videoUi.textMuted}`} />
               <input
@@ -335,36 +336,42 @@ export function YouTubeVideosDashboard() {
               />
             </label>
 
-            <select
-              aria-label="Lọc theo kênh"
-              value={channelId}
-              onChange={(event) => {
-                setChannelId(event.target.value);
-                setPage(1);
-              }}
-              className={`h-9 max-w-[210px] px-3 text-xs font-semibold ${videoUi.input}`}
-            >
-              <option value="all">{t("common.allChannels")}</option>
-              {channels.map((ch) => (
-                <option key={ch.id} value={ch.id}>
-                  {ch.title}
-                </option>
-              ))}
-            </select>
+            <span className="relative inline-flex shrink-0 items-center">
+              <select
+                aria-label="Lọc theo kênh"
+                value={channelId}
+                onChange={(event) => {
+                  setChannelId(event.target.value);
+                  setPage(1);
+                }}
+                className={`h-9 max-w-[210px] appearance-none pl-3 pr-8 text-xs font-semibold ${videoUi.input}`}
+              >
+                <option value="all">{t("common.allChannels")}</option>
+                {channels.map((ch) => (
+                  <option key={ch.id} value={ch.id}>
+                    {ch.title}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-app-ink-muted" aria-hidden="true" />
+            </span>
 
-            <select
-              aria-label="Loại video"
-              value={type}
-              onChange={(event) => {
-                setType(event.target.value as VideoTypeFilter);
-                setPage(1);
-              }}
-              className={`h-9 px-3 text-xs font-semibold ${videoUi.input}`}
-            >
-              <option value="all">{t("videos.allTypes")}</option>
-              <option value="video">{t("videos.typeVideo")}</option>
-              <option value="shorts">{t("videos.typeShorts")}</option>
-            </select>
+            <span className="relative inline-flex shrink-0 items-center">
+              <select
+                aria-label="Loại video"
+                value={type}
+                onChange={(event) => {
+                  setType(event.target.value as VideoTypeFilter);
+                  setPage(1);
+                }}
+                className={`h-9 appearance-none pl-3 pr-8 text-xs font-semibold ${videoUi.input}`}
+              >
+                <option value="all">{t("videos.allTypes")}</option>
+                <option value="video">{t("videos.typeVideo")}</option>
+                <option value="shorts">{t("videos.typeShorts")}</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-app-ink-muted" aria-hidden="true" />
+            </span>
 
             <VideoPeriodFilter
               period={period}
@@ -385,20 +392,23 @@ export function YouTubeVideosDashboard() {
               }}
             />
 
-            <select
-              aria-label="Sắp xếp"
-              value={sort}
-              onChange={(event) => {
-                setSort(event.target.value as VideoSortFilter);
-                setPage(1);
-              }}
-              className={`h-9 px-3 text-xs font-semibold ${videoUi.input}`}
-            >
-              <option value="newest">{t("videos.sortNewest")}</option>
-              <option value="oldest">{t("videos.sortOldest")}</option>
-              <option value="views">{t("videos.sortViews")}</option>
-              <option value="engagement">{t("videos.sortEngagement")}</option>
-            </select>
+            <span className="relative inline-flex shrink-0 items-center">
+              <select
+                aria-label="Sắp xếp"
+                value={sort}
+                onChange={(event) => {
+                  setSort(event.target.value as VideoSortFilter);
+                  setPage(1);
+                }}
+                className={`h-9 appearance-none pl-3 pr-8 text-xs font-semibold ${videoUi.input}`}
+              >
+                <option value="newest">{t("videos.sortNewest")}</option>
+                <option value="oldest">{t("videos.sortOldest")}</option>
+                <option value="views">{t("videos.sortViews")}</option>
+                <option value="engagement">{t("videos.sortEngagement")}</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-app-ink-muted" aria-hidden="true" />
+            </span>
           </div>
 
           <div

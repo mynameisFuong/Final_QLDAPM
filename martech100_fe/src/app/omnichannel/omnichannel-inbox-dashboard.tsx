@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -741,16 +742,24 @@ export function OmnichannelInboxDashboard() {
   );
 
   const header = (
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-0.5">
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-        <h1 className={`text-[18px] font-bold leading-tight tracking-[-0.02em] sm:text-[20px] ${inboxUi.textPrimary}`}>
-          {t("title")}
-        </h1>
-        <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-[11px] font-semibold text-app-ink">
-          <PlatformIcon icon="channels" className="h-3.5 w-3.5 text-app-primary" />
-          {t("allChannels")}
-        </span>
-      </div>
+    <header className="flex shrink-0 flex-col gap-1 px-0.5">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
+        <Link href="/platforms" className="inline-flex min-h-[26px] items-center hover:text-app-ink">Martech100</Link>
+        <span aria-hidden="true">›</span>
+        <span>All Channels</span>
+        <span aria-hidden="true">›</span>
+        <span className="font-semibold text-app-ink">{t("title")}</span>
+      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <h1 className={`text-[18px] font-bold leading-tight tracking-[-0.02em] sm:text-[20px] ${inboxUi.textPrimary}`}>
+            {t("title")}
+          </h1>
+          <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-[11px] font-semibold text-app-ink">
+            <PlatformIcon icon="channels" className="h-3.5 w-3.5 text-app-primary" />
+            {t("allChannels")}
+          </span>
+        </div>
 
       <dl
         aria-label="Thống kê hộp thư"
@@ -778,6 +787,7 @@ export function OmnichannelInboxDashboard() {
           </dd>
         </div>
       </dl>
+      </div>
     </header>
   );
 
@@ -946,7 +956,7 @@ export function OmnichannelInboxDashboard() {
                 : t("empty.defaultDescription")}
             </p>
           </div>
-          {hasFilters && (
+          {hasFilters ? (
             <button
               type="button"
               onClick={clearAllFilters}
@@ -954,6 +964,13 @@ export function OmnichannelInboxDashboard() {
             >
               {t("filters.clearAll")}
             </button>
+          ) : (
+            <Link
+              href="/platforms/connections?platform=all"
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-[12.5px] font-semibold ${inboxUi.primaryButton} ${inboxUi.focusRing}`}
+            >
+              Kết nối kênh →
+            </Link>
           )}
         </div>
       }

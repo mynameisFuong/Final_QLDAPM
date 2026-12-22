@@ -37,21 +37,28 @@ function Gate({ children }: { children: ReactNode }) {
         </Link>
       </div>
     );
-  if (user.role.toLowerCase() !== "admin")
+    if (user.role.toLowerCase() !== "admin")
     return (
-      <div className={styles.access}>
-        <Send />
-        <h1>Gửi tin nhắn hàng loạt</h1>
-        <p>
-          Chức năng này hiện dành cho quản trị viên theo phân quyền hệ thống.
+      <main id="main-content" className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 py-16 text-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          <Send className="h-6 w-6" />
+        </span>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight text-app-ink">
+          Gửi tin nhắn hàng loạt
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-app-ink-muted">
+          Chức năng này hiện dành cho quản trị viên theo phân quyền hệ thống. Liên hệ Quản trị viên tổ chức nếu bạn cần quyền tạo chiến dịch.
         </p>
-        <Link className={styles.secondary} href="/workspace/zalo">
-          Về tin nhắn Zalo
+        <Link
+          href="/workspace/zalo"
+          className="mt-5 inline-flex h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-blue-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+        >
+          ← Về tin nhắn Zalo
         </Link>
-      </div>
+      </main>
     );
   return (
-    <main className={styles.page} key={user.id}>
+    <main id="main-content" className={styles.page} key={user.id}>
       <header className={styles.header}>
         <div>
           <span className={styles.eyebrow}>

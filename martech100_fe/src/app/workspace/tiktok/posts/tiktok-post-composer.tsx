@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { TikTokPageHeader } from "../workspace-ui";
+import { TikTokPageHeader, formatTikTokError } from "../workspace-ui";
 import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
@@ -364,14 +364,14 @@ export function TikTokPostComposer({
         {loadError && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/20 dark:text-rose-300"
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/20 dark:text-rose-300"
           >
-            {loadError}{" "}
+            <span className="min-w-0 flex-1">{formatTikTokError(loadError)}</span>
             <Link
               href="/platforms/connections?platform=tiktok&manage=tiktok"
-              className="font-semibold underline"
+              className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100"
             >
-              {pc("checkConnections")}
+              Kiểm tra kết nối →
             </Link>
           </div>
         )}

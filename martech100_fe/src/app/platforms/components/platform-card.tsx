@@ -14,6 +14,7 @@ type PlatformCardProps = {
   hovered?: boolean;
   onHoverChange?: (hovered: boolean) => void;
   onActivate: (platform: PlatformConfig) => void;
+  onRetry?: () => void;
   onPointerDown?: PointerEventHandler<HTMLButtonElement>;
   onPointerMove?: PointerEventHandler<HTMLButtonElement>;
   onPointerUp?: PointerEventHandler<HTMLButtonElement>;
@@ -27,6 +28,7 @@ export function PlatformCard({
   hovered = false,
   onHoverChange,
   onActivate,
+  onRetry,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -40,8 +42,11 @@ export function PlatformCard({
   const startHover = () => onHoverChange?.(true);
   const stopHover = () => onHoverChange?.(false);
   const connected = platform.status === "connected";
+  const unavailable = platform.status === "unavailable";
+  const comingSoon = !platform.enabled;
 
   return (
+    <div className="relative">
     <button
       type="button"
       onClick={() => onActivate(platform)}
@@ -56,7 +61,7 @@ export function PlatformCard({
       data-platform={platform.id}
       data-emphasized={hovered}
       aria-label={t("openWorkspace", { name: platform.name })}
-      className={`hub-platform-card group relative block cursor-grab border text-left outline-none [transform-style:preserve-3d] transition-[transform,border-color,box-shadow] duration-300 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-cyan-300 ${light ? "text-[#15284A] backdrop-blur-lg" : "text-white backdrop-blur-md"} ${
+      className={`hub-platform-card group relative block border text-left outline-none [transform-style:preserve-3d] transition-[transform,border-color,box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-cyan-300 ${comingSoon ? "cursor-default opacity-80" : "cursor-grab active:cursor-grabbing"} ${light ? "text-[#15284A] backdrop-blur-lg" : "text-white backdrop-blur-md"} ${
         compact ? "w-full rounded-[24px] p-2" : "w-[354px] rounded-[28px] p-[13px]"
       }`}
       style={{
@@ -154,6 +159,20 @@ export function PlatformCard({
               <span className="hub-status-dot h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-slate-400 dark:bg-slate-500" />
               <span className={light ? "text-[#536A85]" : "text-slate-400"}>{t("loading")}</span>
             </>
+          ) : comingSoon ? (
+            <span className={`rounded-full border font-medium ${light ? "border-slate-200 bg-app-surface/80 text-slate-600" : "border-white/15 bg-white/[0.06] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,.08)]"} ${compact ? "px-2.5 py-0.5 text-[10px]" : "px-3.5 py-1 text-[12px]"}`}>
+              {t("comingSoon")}
+            </span>
+          ) : unavailable ? (
+            <span
+              className="inline-flex items-center gap-2"
+              title={t("unavailableHint")}
+            >
+              <span className="hub-status-dot h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500/80 dark:bg-amber-400/80" />
+              <span className={light ? "text-[#475569]" : "text-slate-300"}>
+                {t("unavailable")}
+              </span>
+            </span>
           ) : (
             <>
               <span
@@ -162,17 +181,32 @@ export function PlatformCard({
                 style={{ boxShadow: light ? "none" : connected ? "0 0 12px #34D399" : "0 0 10px rgba(244,63,94,.65)" }}
               />
               <span className={connected ? (light ? "text-[#10543A]" : "text-emerald-300") : (light ? "text-[#8D1637]" : "text-rose-400")}>
-                {platform.status === "unavailable" ? t("unavailable") : connected ? t("connected") : t("disconnected")}
+                {connected ? t("connected") : t("disconnected")}
               </span>
             </>
-          )}
-          {!platform.enabled && (
-            <span className={`ml-auto rounded-full border font-medium ${light ? "border-slate-200 bg-app-surface/70 text-slate-500" : "border-white/15 bg-white/[0.06] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,.08)]"} ${compact ? "px-2.5 py-0.5 text-[10px]" : "px-3.5 py-1 text-[12px]"}`}>
-              {t("comingSoon")}
-            </span>
           )}
         </span>
       </span>
     </button>
+    {!loading && unavailable && onRetry && (
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onRetry();
+        }}
+        title={t("unavailableHint")}
+        className={`absolute z-10 inline-flex min-h-[28px] items-center rounded-full border font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+          compact ? "bottom-5 right-5 px-3 py-1 text-[11.5px]" : "bottom-[26px] right-[28px] px-3 py-1 text-[12px]"
+        } ${
+          light
+            ? "border-slate-300 bg-white/95 text-slate-700 shadow-sm hover:border-blue-400 hover:text-blue-700"
+            : "border-white/20 bg-slate-900/80 text-slate-100 hover:border-sky-300/60 hover:text-white"
+        }`}
+      >
+        {t("retry")}
+      </button>
+    )}
+    </div>
   );
 }

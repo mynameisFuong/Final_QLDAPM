@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Calendar } from "lucide-react";
+import { Calendar, ChevronDown } from "lucide-react";
 import { todayIsoDate, videoUi, type VideoPeriodValue } from "./video-tokens";
 
 export function VideoPeriodFilter({
@@ -48,7 +48,7 @@ export function VideoPeriodFilter({
           onChange={(event) =>
             onPeriodChange(event.target.value as VideoPeriodValue)
           }
-          className={`h-9 pl-8 pr-7 text-xs font-semibold ${videoUi.input}`}
+          className={`h-9 appearance-none pl-8 pr-8 text-xs font-semibold ${videoUi.input}`}
         >
           {includeAll && <option value="all">{labels?.all ?? t("all")}</option>}
           <option value="7">{labels?.days7 ?? t("days7")}</option>
@@ -56,6 +56,10 @@ export function VideoPeriodFilter({
           <option value="90">{labels?.days90 ?? t("days90")}</option>
           <option value="custom">{labels?.custom ?? t("custom")}</option>
         </select>
+        <ChevronDown
+          className={`pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${videoUi.textMuted}`}
+          aria-hidden="true"
+        />
       </div>
 
       {period === "custom" && (

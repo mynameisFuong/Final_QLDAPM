@@ -27,7 +27,7 @@ export function SystemOverview({ items }: { items: SystemOverviewItem[] }) {
         <h2 id="system-overview-title" className="whitespace-nowrap text-[13.5px] font-bold text-app-ink">
           {t("title")}
         </h2>
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-app-border bg-app-muted px-2 py-0.5 text-[10px] font-medium text-app-ink-muted">
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-app-border bg-app-muted px-2.5 py-0.5 text-[11.5px] font-medium text-app-ink-muted">
           {t("currentData")}
         </span>
       </div>
@@ -49,7 +49,7 @@ export function SystemOverview({ items }: { items: SystemOverviewItem[] }) {
                 </p>
               </div>
               <div className="mt-2">
-                <p className="text-[11px] font-medium leading-[1.35] text-app-ink-muted">{item.label}</p>
+                <p className="text-[12px] font-medium leading-[1.35] text-app-ink-muted">{item.label}</p>
                 {"change" in item && (
                   <span className="mt-1 inline-flex w-fit rounded-full bg-app-success-soft px-2 py-0.5 text-[10px] font-semibold text-app-success">
                     ↑ {item.change}

@@ -188,7 +188,7 @@
     "connectedBadge": "Đã kết nối",
     "disconnectedBadge": "Chưa kết nối",
     "connectedByTeammateBadge": "Đã kết nối bởi {name}",
-    "authNote": "Quy trình xác thực được khởi tạo an toàn qua backend MARTECH.",
+    "authNote": "Quy trình xác thực được bảo mật trực tiếp qua hệ thống Martech100.",
     "redirecting": "Đang chuyển hướng...",
     "reconnect": "Kết nối lại Facebook",
     "connect": "Kết nối Facebook",

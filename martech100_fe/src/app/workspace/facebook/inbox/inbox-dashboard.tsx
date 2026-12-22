@@ -528,7 +528,7 @@ export function InboxDashboard() {
     () => ({
       total: conversations.length,
       unread: conversations.filter(isUnread).length,
-      replied: conversations.filter(hasPageReplied).length,
+      replied: conversations.filter((c) => !hasPageReplied(c)).length,
     }),
     [conversations, isUnread],
   );
@@ -989,7 +989,7 @@ export function InboxDashboard() {
       activeItem="inbox"
       searchValue=""
       onSearchChange={() => undefined}
-      showSearch={false}
+      searchPlaceholder="Tìm Fanpage, bài viết, tin nhắn..."
       mobileTitle={t("mobileTitle")}
       navBadges={{ inbox: stats.unread }}
     >

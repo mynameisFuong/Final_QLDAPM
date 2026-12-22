@@ -28,9 +28,11 @@ import {
 import type { TikTokAccount } from "@/lib/tiktok-account-store";
 import { syncAllTikTok } from "@/lib/tiktok-sync-client";
 import { TikTokVideoViewer } from "./tiktok-video-viewer";
+import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react";
 import {
   TikTokPageHeader,
   VideoViewToggle,
+  formatTikTokError,
   videoButton,
   videoUi,
 } from "../workspace-ui";
@@ -492,6 +494,11 @@ export function TikTokVideosOverview({
   const [syncing, setSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState("");
   const [error, setError] = useState<string | null>(initialError || null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedFilterCount =
+    Number(filters.contentType !== "all") +
+    Number(filters.sourceType !== "all") +
+    Number(filters.minViews !== "0");
   const [playingMusicId, setPlayingMusicId] = useState<string | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
@@ -632,138 +639,201 @@ export function TikTokVideosOverview({
         />
 
         <section className="mb-5 rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_8px_30px_rgba(29,55,99,0.04)] dark:border-slate-800 dark:bg-[#111827]">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="flex flex-wrap items-end gap-3">
             {/* Cursor extensions can decorate labels before React hydrates. */}
             <label
               suppressHydrationWarning
-              className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
+              className="min-w-[160px] flex-1 text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              {u("channel")}{" "}
-              <select
-                value={filters.account}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    account: event.target.value,
-                  }))
-                }
-                className={`mt-1.5 ${inputClass}`}
-              >
-                <option value="all">{u("allChannels")} </option>
-                {accounts.map((account) => (
-                  <option key={account.openId} value={account.openId}>
-                    {account.displayName}
-                  </option>
-                ))}
-              </select>
+              {u("channel")}
+              <span className="relative mt-1.5 block">
+                <select
+                  value={filters.account}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      account: event.target.value,
+                    }))
+                  }
+                  className={`${inputClass} appearance-none pr-8`}
+                >
+                  <option value="all">{u("allChannels")}</option>
+                  {accounts.map((account) => (
+                    <option key={account.openId} value={account.openId}>
+                      {account.displayName}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" aria-hidden="true" />
+              </span>
             </label>
             <label
               suppressHydrationWarning
-              className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
+              className="min-w-[155px] flex-1 text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              {u("type")}{" "}
-              <select
-                value={filters.contentType}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    contentType: event.target.value,
-                  }))
-                }
-                className={`mt-1.5 ${inputClass}`}
-              >
-                <option value="all">{u("allTypes")} </option>
-                <option value="VIDEO">Video</option>
-                <option value="PHOTO">{u("photo")} </option>
-              </select>
+              {u("period")}
+              <span className="relative mt-1.5 block">
+                <select
+                  value={filters.period}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      period: event.target.value as Period,
+                    }))
+                  }
+                  className={`${inputClass} appearance-none pr-8`}
+                >
+                  <option value="all">{u("allTime")}</option>
+                  <option value="7">{u("days", { count: 7 })}</option>
+                  <option value="30">{u("days", { count: 30 })}</option>
+                  <option value="90">{u("days", { count: 90 })}</option>
+                  <option value="custom">{u("custom")}</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" aria-hidden="true" />
+              </span>
             </label>
             <label
               suppressHydrationWarning
-              className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
+              className="min-w-[150px] flex-1 text-xs font-semibold text-[#52627A] dark:text-slate-300"
             >
-              {u("source")}{" "}
-              <select
-                value={filters.sourceType}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    sourceType: event.target.value,
-                  }))
-                }
-                className={`mt-1.5 ${inputClass}`}
-              >
-                <option value="all">{u("allSources")} </option>
-                <option value="POST">{u("post")} </option>
-                <option value="STORY">Story</option>
-              </select>
+              {u("sort")}
+              <span className="relative mt-1.5 block">
+                <select
+                  value={filters.sort}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      sort: event.target.value,
+                    }))
+                  }
+                  className={`${inputClass} appearance-none pr-8`}
+                >
+                  <option value="newest">{u("newest")}</option>
+                  <option value="oldest">{u("oldest")}</option>
+                  <option value="views">{u("views")}</option>
+                  <option value="engagement">{u("engagement")}</option>
+                  <option value="comments">{u("commentsMetric")}</option>
+                  <option value="shares">{u("shares")}</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" aria-hidden="true" />
+              </span>
             </label>
-            <label
-              suppressHydrationWarning
-              className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
-            >
-              {u("period")}{" "}
-              <select
-                value={filters.period}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    period: event.target.value as Period,
-                  }))
-                }
-                className={`mt-1.5 ${inputClass}`}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                aria-expanded={advancedOpen}
+                onClick={() => setAdvancedOpen((prev) => !prev)}
+                className={`inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 text-xs font-semibold transition ${
+                  advancedFilterCount > 0 || advancedOpen
+                    ? "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200"
+                    : "border-[#DCE4F0] bg-white text-[#334155] hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                }`}
               >
-                <option value="all">{u("allTime")} </option>
-                <option value="7">{u("days", { count: 7 })}</option>
-                <option value="30">{u("days", { count: 30 })}</option>
-                <option value="90">{u("days", { count: 90 })}</option>
-                <option value="custom">{u("custom")} </option>
-              </select>
-            </label>
-            <label
-              suppressHydrationWarning
-              className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
-            >
-              {u("minViews")}{" "}
-              <select
-                value={filters.minViews}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    minViews: event.target.value,
-                  }))
-                }
-                className={`mt-1.5 ${inputClass}`}
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                Bộ lọc nâng cao
+                {advancedFilterCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[10px] font-bold text-white">
+                    {advancedFilterCount}
+                  </span>
+                )}
+              </button>
+              {advancedOpen && (
+                <div className="absolute right-0 top-12 z-30 w-72 rounded-2xl border border-[#DCE4F0] bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-[#0F1D33]">
+                  <div className="space-y-3">
+                    <label className="block text-xs font-semibold text-[#52627A] dark:text-slate-300">
+                      {u("type")}
+                      <span className="relative mt-1.5 block">
+                        <select
+                          value={filters.contentType}
+                          onChange={(event) =>
+                            setFilters((current) => ({ ...current, contentType: event.target.value }))
+                          }
+                          className={`${inputClass} appearance-none pr-8`}
+                        >
+                          <option value="all">{u("allTypes")}</option>
+                          <option value="VIDEO">Video</option>
+                          <option value="PHOTO">{u("photo")}</option>
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" aria-hidden="true" />
+                      </span>
+                    </label>
+                    <label className="block text-xs font-semibold text-[#52627A] dark:text-slate-300">
+                      {u("source")}
+                      <span className="relative mt-1.5 block">
+                        <select
+                          value={filters.sourceType}
+                          onChange={(event) =>
+                            setFilters((current) => ({ ...current, sourceType: event.target.value }))
+                          }
+                          className={`${inputClass} appearance-none pr-8`}
+                        >
+                          <option value="all">{u("allSources")}</option>
+                          <option value="POST">{u("post")}</option>
+                          <option value="STORY">Story</option>
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" aria-hidden="true" />
+                      </span>
+                    </label>
+                    <label className="block text-xs font-semibold text-[#52627A] dark:text-slate-300">
+                      {u("minViews")}
+                      <span className="relative mt-1.5 block">
+                        <select
+                          value={filters.minViews}
+                          onChange={(event) =>
+                            setFilters((current) => ({ ...current, minViews: event.target.value }))
+                          }
+                          className={`${inputClass} appearance-none pr-8`}
+                        >
+                          <option value="0">{u("minViewsAll")}</option>
+                          <option value="1000">{t("minViews1000")}</option>
+                          <option value="10000">{t("minViews10000")}</option>
+                          <option value="100000">{t("minViews100000")}</option>
+                          <option value="1000000">{t("minViews1000000")}</option>
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" aria-hidden="true" />
+                      </span>
+                    </label>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-700">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFilters((current) => ({
+                          ...current,
+                          contentType: "all",
+                          sourceType: "all",
+                          minViews: "0",
+                        }))
+                      }
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                    >
+                      Đặt lại
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdvancedOpen(false)}
+                      className="rounded-lg bg-app-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-app-primary-hover"
+                    >
+                      Xong
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+            {(activeFilterCount > 0 || search) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilters(DEFAULT_FILTERS);
+                  setSearch("");
+                }}
+                title={u("clear")}
+                aria-label={u("clear")}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE4F0] bg-white text-[#52627A] transition hover:bg-slate-50 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               >
-                <option value="0">{u("minViewsAll")}</option>
-                <option value="1000">{t("minViews1000")}</option>
-                <option value="10000">{t("minViews10000")}</option>
-                <option value="100000">{t("minViews100000")}</option>
-                <option value="1000000">{t("minViews1000000")}</option>
-              </select>
-            </label>
-            <label
-              suppressHydrationWarning
-              className="text-xs font-semibold text-[#52627A] dark:text-slate-300"
-            >
-              {u("sort")}{" "}
-              <select
-                value={filters.sort}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    sort: event.target.value,
-                  }))
-                }
-                className={`mt-1.5 ${inputClass}`}
-              >
-                <option value="newest">{u("newest")} </option>
-                <option value="oldest">{u("oldest")} </option>
-                <option value="views">{u("views")} </option>
-                <option value="engagement">{u("engagement")}</option>
-                <option value="comments">{u("commentsMetric")} </option>
-                <option value="shares">{u("shares")} </option>
-              </select>
-            </label>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
           {filters.period === "custom" && (
             <div className="mt-3 flex flex-wrap gap-3">
@@ -804,7 +874,7 @@ export function TikTokVideosOverview({
             </div>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF5] pt-3 dark:border-slate-800">
-            <p className="text-sm text-[#71819A] dark:text-slate-400">
+            <p className="text-sm text-app-ink-muted">
               {u("results", { count: total })}
               {activeFilterCount
                 ? u("activeFilters", { count: activeFilterCount })
@@ -834,10 +904,18 @@ export function TikTokVideosOverview({
         {error && (
           <div
             role="alert"
-            className="mb-5 flex gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-200"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-200"
           >
-            <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
-            <span>{error}</span>
+            <div className="flex min-w-0 flex-1 gap-3">
+              <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
+              <span>{formatTikTokError(error)}</span>
+            </div>
+            <Link
+              href="/platforms/connections?platform=tiktok&manage=tiktok"
+              className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100"
+            >
+              Kiểm tra kết nối →
+            </Link>
           </div>
         )}
         {loading ? (
@@ -989,7 +1067,7 @@ export function TikTokVideosOverview({
             <h2 className="font-semibold text-[#17243D] dark:text-white">
               {u("noVideos")}{" "}
             </h2>
-            <p className="mt-1 text-sm text-[#71819A] dark:text-slate-400">
+            <p className="mt-1 text-sm text-app-ink-muted">
               {u("noVideosDescription")}{" "}
             </p>
           </div>

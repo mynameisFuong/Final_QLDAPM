@@ -178,7 +178,7 @@ export function ConversationListShell<TTab extends string = string>({
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                   className={`relative shrink-0 whitespace-nowrap rounded-t-lg pb-2.5 pt-2 leading-5! transition ${
                     tabs.length >= 4
-                      ? "px-1.5 text-[12px]!"
+                      ? "px-1.5 text-[11.5px]!"
                       : "px-2.5 text-[13.5px]! sm:px-3"
                   } ${inboxUi.focusRing} ${
                     active

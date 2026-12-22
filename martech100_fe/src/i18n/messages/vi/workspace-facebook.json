@@ -76,7 +76,7 @@
   },
   "categoryDistribution": {
     "title": "Phân bổ theo danh mục",
-    "description": "Phân nhóm Fanpage từ dữ liệu Graph API",
+    "description": "Phân nhóm Fanpage theo danh mục đang quản lý",
     "uncategorized": "Chưa phân loại",
     "other": "Khác",
     "emptyTitle": "Chưa có dữ liệu danh mục",

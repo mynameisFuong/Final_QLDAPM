@@ -4,11 +4,13 @@ import { assertConfirmedZaloSend } from "../zalo-inbox-state";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useUrlFilterState, textFilterCodec, positiveNumberFilterCodec } from "@/lib/use-url-filter-state";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   AlertCircle,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ContactRound,
@@ -574,7 +576,7 @@ function ContactsDirectory({ query, onQueryChange }: { query: string; onQueryCha
       <section className="rounded-2xl border border-app-border bg-app-surface p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <label className="relative sm:hidden"><span className="sr-only">{t("searchFriendsAriaLabel")}</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" /><input type="search" value={query} onChange={(event) => changeQuery(event.target.value)} placeholder={t("searchPlaceholder")} className="h-9 w-full rounded-xl border border-app-border bg-app-field pl-9 pr-3 text-[13px] text-app-ink outline-none focus:border-app-primary focus:ring-2 focus:ring-app-primary/15" /></label>
-          <label className="flex min-w-0 flex-1 items-center gap-2"><span className="shrink-0 text-xs font-semibold text-app-ink-muted">{t("sourceAccount")}</span><select value={accountId} onChange={(event) => changeAccount(event.target.value)} className="h-9 min-w-0 flex-1 rounded-xl border border-app-border bg-app-field px-3 text-[13px] font-medium text-app-ink outline-none focus:border-app-primary lg:max-w-xs"><option value="all">{t("allAccounts")}</option>{accounts.map((account) => <option key={account.accountId} value={account.accountId}>{account.displayName ?? t("defaultAccountName")}{canAttemptSend(account.status) ? "" : t("disconnectedSuffix")}</option>)}</select></label>
+          <label className="flex min-w-0 flex-1 items-center gap-2"><span className="shrink-0 text-xs font-semibold text-app-ink-muted">{t("sourceAccount")}</span><span className="relative min-w-0 flex-1 lg:max-w-xs"><select value={accountId} onChange={(event) => changeAccount(event.target.value)} className="h-9 w-full appearance-none rounded-xl border border-app-border bg-app-field pl-3 pr-8 text-[13px] font-medium text-app-ink outline-none focus:border-app-primary"><option value="all">{t("allAccounts")}</option>{accounts.map((account) => <option key={account.accountId} value={account.accountId}>{account.displayName ?? t("defaultAccountName")}{canAttemptSend(account.status) ? "" : t("disconnectedSuffix")}</option>)}</select><ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" aria-hidden="true" /></span></label>
           <div className="flex flex-wrap items-center gap-2 text-xs text-app-ink-muted"><span>{t("friendsCount", { count: directory.total.toLocaleString("vi-VN") })}</span><span aria-hidden="true">•</span><span>{t("syncedAt", { time: formatZaloTimestamp(scopedLastSyncedAt) })}</span></div>
           <button type="button" onClick={() => void syncContacts()} disabled={syncing || accounts.length === 0} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-55"><RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />{syncing ? t("syncing") : t("syncContacts")}</button>
         </div>
@@ -586,7 +588,21 @@ function ContactsDirectory({ query, onQueryChange }: { query: string; onQueryCha
       {loading ? <DirectorySkeleton t={t} /> : error ? (
         <div role="alert" className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-rose-200 bg-white p-8 text-center dark:border-rose-900/70 dark:bg-[#111827]"><AlertCircle className="h-7 w-7 text-rose-500" /><p className="mt-3 text-sm font-semibold text-[#17243D] dark:text-white">{t("loadDirectoryErrorTitle")}</p><p className="mt-1 max-w-lg text-xs leading-5 text-[#71819A] dark:text-slate-400">{error}</p><button type="button" onClick={() => setReloadKey((value) => value + 1)} className="mt-4 rounded-xl border border-[#DCE4F0] px-4 py-2 text-xs font-semibold text-[#2563EB] dark:border-slate-700 dark:text-blue-300">{t("retry")}</button></div>
       ) : directory.friends.length === 0 ? (
-        <EmptyState icon={ContactRound} title={accounts.length === 0 ? t("noAccountsTitle") : t("noMatchingFriendsTitle")} description={accounts.length === 0 ? t("noAccountsDescription") : t("noMatchingFriendsDescription")} />
+        <EmptyState
+          icon={ContactRound}
+          title={accounts.length === 0 ? t("noAccountsTitle") : t("noMatchingFriendsTitle")}
+          description={accounts.length === 0 ? "Kết nối tài khoản Zalo cá nhân để đồng bộ và quản lý danh bạ bạn bè tại đây." : t("noMatchingFriendsDescription")}
+          action={
+            accounts.length === 0 ? (
+              <Link
+                href="/platforms/connections?platform=zalo&manage=zalo"
+                className="inline-flex h-9 items-center rounded-xl bg-app-primary px-4 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover"
+              >
+                Kết nối tài khoản Zalo →
+              </Link>
+            ) : undefined
+          }
+        />
       ) : (
         <div className={`grid gap-4 ${selected ? "xl:grid-cols-[minmax(0,1fr)_390px]" : ""}`}>
           <section aria-label={t("friendsListAriaLabel")} className="space-y-2">

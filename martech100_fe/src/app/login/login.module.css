@@ -192,11 +192,12 @@
 .eyebrow {
   margin: 0 0 9px;
   color: #60a5fa !important;
-  font-size: 10px !important;
+  font-size: 12px !important;
   font-weight: 750;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
 }
 
+.panelHeader h1,
 .panelHeader h2 {
   margin: 0;
   color: #fff;
@@ -263,9 +264,9 @@
 }
 
 .inputShell:focus-within {
-  border-color: #60a5fa;
+  border-color: #1d4ed8;
   background: rgba(8, 23, 43, 0.72);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
 }
 
 .inputShell > svg {
@@ -312,8 +313,9 @@
 
 .passwordToggle:hover,
 .passwordToggle:focus-visible {
-  outline: none;
-  background: rgba(96, 165, 250, 0.1);
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+  background: rgba(96, 165, 250, 0.14);
   color: #dbeafe;
 }
 
@@ -383,6 +385,10 @@
 }
 
 .forgotPassword {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 4px 6px;
   color: #60a5fa;
   cursor: pointer;
   text-decoration: none;
@@ -434,6 +440,10 @@
 
 .adminContact span,
 .adminContact a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 4px 4px;
   color: #60a5fa;
   font-weight: 600;
   text-decoration: none;
@@ -553,6 +563,7 @@
 
 :global(html:not(.dark)) .brandTitle,
 :global(html:not(.dark)) .slogan,
+:global(html:not(.dark)) .panelHeader h1,
 :global(html:not(.dark)) .panelHeader h2,
 :global(html:not(.dark)) .mobileBrand {
   color: #0b1b3f;
@@ -759,6 +770,7 @@
   .panel { border-radius: 17px; padding: 25px 22px 26px; }
   .mobileBrand { margin-bottom: 20px; }
   .panelHeader { margin-bottom: 24px; }
+  .panelHeader h1,
   .panelHeader h2 { font-size: 27px; }
   .field + .field { margin-top: 16px; }
   .formOptions { margin-top: 17px; font-size: 12px; }

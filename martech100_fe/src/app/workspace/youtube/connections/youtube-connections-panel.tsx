@@ -374,6 +374,7 @@ function YouTubeAccountsHub() {
 
       <div className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         <VideoPageHeader
+          headingAs="h2"
           title={t("accounts.title")}
           description={t("accounts.description")}
           actions={
@@ -537,7 +538,7 @@ function YouTubeAccountsHub() {
               </div>
 
               <label
-                className={`flex h-9 w-full items-center gap-2 px-3 sm:w-72 ${videoUi.input}`}
+                className={`flex h-9 w-full min-w-[240px] items-center gap-2 px-3 focus-within:border-app-primary focus-within:ring-2 focus-within:ring-app-primary/20 sm:w-80 ${videoUi.input}`}
               >
                 <Search className={`h-3.5 w-3.5 shrink-0 ${videoUi.textMuted}`} />
                 <input
@@ -567,6 +568,16 @@ function YouTubeAccountsHub() {
                 <p className={`max-w-md text-sm ${videoUi.textSecondary}`}>
                   {t("common.noChannels")}
                 </p>
+                {filterKind === "all" && !query.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => void connectOAuth()}
+                    disabled={connecting}
+                    className={`mt-1 inline-flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-semibold ${videoUi.primaryButton}`}
+                  >
+                    {connecting ? "Đang chuyển Google…" : t("accounts.connectOAuth")}
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -1671,11 +1671,11 @@ export function ZaloInboxDashboard() {
               </div>
             )}
             <InboxIcon className="h-10 w-10 text-[#B8C4D9] dark:text-[#B8C7DC]" />
-            <p className="text-sm font-semibold text-[#17243D] dark:text-[#E6EDF7]">{tz("noZaloAccountConnected")}</p>
-            <p className="max-w-md text-[13px] leading-5 text-[#71819A] dark:text-[#A3B1C6]">{tz("connectAPersonalZaloAccountToReceiveMessages")}</p>
+            <h1 className="text-sm font-semibold text-[#17243D] dark:text-[#E6EDF7]">{tz("noZaloAccountConnected")}</h1>
+            <p className="max-w-md text-[13px] leading-5 text-app-ink-muted">{tz("connectAPersonalZaloAccountToReceiveMessages")}</p>
             <Link
               href="/platforms/connections?platform=zalo&manage=zalo"
-              className="mt-1 inline-flex h-11 items-center gap-2 rounded-xl bg-[#0068FF] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0059DB]"
+              className="mt-1 inline-flex h-11 items-center gap-2 rounded-xl bg-app-primary px-5 text-[13px] font-semibold text-white transition hover:bg-app-primary-hover"
             >
               <LinkIcon className="h-[17px] w-[17px]" />{tz("connectZalo")}</Link>
           </div>

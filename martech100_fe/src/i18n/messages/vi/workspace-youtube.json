@@ -18,10 +18,10 @@
     "openYoutube": "Mở trên YouTube",
     "openYoutubeStudio": "Mở YouTube Studio (A/B test)",
     "goToComments": "Bình luận",
-    "goToAccounts": "Quản lý tài khoản",
+    "goToAccounts": "Kết nối kênh YouTube",
     "oauthBadge": "Quản trị (OAuth)",
     "publicBadge": "Theo dõi công khai",
-    "noChannels": "Chưa có kênh YouTube nào. Hãy kết nối OAuth hoặc thêm kênh theo dõi công khai ở mục Tài khoản."
+    "noChannels": "Chưa có kênh YouTube nào được kết nối."
   },
   "reports": {
     "title": "Báo cáo YouTube",
@@ -102,7 +102,7 @@
     "description": "Tải tệp MP4 và đăng trực tiếp lên một hoặc nhiều kênh YouTube đã kết nối OAuth.",
     "leftTitle": "Nội dung & tệp video",
     "rightTitle": "Chọn kênh đích & tiến độ",
-    "noConnectedChannels": "Chưa có kênh nào kết nối Google OAuth. Hãy kết nối tại mục Tài khoản để đăng video."
+    "noConnectedChannels": "Chưa có kênh nào kết nối Google OAuth. Hãy kết nối tại mục Kết nối kênh để đăng video."
   },
   "comments": {
     "title": "Bình luận YouTube",
@@ -120,7 +120,7 @@
     "filterAll": "Tất cả",
     "filterOAuth": "Quản trị (OAuth)",
     "filterPublic": "Theo dõi công khai",
-    "searchPlaceholder": "Tìm kênh theo tên, @handle hoặc ID…",
+    "searchPlaceholder": "Tìm tên kênh, @handle...",
     "subscribers": "Người đăng ký",
     "videos": "Video đã lưu",
     "totalViews": "Tổng lượt xem",

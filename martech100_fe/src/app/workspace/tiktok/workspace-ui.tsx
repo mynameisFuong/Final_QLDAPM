@@ -29,6 +29,14 @@ export const videoControl = `${videoUi.input} h-9 min-w-0 px-3 text-xs font-medi
 export const videoButton = `${videoUi.secondaryButton} h-9`;
 export type VideoPeriod = "7" | "30" | "90" | "custom";
 
+export function formatTikTokError(raw: string | null | undefined): string {
+  if (!raw) return "";
+  if (/forbidden|403|không có quyền/i.test(raw)) {
+    return "Tài khoản của bạn chưa được cấp quyền truy cập dữ liệu TikTok của tổ chức. Liên hệ Quản trị viên hoặc kiểm tra kết nối kênh.";
+  }
+  return raw;
+}
+
 export function TikTokPageHeader({
   page,
   actions,
@@ -53,6 +61,7 @@ export function TikTokPageHeader({
       title={t(`${page}Title`)}
       description={t(`${page}Description`)}
       actions={actions}
+      headingAs={hideBreadcrumbs ? "h2" : "h1"}
     />
   );
 }

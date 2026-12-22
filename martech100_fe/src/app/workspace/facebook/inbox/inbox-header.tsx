@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { IconType } from "react-icons";
 import { useTranslations } from "next-intl";
-import { LuChevronRight, LuCircleCheck, LuMail, LuMessageSquareMore } from "react-icons/lu";
+import { LuChevronRight, LuClock, LuMail, LuMessageSquareMore } from "react-icons/lu";
 import { PlatformIcon } from "@/app/platforms/components/platform-icon";
 import { ui, type InboxStats } from "./inbox-model";
 
@@ -109,13 +109,13 @@ export function InboxHeader({ stats, loading, pageCount }: InboxHeaderProps) {
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-0.5">
       <div className="flex min-w-0 flex-wrap items-center gap-2.5">
         <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-[12px] font-medium text-app-ink-muted sm:flex">
-          <Link href="/platforms" className="transition hover:text-app-primary">Martech100</Link>
+          <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Martech100</Link>
           <LuChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
-          <Link href="/workspace/facebook" className="transition hover:text-app-primary">Facebook</Link>
+          <Link href="/workspace/facebook" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Facebook</Link>
           <LuChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
           <span aria-current="page" className="font-semibold text-app-ink">{t("title")}</span>
         </nav>
-        <h1 className={`text-[18px] font-bold leading-tight tracking-[-0.02em] sm:hidden ${ui.textPrimary}`}>
+        <h1 className={`text-[18px] font-bold leading-tight tracking-[-0.02em] sm:sr-only ${ui.textPrimary}`}>
           {t("title")}
         </h1>
         <span
@@ -154,7 +154,7 @@ export function InboxHeader({ stats, loading, pageCount }: InboxHeaderProps) {
           title={repliedNote}
           className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-app-ink-muted"
         >
-          <LuCircleCheck className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+          <LuClock className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
           <dt className="sr-only sm:not-sr-only">{t("replied")}:</dt>
           <dd className="font-bold tabular-nums text-app-ink">
             {pending ? "—" : numberFormatter.format(replied)}

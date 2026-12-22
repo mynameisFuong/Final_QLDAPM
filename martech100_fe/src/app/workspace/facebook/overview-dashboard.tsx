@@ -188,20 +188,20 @@ export function OverviewDashboard() {
       mobileTitle={t("mobileTitle")}
       showUpgradeCard
     >
-      <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
+      <main id="main-content" className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
         <header className="dashboard-reveal mb-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
-            <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/platforms" className="transition hover:text-[#2563EB]">{t("breadcrumbHome")}</Link>
+            <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
+              <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">{t("breadcrumbHome")}</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
-              <Link href="/workspace/facebook" className="transition hover:text-[#2563EB]">Facebook</Link>
+              <Link href="/workspace/facebook" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Facebook</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
+              <span aria-current="page" className="font-medium text-app-ink">{t("breadcrumbCurrent")}</span>
             </nav>
             <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
               {t("heading")}
             </h1>
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-[#64748B] dark:text-slate-400">
+            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-app-ink-muted">
               {t("description")}
             </p>
           </div>
@@ -223,7 +223,7 @@ export function OverviewDashboard() {
                   }
                   className={DATE_INPUT}
                 />
-                <span className="text-[13px] text-[#8290A8] dark:text-[#B8C7DC]">–</span>
+                <span className="text-[13px] text-app-ink-muted">–</span>
                 <input
                   type="date"
                   aria-label={t("toDate")}

@@ -2,13 +2,13 @@
   "postStats": {
     "ariaLabel": "Thống kê bài viết",
     "totalPosts": "Tổng bài viết",
-    "totalPostsDescription": "Trong khoảng thời gian đã chọn",
+    "totalPostsDescription": "Trong kỳ đã chọn",
     "totalEngagement": "Tổng tương tác",
     "totalComments": "Tổng bình luận",
     "totalShares": "Lượt chia sẻ",
     "dataUnavailable": "Chưa có dữ liệu",
     "loadError": "Không thể tải dữ liệu",
-    "fromFacebookApi": "Từ dữ liệu Facebook API"
+    "fromFacebookApi": "Từ dữ liệu đã đồng bộ"
   },
   "postsDashboard": {
     "period7": "7 ngày qua",
@@ -91,7 +91,7 @@
     "retry": "Thử lại",
     "performanceTitle": "Hiệu suất bài viết",
     "noEngagementData": "Chưa có dữ liệu tương tác",
-    "noChartData": "Meta API chưa trả về chỉ số để vẽ biểu đồ.",
+    "noChartData": "Chưa có dữ liệu tương tác trong khoảng thời gian này.",
     "chartAriaLabel": "Biểu đồ tương tác theo ngày",
     "engagementTooltip": "Tương tác: {value}",
     "topPostsTitle": "Bài viết hoạt động tốt nhất",
@@ -115,7 +115,7 @@
     "listTitle": "Danh sách bài viết",
     "tabAll": "Tất cả",
     "searchContentAriaLabel": "Tìm kiếm nội dung bài viết",
-    "searchPlaceholder": "Tìm kiếm nội dung...",
+    "searchPlaceholder": "Tìm bài viết...",
     "filterByPageLabel": "Lọc theo Fanpage",
     "allPages": "Tất cả Fanpage",
     "filterByTypeLabel": "Lọc loại bài viết",

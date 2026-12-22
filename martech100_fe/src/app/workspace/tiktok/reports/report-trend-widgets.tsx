@@ -141,7 +141,7 @@ export function ReportTrendWidgets({
             <h2 className={`text-[15px] font-bold ${videoUi.textPrimary}`}>
               {t("trend")}
             </h2>
-            <p className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
+            <p suppressHydrationWarning className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
               {t("trendNotice")} · {formatVideoDate(from)} –{" "}
               {formatVideoDate(to)}
             </p>
@@ -264,7 +264,7 @@ export function ReportTrendWidgets({
           <h2 className={`text-[15px] font-bold ${videoUi.textPrimary}`}>
             {t("distribution")}
           </h2>
-          <p className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
+          <p suppressHydrationWarning className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
             {formatVideoDate(from)} – {formatVideoDate(to)}
           </p>
         </div>

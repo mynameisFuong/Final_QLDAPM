@@ -16,13 +16,16 @@ export function VideoPageHeader({
   description,
   badge,
   actions,
+  headingAs = "h1",
 }: {
   breadcrumbs?: VideoBreadcrumbItem[];
   title: string;
   description?: string;
   badge?: ReactNode;
   actions?: ReactNode;
+  headingAs?: "h1" | "h2";
 }) {
+  const Heading = headingAs;
   return (
     <header className="mb-5 flex flex-col gap-3.5 xl:flex-row xl:items-end xl:justify-between">
       <div className="min-w-0">
@@ -39,7 +42,7 @@ export function VideoPageHeader({
                   {crumb.href && !isLast ? (
                     <Link
                       href={crumb.href}
-                      className="transition hover:text-app-primary"
+                      className="inline-flex min-h-[26px] items-center py-0.5 transition hover:text-app-primary"
                     >
                       {crumb.label}
                     </Link>
@@ -58,11 +61,11 @@ export function VideoPageHeader({
         )}
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1
+          <Heading
             className={`text-[24px] font-bold leading-[1.25] tracking-[-0.018em] sm:text-[26px] ${videoUi.textPrimary}`}
           >
             {title}
-          </h1>
+          </Heading>
           {badge}
         </div>
         {description && (

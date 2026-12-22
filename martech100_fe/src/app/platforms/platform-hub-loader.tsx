@@ -6,6 +6,7 @@ import { mergePlatformOverview, type PlatformOverviewData } from "./platforms.co
 
 export function PlatformHubLoader() {
   const [overview, setOverview] = useState<PlatformOverviewData | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -17,13 +18,14 @@ export function PlatformHubLoader() {
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [reloadNonce]);
 
   return (
     <PlatformHub
       platforms={mergePlatformOverview(overview?.platforms)}
       systemOverview={overview?.systemOverview ?? []}
       recentActivity={overview?.recentActivity ?? []}
+      onRetryOverview={() => setReloadNonce((n) => n + 1)}
       loadingPlatforms={{
         facebook: !overview?.platforms.facebook,
         zalo: !overview?.platforms.zalo,
