@@ -257,7 +257,7 @@ export function PlatformHubSidebar({
           <span className="block text-[16px] font-bold tracking-[-0.02em] text-app-ink">
             Martech100
           </span>
-          <span className="block text-[11px] font-medium text-app-ink-muted">
+          <span className="block text-xs font-medium text-app-ink-muted">
             Control Center
           </span>
         </span>
@@ -267,7 +267,7 @@ export function PlatformHubSidebar({
         className="flex min-w-0 flex-1 items-center overflow-x-auto px-1.5 lg:block lg:px-3.5 lg:pt-2"
         aria-label={t("navAriaLabel")}
       >
-        <p className="mb-2 hidden px-2.5 text-[10.5px] font-bold uppercase tracking-[0.09em] text-app-ink-muted/75 lg:block">
+        <p className="mb-2 hidden px-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-app-ink-muted lg:block">
           Điều hành
         </p>
         <ul className="flex gap-1 lg:block lg:space-y-1.5">
@@ -275,7 +275,7 @@ export function PlatformHubSidebar({
         </ul>
 
         <div className="mx-1.5 my-4 hidden h-px bg-app-border lg:block" />
-        <p className="mb-2 hidden px-2.5 text-[10.5px] font-bold uppercase tracking-[0.09em] text-app-ink-muted/75 lg:block">
+        <p className="mb-2 hidden px-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-app-ink-muted lg:block">
           Hệ thống
         </p>
         <ul className="ml-1 flex gap-1 lg:ml-0 lg:block lg:space-y-1.5">

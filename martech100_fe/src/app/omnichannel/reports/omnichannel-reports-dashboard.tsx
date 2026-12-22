@@ -1049,10 +1049,17 @@ export function OmnichannelReportsDashboard() {
       showSearch={false}
       mobileTitle="Báo cáo đa kênh"
     >
-      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 pb-10 sm:px-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 pb-10 sm:px-6">
         {/* Header */}
-        <section className="flex flex-wrap items-end justify-between gap-4">
+        <section className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
+            <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
+              <Link href="/platforms" className="inline-flex min-h-[26px] items-center hover:text-app-ink">Martech100</Link>
+              <span aria-hidden="true">›</span>
+              <span>All Channels</span>
+              <span aria-hidden="true">›</span>
+              <span className="font-semibold text-app-ink">Báo cáo đa kênh</span>
+            </nav>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-[22px] font-bold tracking-tight text-slate-950 sm:text-[26px] dark:text-white">
                 Báo cáo đa kênh
@@ -1062,7 +1069,7 @@ export function OmnichannelReportsDashboard() {
                 All Channels
               </span>
             </div>
-            <p className="mt-1 text-sm text-app-ink-muted">
+            <p suppressHydrationWarning className="mt-1 text-sm text-app-ink-muted">
               Tổng hợp hiệu quả nội dung và chăm sóc khách hàng trên Facebook,
               Zalo, TikTok và YouTube ({periodRangeLabel}).
               {lastUpdated ? ` Cập nhật ${lastUpdated}.` : ""}
@@ -1601,7 +1608,7 @@ export function OmnichannelReportsDashboard() {
                 </p>
                 <Link
                   href="/omnichannel/posts?tab=compose"
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-app-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-app-primary-hover"
                 >
                   Đăng bài đa kênh
                   <LuArrowRight className="h-3.5 w-3.5" />
@@ -1764,7 +1771,7 @@ export function OmnichannelReportsDashboard() {
                           <div className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                             {page.pageName}
                           </div>
-                          <div className="text-[11px] text-app-ink-muted">
+                          <div className="text-[12px] text-app-ink-muted">
                             {page.posts} bài · {page.comments} BL ·{" "}
                             {page.newConversations} inbox mới
                           </div>
@@ -1777,7 +1784,7 @@ export function OmnichannelReportsDashboard() {
             </div>
           </div>
         </section>
-      </div>
+      </main>
     </DashboardShell>
   );
 }

@@ -86,7 +86,9 @@
     "openWorkspace": "Mở {name} Workspace",
     "connected": "Đã kết nối",
     "disconnected": "Chưa kết nối",
-    "unavailable": "Không tải được dữ liệu",
+    "unavailable": "Chưa đồng bộ",
+    "unavailableHint": "Tạm chưa đồng bộ — kiểm tra quyền truy cập hoặc nhấn Thử lại",
+    "retry": "Thử lại",
     "loading": "Đang tải...",
     "comingSoon": "Sắp ra mắt"
   },

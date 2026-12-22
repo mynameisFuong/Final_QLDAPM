@@ -840,10 +840,17 @@ export function OmnichannelPostsDashboard() {
       showSearch={false}
       mobileTitle="Bài viết đa kênh"
     >
-      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6">
         {/* Header */}
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
+            <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
+              <Link href="/platforms" className="inline-flex min-h-[26px] items-center hover:text-app-ink">Martech100</Link>
+              <span aria-hidden="true">›</span>
+              <span>All Channels</span>
+              <span aria-hidden="true">›</span>
+              <span className="font-semibold text-app-ink">{tab === "compose" ? "Đăng đa kênh" : "Bài viết đa kênh"}</span>
+            </nav>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className={`text-2xl font-bold tracking-tight sm:text-3xl ${inboxUi.textPrimary}`}>
                 Bài viết đa kênh
@@ -859,17 +866,19 @@ export function OmnichannelPostsDashboard() {
               Quản lý toàn bộ bài viết &amp; video từ Facebook, TikTok, YouTube và đăng nội dung đa kênh tập trung.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void loadFeed(true)}
-              disabled={refreshing || loading}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE4F0] bg-white px-3 text-xs font-semibold transition hover:bg-[#F3F7FD] disabled:opacity-50 dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0F1D33] dark:hover:bg-white/[0.06] ${inboxUi.textPrimary}`}
-            >
-              <LuRefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-              Làm mới
-            </button>
-          </div>
+          {tab === "feed" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadFeed(true)}
+                disabled={refreshing || loading}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE4F0] bg-white px-3 text-xs font-semibold transition hover:bg-[#F3F7FD] disabled:opacity-50 dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0F1D33] dark:hover:bg-white/[0.06] ${inboxUi.textPrimary}`}
+              >
+                <LuRefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                Làm mới
+              </button>
+            </div>
+          )}
         </header>
 
         {/* Tabs (mobile/tablet only; desktop uses sidebar submenu) */}
@@ -989,7 +998,7 @@ export function OmnichannelPostsDashboard() {
                 value={channelKey}
                 onChange={(e) => setChannelKey(e.target.value)}
                 aria-label="Lọc theo kênh"
-                className={`h-9 max-w-[180px] shrink-0 rounded-xl border px-2.5 text-[12.5px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
+                className={`h-9 max-w-[144px] shrink-0 rounded-xl border px-2 text-[12px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
               >
                 <option value="all">Tất cả kênh ({channelOptions.length})</option>
                 {channelOptions.map((c) => (
@@ -1003,7 +1012,7 @@ export function OmnichannelPostsDashboard() {
                 value={period}
                 onChange={(e) => setPeriod(e.target.value as PeriodFilter)}
                 aria-label="Khoảng thời gian"
-                className={`h-9 shrink-0 rounded-xl border px-2.5 text-[12.5px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
+                className={`h-9 shrink-0 rounded-xl border px-2 text-[12px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
               >
                 <option value="7">7 ngày</option>
                 <option value="28">28 ngày</option>
@@ -1015,20 +1024,21 @@ export function OmnichannelPostsDashboard() {
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortKey)}
                 aria-label="Sắp xếp"
-                className={`h-9 shrink-0 rounded-xl border px-2.5 text-[12.5px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
+                className={`h-9 shrink-0 rounded-xl border px-2 text-[12px] font-medium ${inboxUi.inset} ${inboxUi.textPrimary}`}
               >
                 <option value="newest">Mới nhất</option>
                 <option value="views">Lượt xem</option>
                 <option value="engagement">Tương tác</option>
               </select>
 
-              <div className="relative min-w-[160px] flex-1">
-                <LuSearch className={`pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${inboxUi.textMuted}`} />
+              <div className="relative min-w-[120px] flex-1">
+                <LuSearch className={`pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${inboxUi.textMuted}`} />
                 <input
+                  aria-label="Tìm bài viết"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Tìm tiêu đề, kênh..."
-                  className={`h-9 w-full rounded-xl border pl-8 pr-3 text-[12.5px] ${inboxUi.inset} ${inboxUi.textPrimary}`}
+                  placeholder="Tìm bài viết..."
+                  className={`h-9 w-full rounded-xl border pl-8 pr-2.5 text-[12px] ${inboxUi.inset} ${inboxUi.textPrimary}`}
                 />
               </div>
 
@@ -1072,14 +1082,29 @@ export function OmnichannelPostsDashboard() {
                 ))}
               </div>
             ) : filteredItems.length === 0 ? (
-              <div className={`${inboxUi.panel} flex flex-col items-center justify-center gap-2 px-6 py-16 text-center`}>
+              <div className={`${inboxUi.panel} flex flex-col items-center justify-center gap-3 px-6 py-16 text-center`}>
                 <LuFilm className={`h-8 w-8 ${inboxUi.textMuted}`} />
                 <p className={`text-sm font-semibold ${inboxUi.textPrimary}`}>
                   Không có bài viết hoặc video nào khớp bộ lọc
                 </p>
-                <p className={`text-xs ${inboxUi.textMuted}`}>
-                  Thử đổi khoảng thời gian sang &ldquo;Toàn thời gian&rdquo; hoặc bấm Đăng đa kênh để tạo nội dung mới.
+                <p className={`max-w-md text-xs ${inboxUi.textMuted}`}>
+                  Thử đổi khoảng thời gian sang &ldquo;Tất cả&rdquo;, kết nối thêm kênh hoặc tạo bài viết mới.
                 </p>
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                  <Link
+                    href="/platforms/connections?platform=all"
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold ${inboxUi.primaryButton}`}
+                  >
+                    Kết nối kênh →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setTab("compose")}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE4F0] bg-white px-4 text-xs font-semibold transition hover:bg-[#F3F7FD] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0F1D33] ${inboxUi.textPrimary}`}
+                  >
+                    Đăng đa kênh
+                  </button>
+                </div>
               </div>
             ) : view === "grid" ? (
               <div className="space-y-4">
@@ -1274,23 +1299,25 @@ export function OmnichannelPostsDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <label className={`block text-xs font-semibold ${inboxUi.textSecondary}`}>
+                <label htmlFor="omni-compose-title" className={`block text-xs font-semibold ${inboxUi.textSecondary}`}>
                   Tiêu đề (dùng làm tiêu đề YouTube &amp; dòng mở đầu Facebook)
                 </label>
                 <input
+                  id="omni-compose-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={100}
-                  placeholder="Ví dụ: Tổng hợp bí quyết phân tích dữ liệu cùng MCI..."
+                  placeholder="Ví dụ: Giới thiệu sản phẩm mới hoặc chia sẻ mẹo hữu ích..."
                   className={`h-10 w-full rounded-xl border px-3.5 text-sm ${inboxUi.inset} ${inboxUi.textPrimary}`}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className={`block text-xs font-semibold ${inboxUi.textSecondary}`}>
+                <label htmlFor="omni-compose-caption" className={`block text-xs font-semibold ${inboxUi.textSecondary}`}>
                   Nội dung / Mô tả bài viết
                 </label>
                 <textarea
+                  id="omni-compose-caption"
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   rows={5}
@@ -1481,9 +1508,17 @@ export function OmnichannelPostsDashboard() {
                 {targetsLoading ? (
                   <p className={`text-xs ${inboxUi.textMuted}`}>Đang tải danh sách Fanpage…</p>
                 ) : postableFbPages.length === 0 ? (
-                  <p className={`text-xs ${inboxUi.textMuted}`}>
-                    Chưa có Fanpage nào sẵn sàng đăng bài.
-                  </p>
+                  <div className="flex flex-col items-start gap-2">
+                    <p className={`text-xs ${inboxUi.textMuted}`}>
+                      Chưa có Fanpage nào sẵn sàng đăng bài.
+                    </p>
+                    <Link
+                      href="/platforms/connections?platform=facebook&manage=facebook"
+                      className="text-xs font-semibold text-app-primary-ink hover:underline"
+                    >
+                      Kết nối kênh Facebook →
+                    </Link>
+                  </div>
                 ) : (
                   <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
                     {postableFbPages.map((page) => {
@@ -1545,9 +1580,17 @@ export function OmnichannelPostsDashboard() {
                 {targetsLoading ? (
                   <p className={`text-xs ${inboxUi.textMuted}`}>Đang tải danh sách kênh YouTube…</p>
                 ) : ytChannels.length === 0 ? (
-                  <p className={`text-xs ${inboxUi.textMuted}`}>
-                    Chưa có kênh YouTube OAuth nào được kết nối.
-                  </p>
+                  <div className="flex flex-col items-start gap-2">
+                    <p className={`text-xs ${inboxUi.textMuted}`}>
+                      Chưa có kênh YouTube OAuth nào được kết nối.
+                    </p>
+                    <Link
+                      href="/platforms/connections?platform=youtube&manage=youtube"
+                      className="text-xs font-semibold text-app-primary-ink hover:underline"
+                    >
+                      Kết nối kênh YouTube →
+                    </Link>
+                  </div>
                 ) : (
                   <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
                     {ytChannels.map((ch) => {
@@ -1598,7 +1641,7 @@ export function OmnichannelPostsDashboard() {
                   </div>
                   <Link
                     href="/workspace/tiktok/posts"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1877F2] hover:underline dark:text-[#60A5FA]"
+                    className="inline-flex min-h-[26px] items-center gap-1 text-xs font-semibold text-app-primary-ink hover:underline"
                   >
                     Mở trình đăng TikTok
                     <LuExternalLink className="h-3 w-3" />
@@ -1611,7 +1654,7 @@ export function OmnichannelPostsDashboard() {
             </aside>
           </div>
         )}
-      </div>
+      </main>
     </DashboardShell>
   );
 }

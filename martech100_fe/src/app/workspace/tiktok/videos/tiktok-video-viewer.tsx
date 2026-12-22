@@ -167,7 +167,7 @@ function ViewerMedia({ video }: { video: ViewerTikTokVideo }) {
   if (video.content_type === "PHOTO") {
     return <div className="relative h-full w-full">
       {imageCount ? <Image src={artworkSrc(video, video.image_urls?.length ? imageIndex : undefined)} alt={title} fill unoptimized className="object-contain" /> : <div className="flex h-full items-center justify-center"><ImageIcon className="h-16 w-16 text-white/40" /></div>}
-      {imageCount > 1 && <div className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-2">{Array.from({ length: imageCount }, (_, index) => <button key={index} type="button" aria-label={t("viewImage", { index: index + 1 })} onClick={() => setImageIndex(index)} className={`h-2 rounded-full transition-all ${index === imageIndex ? "w-6 bg-white" : "w-2 bg-white/45"}`} />)}</div>}
+      {imageCount > 1 && <div className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-2">{Array.from({ length: imageCount }, (_, index) => <button key={index} type="button" aria-label={t("viewImage", { index: index + 1 })} onClick={() => setImageIndex(index)} className={`h-2 rounded-full transition-[width,background-color] ${index === imageIndex ? "w-6 bg-white" : "w-2 bg-white/45"}`} />)}</div>}
     </div>;
   }
   if (mediaError && video.embed_link) return <iframe src={video.embed_link} title={title} allow="encrypted-media; fullscreen" allowFullScreen className="h-full w-full border-0" />;

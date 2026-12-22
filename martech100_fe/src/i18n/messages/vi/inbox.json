@@ -179,16 +179,16 @@
     "statsAriaLabel": "Thống kê tin nhắn",
     "conversations": "Hội thoại",
     "unread": "Chưa đọc",
-    "replied": "Đã phản hồi"
+    "replied": "Chờ phản hồi"
   },
   "omnichannel": {
     "previewBadge": "Omnichannel · Preview",
     "allChannels": "All Channels",
     "description": "Tổng quan đa kênh hợp nhất tin nhắn Facebook và Zalo trong một không gian làm việc duy nhất.",
     "backToHub": "← Quay lại Platform Hub",
-    "title": "Hộp thư đa kênh",
+    "title": "Hộp thư hợp nhất",
     "subtitle": "Quản lý và trả lời tin nhắn khách hàng hợp nhất từ Facebook và Zalo.",
-    "mobileTitle": "Hộp thư đa kênh",
+    "mobileTitle": "Hộp thư hợp nhất",
     "pageTitle": "All Channels — Martech100",
     "pageTitleWithUnread": "({count}) All Channels — Martech100",
     "searchPlaceholder": "Tìm khách hàng, Fanpage, nick Zalo, nội dung...",

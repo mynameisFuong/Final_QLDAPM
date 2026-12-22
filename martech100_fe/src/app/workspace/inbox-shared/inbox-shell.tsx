@@ -73,6 +73,7 @@ export function InboxShell({
 
   return (
     <main
+      id="main-content"
       ref={viewportRef}
       className={
         mobileView === "chat"
@@ -89,7 +90,7 @@ export function InboxShell({
       {banners && <div className="shrink-0 space-y-2">{banners}</div>}
 
       <div
-        className={`grid min-h-0 flex-1 grid-cols-1 gap-2.5 md:grid-cols-[minmax(300px,344px)_minmax(0,1fr)] ${
+        className={`grid min-h-0 flex-1 grid-cols-1 gap-2.5 md:grid-cols-[minmax(346px,376px)_minmax(0,1fr)] ${
           showDetailTrack
             ? "2xl:grid-cols-[minmax(320px,360px)_minmax(0,1fr)_minmax(290px,320px)]"
             : "2xl:grid-cols-[minmax(320px,360px)_minmax(0,1fr)]"

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FacebookPageAvatar } from "../facebook-page-avatar";
 
 import { AnchoredPopover } from "@/app/components/anchored-popover";
@@ -680,7 +681,7 @@ function EmptyState({
       </span>
       <p className={`mt-3 text-[14px] font-semibold ${ui.textPrimary}`}>{title}</p>
       <p className={`mt-1 max-w-[260px] text-[12.5px] leading-5 ${ui.textMuted}`}>{description}</p>
-      {hasFilters && (
+      {hasFilters ? (
         <button
           type="button"
           onClick={onClearFilters}
@@ -688,7 +689,14 @@ function EmptyState({
         >
           {t("clearFilters")}
         </button>
-      )}
+      ) : !hasQuery && totalCount === 0 ? (
+        <Link
+          href="/platforms/connections?platform=facebook&manage=facebook"
+          className={`mt-4 inline-flex h-9 items-center rounded-xl bg-app-primary px-4 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover ${ui.focusRing}`}
+        >
+          Kết nối Fanpage →
+        </Link>
+      ) : null}
     </div>
   );
 }

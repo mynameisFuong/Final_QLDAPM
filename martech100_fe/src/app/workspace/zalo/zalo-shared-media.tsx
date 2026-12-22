@@ -56,7 +56,7 @@ export function InboxDialog({ label, onClose, children, presentation = "dialog" 
     return () => { document.removeEventListener("keydown", keydown); window.visualViewport?.removeEventListener("resize",updateViewport); window.visualViewport?.removeEventListener("scroll",updateViewport); window.removeEventListener("resize",updateViewport); document.body.style.overflow = previousOverflow; if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
   return createPortal(
-    <div className={`fixed inset-x-0 top-0 z-[100] flex h-dvh bg-black/45 ${presentation === "sheet" ? "items-end justify-center p-2 pb-[max(8px,env(safe-area-inset-bottom))]" : "items-center justify-center p-4"}`} style={viewport ? {top:viewport.top,height:viewport.height} : undefined} onClick={onClose}>
+    <div role="presentation" className={`fixed inset-x-0 top-0 z-[100] flex h-dvh bg-black/45 ${presentation === "sheet" ? "items-end justify-center p-2 pb-[max(8px,env(safe-area-inset-bottom))]" : "items-center justify-center p-4"}`} style={viewport ? {top:viewport.top,height:viewport.height} : undefined} onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
         onClick={(event) => event.stopPropagation()}
         style={viewport ? {maxHeight:Math.max(100,viewport.height - 32)} : undefined}

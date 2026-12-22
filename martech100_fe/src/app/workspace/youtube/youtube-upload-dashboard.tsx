@@ -332,7 +332,7 @@ export function YouTubeUploadDashboard() {
       activeItem="youtube-upload"
       searchValue={channelSearch}
       onSearchChange={setChannelSearch}
-      showSearch={false}
+      searchPlaceholder="Tìm kênh, video YouTube..."
       mobileTitle={t("upload.title")}
     >
       <ConfirmDialog
@@ -381,7 +381,8 @@ export function YouTubeUploadDashboard() {
           {/* Left column: File + Metadata */}
           <section className={`${videoUi.card} space-y-4 p-5 sm:p-6`}>
             <div>
-              <h2 className={`text-[15px] font-bold ${videoUi.textPrimary}`}>
+              <h2 className={`flex items-center gap-2 text-[15px] font-bold ${videoUi.textPrimary}`}>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-xs font-bold text-app-primary-ink">1</span>
                 {t("upload.leftTitle")}
               </h2>
               <p className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
@@ -477,7 +478,7 @@ export function YouTubeUploadDashboard() {
                     <p className={`text-xs font-bold ${videoUi.textPrimary}`}>
                       Video thường
                     </p>
-                    <p className={`text-[11px] ${videoUi.textMuted}`}>
+                    <p className={`text-xs ${videoUi.textMuted}`}>
                       Ngang hoặc dài hơn 3 phút
                     </p>
                   </div>
@@ -502,7 +503,7 @@ export function YouTubeUploadDashboard() {
                     <p className={`text-xs font-bold ${videoUi.textPrimary}`}>
                       YouTube Shorts
                     </p>
-                    <p className={`text-[11px] ${videoUi.textMuted}`}>
+                    <p className={`text-xs ${videoUi.textMuted}`}>
                       Dọc / vuông · tối đa 3 phút
                     </p>
                   </div>
@@ -511,11 +512,13 @@ export function YouTubeUploadDashboard() {
 
               <div>
                 <label
+                  htmlFor="yt-upload-title"
                   className={`mb-1.5 block text-xs font-semibold ${videoUi.textSecondary}`}
                 >
                   Tiêu đề *
                 </label>
                 <input
+                  id="yt-upload-title"
                   required
                   maxLength={100}
                   value={title}
@@ -527,11 +530,13 @@ export function YouTubeUploadDashboard() {
 
               <div>
                 <label
+                  htmlFor="yt-upload-desc"
                   className={`mb-1.5 block text-xs font-semibold ${videoUi.textSecondary}`}
                 >
                   Mô tả
                 </label>
                 <textarea
+                  id="yt-upload-desc"
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -543,11 +548,13 @@ export function YouTubeUploadDashboard() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label
+                    htmlFor="yt-upload-privacy"
                     className={`mb-1.5 block text-xs font-semibold ${videoUi.textSecondary}`}
                   >
                     Chế độ hiển thị
                   </label>
                   <select
+                    id="yt-upload-privacy"
                     value={privacy}
                     onChange={(e) =>
                       setPrivacy(e.target.value as typeof privacy)
@@ -562,11 +569,13 @@ export function YouTubeUploadDashboard() {
 
                 <div>
                   <label
+                    htmlFor="yt-upload-kids"
                     className={`mb-1.5 block text-xs font-semibold ${videoUi.textSecondary}`}
                   >
                     Dành cho trẻ em?
                   </label>
                   <select
+                    id="yt-upload-kids"
                     value={madeForKids}
                     onChange={(e) => setMadeForKids(e.target.value)}
                     className={`h-10 w-full px-3 text-xs font-semibold ${videoUi.input}`}
@@ -587,8 +596,9 @@ export function YouTubeUploadDashboard() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2
-                    className={`text-[15px] font-bold ${videoUi.textPrimary}`}
+                    className={`flex items-center gap-2 text-[15px] font-bold ${videoUi.textPrimary}`}
                   >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-xs font-bold text-app-primary-ink">2</span>
                     {t("upload.rightTitle")}
                   </h2>
                   <p className={`mt-0.5 text-xs ${videoUi.textMuted}`}>
@@ -650,7 +660,7 @@ export function YouTubeUploadDashboard() {
                     href="/platforms/connections?platform=youtube&manage=youtube"
                     className="mt-2 inline-block font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
                   >
-                    Đi tới Tài khoản YouTube →
+                    Đi tới Kết nối kênh YouTube →
                   </Link>
                 </div>
               ) : (

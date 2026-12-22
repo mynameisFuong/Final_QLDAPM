@@ -165,7 +165,7 @@ export function SystemTab({
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
                     draft.notifyTokenExpiry ? "left-[22px]" : "left-0.5"
                   }`}
                 />

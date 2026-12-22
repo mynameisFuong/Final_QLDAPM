@@ -62,7 +62,7 @@ export function CapabilityList({
             className={
               capability.supported
                 ? "text-[#354B6B] dark:text-slate-300"
-                : "text-[#8290A8] dark:text-[#B8C7DC]"
+                : "text-app-ink-muted"
             }
           >
             {capability.text}

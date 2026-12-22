@@ -18,6 +18,7 @@ import {
   LuFlag,
   LuHouse,
   LuLink2,
+  LuLock,
   LuLogOut,
   LuMenu,
   LuMessageCircle,
@@ -229,7 +230,7 @@ function WorkspaceSearch({ value, onChange, placeholder, inputRef, autoFocus, on
           }}
           placeholder={placeholder} role="combobox" aria-label="Tìm kiếm trong hệ thống" aria-expanded={open} aria-autocomplete="list" aria-controls={resultsId}
           className="h-10 w-full rounded-full border border-app-border bg-app-canvas/85 pl-10 pr-16 text-[13.5px] text-app-ink outline-none transition placeholder:text-app-ink-muted/75 focus:border-app-primary focus:bg-app-surface focus:ring-2 focus:ring-app-primary/15 dark:bg-app-field" />
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full border border-app-border bg-app-surface px-2 py-0.5 text-[10px] font-semibold text-app-ink-muted">Ctrl K</kbd>
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full border border-app-border bg-app-surface px-2 py-0.5 text-[11.5px] font-semibold text-app-ink-muted">Ctrl K</kbd>
       </label>
       {open && <div id={resultsId} role="listbox" className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-xl border border-app-border bg-app-surface p-1.5 shadow-[0_16px_36px_rgba(15,23,42,0.16)]">
         <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-app-ink-muted">
@@ -490,6 +491,10 @@ function SidebarContent({
   onToggleCollapse?: () => void;
 }) {
   const t = useTranslations("channels.dashboardShell");
+  const { user } = useAuth();
+  const isAdmin = user?.role?.toLowerCase() === "admin";
+  const isRestricted = (itemId: string) =>
+    platform === "zalo" && itemId === "bulk-messaging" && !isAdmin;
   const pathname = normalizePath(usePathname() ?? "");
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
   const navigationItems: NavigationItem[] = navigation.map((item) =>
@@ -543,6 +548,13 @@ function SidebarContent({
                 <Icon aria-hidden="true" strokeWidth={1.85} className="h-[17px] w-[17px]" />
               </span>
               <span className="min-w-0 flex-1">{item.label}</span>
+              {isRestricted(item.id) && (
+                <LuLock
+                  aria-label="Chỉ dành cho Quản trị viên"
+                  title="Chỉ dành cho Quản trị viên"
+                  className="h-3.5 w-3.5 shrink-0 text-amber-500"
+                />
+              )}
               <LuChevronDown
                 aria-hidden="true"
                 className={`h-4 w-4 shrink-0 text-app-ink-muted transition-transform duration-200 ${
@@ -646,7 +658,7 @@ function SidebarContent({
         className={`relative min-h-0 flex-1 overflow-y-auto pb-4 pt-1 ${collapsed ? "px-3" : "px-3.5"}`}
       >
         {!collapsed && (
-          <p className="mb-2 px-2.5 text-[10.5px] font-bold uppercase tracking-[0.09em] text-app-ink-muted/75">
+          <p className="mb-2 px-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-app-ink-muted">
             Không gian làm việc
           </p>
         )}
@@ -720,13 +732,13 @@ function OrgSwitcher() {
         aria-label={t("orgAriaLabel", { name: activeOrg?.organization.name ?? t("chooseOrg") })}
         className="flex h-9 max-w-[200px] items-center gap-2 rounded-xl border border-[#DCE4F0] bg-white px-3 text-left transition hover:border-[#B9D2FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0B1628]/80 dark:hover:border-[rgba(120,160,220,0.3)]"
       >
-        <LuBuilding2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#71819A] dark:text-[#AEB9CC]" />
+        <LuBuilding2 aria-hidden="true" className="h-4 w-4 shrink-0 text-app-ink-muted" />
         <span className="truncate text-[13px] font-semibold text-[#17243D] dark:text-slate-100">
           {activeOrg?.organization.name ?? t("chooseOrg")}
         </span>
         <LuChevronDown
           aria-hidden="true"
-          className={`h-3.5 w-3.5 shrink-0 text-[#71819A] transition-transform dark:text-[#AEB9CC] ${open ? "rotate-180" : ""}`}
+          className={`h-3.5 w-3.5 shrink-0 text-app-ink-muted transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -753,7 +765,7 @@ function OrgSwitcher() {
                 }`}
               >
                 <span className="flex-1 truncate">{entry.organization.name}</span>
-                <span className="shrink-0 text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">
+                <span className="shrink-0 text-[11.5px] text-app-ink-muted">
                   {entry.role === "ADMIN" ? "Admin" : t("memberRole")}
                 </span>
               </button>
@@ -869,12 +881,12 @@ function AccountMenu() {
         <span className="hidden min-w-0 max-w-[160px] leading-tight md:block">
           <span className="block truncate text-[13.5px] font-semibold text-[#17243D] dark:text-white">{displayName}</span>
           {role && (
-            <span className="block truncate text-[11.5px] text-[#71819A] dark:text-[#AEB9CC]">{role}</span>
+            <span className="block truncate text-[12px] text-app-ink-muted">{role}</span>
           )}
         </span>
         <LuChevronDown
           aria-hidden="true"
-          className={`hidden h-4 w-4 shrink-0 text-[#71819A] transition-transform sm:block dark:text-[#C3CDDD] md:ml-1 ${open ? "rotate-180" : ""}`}
+          className={`hidden h-4 w-4 shrink-0 text-app-ink-muted transition-transform sm:block md:ml-1 ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -885,7 +897,7 @@ function AccountMenu() {
         >
           <div className="px-3 pb-2.5 pt-2">
             <p className="truncate text-[14px] font-semibold text-[#17243D] dark:text-white">{displayName}</p>
-            <p className="mt-0.5 truncate text-[12px] text-[#71819A] dark:text-[#AEB9CC]">
+            <p className="mt-0.5 truncate text-[12px] text-app-ink-muted">
               {[user?.username, role].filter(Boolean).join(" · ")}
             </p>
           </div>
@@ -984,7 +996,13 @@ export function DashboardShell({
   useDismiss(mobileSearchOpen, setMobileSearchOpen, mobileSearchRef, mobileSearchButtonRef);
   const drawerRef = useRef<HTMLDivElement>(null);
   useModalFocus(drawerOpen, drawerRef);
-  const resolvedShowUpgradeCard = showUpgradeCard ?? (platform === "facebook" || platform === "tiktok" || platform === "youtube" || platform === "zalo");
+  const resolvedShowUpgradeCard =
+    showUpgradeCard ??
+    (platform === "omnichannel" ||
+      platform === "facebook" ||
+      platform === "tiktok" ||
+      platform === "youtube" ||
+      platform === "zalo");
   const resolvedSearchPlaceholder = searchPlaceholder ?? t("defaultSearchPlaceholder");
   const resolvedMobileTitle = mobileTitle ?? t("defaultMobileTitle");
   const { theme, setMode } = useTheme();

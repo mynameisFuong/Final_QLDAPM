@@ -9,13 +9,14 @@ import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 import { downloadWorkbook } from "@/lib/excel-export";
 import { syncAllTikTok } from "@/lib/tiktok-sync-client";
-import { Eye, Film, Heart, TrendingUp, Users } from "lucide-react";
+import { ChevronDown, Eye, Film, Heart, TrendingUp, Users } from "lucide-react";
 import { FilterBar } from "@/app/workspace/components";
 import { WorkspaceConnectEmptyState } from "@/app/components/ui-primitives";
 import {
   TikTokPageHeader,
   TikTokPeriodFilter,
   VideoStatGrid,
+  formatTikTokError,
   videoPanel,
   videoControl,
   videoButton,
@@ -300,10 +301,10 @@ export function MarketingDashboard() {
       activeItem="reports"
       searchValue=""
       onSearchChange={() => undefined}
-      showSearch={false}
+      searchPlaceholder="Tìm báo cáo, video TikTok..."
       mobileTitle={t("reportsTitle")}
     >
-      <main className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
+      <main id="main-content" className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
         <TikTokPageHeader
           page="reports"
           actions={
@@ -329,36 +330,42 @@ export function MarketingDashboard() {
         />
         <div className="mb-5">
           <FilterBar label={t("period")}>
-            <select
-              aria-label={t("channel")}
-              className={videoControl}
-              value={channel}
-              onChange={(e) => setChannel(e.target.value)}
-            >
-              <option value="all">{t("allChannels")}</option>
-              {(data?.accounts ?? []).map((a) => (
-                <option key={a.openId} value={a.openId}>
-                  {a.displayName}
-                </option>
-              ))}
-            </select>
-            {user?.role === "admin" && (
+            <span className="relative inline-flex shrink-0 items-center">
               <select
-                aria-label={t("admin")}
-                className={videoControl}
-                value={admin}
-                onChange={(e) => {
-                  setLoading(true);
-                  setAdmin(e.target.value);
-                }}
+                aria-label={t("channel")}
+                className={`${videoControl} appearance-none pr-8`}
+                value={channel}
+                onChange={(e) => setChannel(e.target.value)}
               >
-                <option value="all">{t("allAdmins")}</option>
-                {admins.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.username}
+                <option value="all">{t("allChannels")}</option>
+                {(data?.accounts ?? []).map((a) => (
+                  <option key={a.openId} value={a.openId}>
+                    {a.displayName}
                   </option>
                 ))}
               </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-app-ink-muted" aria-hidden="true" />
+            </span>
+            {user?.role === "admin" && (
+              <span className="relative inline-flex shrink-0 items-center">
+                <select
+                  aria-label={t("admin")}
+                  className={`${videoControl} appearance-none pr-8`}
+                  value={admin}
+                  onChange={(e) => {
+                    setLoading(true);
+                    setAdmin(e.target.value);
+                  }}
+                >
+                  <option value="all">{t("allAdmins")}</option>
+                  {admins.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.username}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-app-ink-muted" aria-hidden="true" />
+              </span>
             )}
             <TikTokPeriodFilter
               period={period}
@@ -380,12 +387,22 @@ export function MarketingDashboard() {
           </FilterBar>
         </div>
         {(!valid || error || syncError) && (
-          <p
+          <div
             role="alert"
-            className="mb-4 rounded-xl bg-rose-50 p-3 text-rose-700 dark:bg-rose-950 dark:text-rose-200"
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200"
           >
-            {!valid ? t("invalidRange") : error || syncError}
-          </p>
+            <span className="min-w-0 flex-1">
+              {!valid ? t("invalidRange") : formatTikTokError(error || syncError)}
+            </span>
+            {valid && (
+              <Link
+                href="/platforms/connections?platform=tiktok&manage=tiktok"
+                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100"
+              >
+                Kiểm tra kết nối →
+              </Link>
+            )}
+          </div>
         )}
         {valid && (
           <>

@@ -272,8 +272,10 @@ function SceneContent({
   const { viewport } = useThree();
   // Light and dark intentionally share one fixed orbit composition.
   // Only their materials and colors differ.
-  const radiusX = viewport.width < 11 ? 4.15 : 5.55;
-  const radiusY = viewport.width < 11 ? 2.05 : 2.35;
+  const radiusX = viewport.width < 11
+    ? Math.min(2.85, Math.max(2.05, viewport.width * 0.275))
+    : Math.min(4.85, viewport.width * 0.34);
+  const radiusY = viewport.width < 11 ? 1.85 : 2.2;
 
   useFrame((_state, delta) => {
     if (reducedMotion) return;

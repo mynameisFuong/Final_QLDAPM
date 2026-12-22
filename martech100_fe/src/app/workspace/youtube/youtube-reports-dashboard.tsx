@@ -16,6 +16,7 @@ import {
 import {
   ArrowRight,
   BarChart3,
+  ChevronDown,
   Clock,
   Download,
   ExternalLink,
@@ -385,7 +386,7 @@ export function YouTubeReportsDashboard() {
       searchPlaceholder={t("reports.searchPlaceholder")}
       mobileTitle={t("reports.title")}
     >
-      <main className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+      <main id="main-content" className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         {/* Tier 1: Unified Header */}
         <VideoPageHeader
           breadcrumbs={[
@@ -434,20 +435,23 @@ export function YouTubeReportsDashboard() {
           aria-label="Bộ lọc báo cáo YouTube"
           className="flex flex-wrap items-center gap-2 rounded-2xl border border-app-border bg-app-surface p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
         >
-          <select
-            aria-label={t("reports.selectChannel")}
-            value={channelId}
-            onChange={(event) => setChannelId(event.target.value)}
-            disabled={channelsLoading}
-            className={`h-9 max-w-[240px] px-3 text-[13px] font-medium ${videoUi.input}`}
-          >
-            <option value="all">{t("common.allChannels")}</option>
-            {channels.map((ch) => (
-              <option key={ch.id} value={ch.id}>
-                {ch.title}
-              </option>
-            ))}
-          </select>
+          <span className="relative inline-flex shrink-0 items-center">
+            <select
+              aria-label={t("reports.selectChannel")}
+              value={channelId}
+              onChange={(event) => setChannelId(event.target.value)}
+              disabled={channelsLoading}
+              className={`h-9 max-w-[240px] appearance-none pl-3 pr-8 text-[13px] font-medium ${videoUi.input}`}
+            >
+              <option value="all">{t("common.allChannels")}</option>
+              {channels.map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.title}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-app-ink-muted" aria-hidden="true" />
+          </span>
 
           <VideoPeriodFilter
             period={period}

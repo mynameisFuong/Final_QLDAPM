@@ -50,13 +50,13 @@ function StatCard({ label, value, description, icon, tone, loading }: StatCardPr
           {icon}
         </div>
         <div className="min-w-0 pt-0.5">
-          <p className="text-[13px] font-medium leading-5 text-[#71819A] dark:text-slate-400">{label}</p>
+          <p className="text-[13px] font-medium leading-5 text-app-ink-muted">{label}</p>
           {loading ? (
             <div className="mt-2 h-7 w-16 animate-pulse rounded-md bg-slate-200 dark:bg-slate-700" />
           ) : (
             <p className="mt-0.5 text-[26px] font-bold leading-8 tracking-[-0.03em] text-[#13213A] dark:text-slate-100">{value}</p>
           )}
-          <p className="mt-1 text-xs leading-4 text-[#71819A] dark:text-slate-400">{description}</p>
+          <p className="mt-1 text-xs leading-4 text-app-ink-muted">{description}</p>
         </div>
       </div>
     </article>

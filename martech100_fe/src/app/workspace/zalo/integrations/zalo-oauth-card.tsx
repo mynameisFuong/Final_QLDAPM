@@ -49,9 +49,9 @@ export function ZaloOAuthCard({
         <ZaloMark />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[17px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">
+            <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">
               {t("title")}
-            </h3>
+            </h2>
             <MethodBadge official />
             {isConnected && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
@@ -64,6 +64,33 @@ export function ZaloOAuthCard({
             {t("description")}
           </p>
         </div>
+        {!isLoading && (
+          isConnected ? (
+            <button
+              type="button"
+              onClick={() => void disconnect()}
+              disabled={isPending}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-rose-300 bg-rose-50 px-4 text-[13px] font-semibold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:cursor-wait disabled:opacity-60 dark:border-rose-500/35 dark:bg-rose-500/12 dark:text-rose-300 dark:hover:bg-rose-500/20"
+            >
+              {isDisconnecting && <LoadingSpinner />}
+              {isDisconnecting ? t("disconnecting") : t("disconnect")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void connect()}
+              disabled={isPending || !isConfigured}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-app-primary px-4 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              {isConnecting ? (
+                <LoadingSpinner />
+              ) : (
+                <LinkIcon className="h-4 w-4" />
+              )}
+              {isConnecting ? t("connecting") : t("connect")}
+            </button>
+          )
+        )}
       </div>
 
       <div className="my-5 h-px bg-[#EDF1F7] dark:bg-slate-800" />
@@ -130,32 +157,6 @@ export function ZaloOAuthCard({
                   )}
                 </div>
               </div>
-            )}
-
-            {isConnected ? (
-              <button
-                type="button"
-                onClick={() => void disconnect()}
-                disabled={isPending}
-                className="mt-auto inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 text-[13.5px] font-semibold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:cursor-wait disabled:opacity-60 dark:border-rose-500/35 dark:bg-rose-500/12 dark:text-rose-300 dark:hover:bg-rose-500/20"
-              >
-                {isDisconnecting && <LoadingSpinner />}
-                {isDisconnecting ? t("disconnecting") : t("disconnect")}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void connect()}
-                disabled={isPending || !isConfigured}
-                className="mt-auto inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-app-primary px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-55"
-              >
-                {isConnecting ? (
-                  <LoadingSpinner />
-                ) : (
-                  <LinkIcon className="h-[17px] w-[17px]" />
-                )}
-                {isConnecting ? t("connecting") : t("connect")}
-              </button>
             )}
           </>
         )}

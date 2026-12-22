@@ -11,14 +11,14 @@
   --app-field: #ffffff;
   --app-border: #dce8f5;
   --app-ink: #0f2137;
-  --app-ink-muted: #526a87;
-  --app-primary: #0b84e8;
-  --app-primary-hover: #0970c8;
+  --app-ink-muted: #475569;
+  --app-primary: #1d4ed8;
+  --app-primary-hover: #1e40af;
   --app-primary-soft: #eaf5ff;
   --app-primary-ink: #0369a1;
   --app-danger: #dc2626;
   --app-danger-soft: #fef2f2;
-  --app-success: #059669;
+  --app-success: #047857;
   --app-success-soft: #ecfdf5;
   --app-warning: #d97706;
   --app-warning-soft: #fffbeb;
@@ -53,8 +53,8 @@
   --app-border: #1e3352;
   --app-ink: #f2f7ff;
   --app-ink-muted: #9eb3cc;
-  --app-primary: #2589f5;
-  --app-primary-hover: #1c74d8;
+  --app-primary: #1d4ed8;
+  --app-primary-hover: #2563eb;
   --app-primary-soft: rgba(37, 137, 245, 0.14);
   --app-primary-ink: #7cc4ff;
   --app-danger: #f87171;
@@ -130,7 +130,13 @@ h3 {
 }
 
 /* Keep focus visible for keyboard navigation; do not disable browser zoom. */
-:where(a, button, input, select, textarea):focus-visible {
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
@@ -352,12 +358,10 @@ input:disabled,
     transition: none;
   }
 
-  .platform-hub *,
-  .platform-hub *::before,
-  .platform-hub *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  .platform-hub .hub-aurora,
+  .platform-hub .hub-status-dot {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
   }
 }
 @keyframes zalo-sticker-sprite {

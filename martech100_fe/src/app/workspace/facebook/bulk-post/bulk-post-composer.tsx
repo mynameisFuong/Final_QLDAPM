@@ -174,6 +174,7 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
               Nội dung bài viết
             </h2>
             <textarea
+              aria-label="Nội dung bài viết"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               maxLength={MAX_MESSAGE_LENGTH}
@@ -182,7 +183,7 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
               placeholder="Viết nội dung để đăng lên các Fanpage đã chọn..."
             />
             <span className="text-xs text-slate-500">
-              {message.length}/{MAX_MESSAGE_LENGTH} ký tự
+              {new Intl.NumberFormat("vi-VN").format(message.length)} / {new Intl.NumberFormat("vi-VN").format(MAX_MESSAGE_LENGTH)} ký tự
             </span>
 
             {!file && (
@@ -223,12 +224,13 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-app-primary-soft text-xs font-bold text-app-primary-ink">2</span>
                 Fanpage nhận bài ({selected.length} đã chọn)
               </h2>
-              <label className="flex items-center gap-2 text-xs text-app-ink-muted">
+              <label className={`flex items-center gap-2 text-xs text-app-ink-muted ${visible.length === 0 ? "opacity-50" : ""}`}>
                 <input
                   type="checkbox"
-                  checked={allVisiblePostableSelected}
+                  checked={allVisiblePostableSelected && visible.length > 0}
+                  disabled={visible.length === 0}
                   onChange={(event) => toggleAllVisible(event.target.checked)}
-                  className="h-4 w-4 accent-blue-600"
+                  className="h-4 w-4 accent-blue-600 disabled:cursor-not-allowed"
                 />
                 Chọn tất cả
               </label>
@@ -270,7 +272,17 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
                   </label>
                 );
               })}
-              {!visible.length && <p className="text-sm text-slate-500">Không tìm thấy Fanpage phù hợp.</p>}
+              {!visible.length && (
+                <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-app-border bg-app-muted/40 p-4">
+                  <p className="text-sm text-app-ink-muted">Không tìm thấy Fanpage phù hợp.</p>
+                  <Link
+                    href="/platforms/connections?platform=facebook&manage=facebook"
+                    className="inline-flex h-8 items-center rounded-lg bg-app-primary px-3 text-xs font-semibold text-white transition hover:bg-app-primary-hover"
+                  >
+                    Kết nối Fanpage →
+                  </Link>
+                </div>
+              )}
             </div>
           </section>
         </div>

@@ -226,9 +226,18 @@ export function PlatformOrbit({
       node.scale.setScalar(meshScale);
 
       projectedPosition.current.copy(node.position).project(camera);
-      const screenX = (projectedPosition.current.x * 0.5 + 0.5) * size.width;
-      const screenY = (-projectedPosition.current.y * 0.5 + 0.5) * size.height;
-      const cardScale = 0.82 * meshScale;
+      const rawX = (projectedPosition.current.x * 0.5 + 0.5) * size.width;
+      const rawY = (-projectedPosition.current.y * 0.5 + 0.5) * size.height;
+      const baseScale = size.width < 880 ? 0.68 : size.width < 1040 ? 0.76 : 0.82;
+      const cardScale = baseScale * meshScale;
+      const halfW = ((card.offsetWidth || 354) * cardScale) / 2;
+      const halfH = ((card.offsetHeight || 190) * cardScale) / 2;
+      const screenX = isSelected
+        ? rawX
+        : MathUtils.clamp(rawX, halfW + 12, Math.max(halfW + 12, size.width - halfW - 12));
+      const screenY = isSelected
+        ? rawY
+        : MathUtils.clamp(rawY, halfH + 8, Math.max(halfH + 8, size.height - halfH - 96));
 
       card.style.transform = `translate3d(${screenX}px, ${screenY}px, 0) translate(-50%, -50%) scale(${cardScale})`;
       card.style.zIndex = String(100 + Math.round(node.position.z * 10));

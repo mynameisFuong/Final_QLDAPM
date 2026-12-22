@@ -86,7 +86,9 @@
     "openWorkspace": "Open {name} Workspace",
     "connected": "Connected",
     "disconnected": "Not connected",
-    "unavailable": "Could not load data",
+    "unavailable": "Not synced",
+    "unavailableHint": "Temporarily out of sync — check access permissions or retry",
+    "retry": "Retry",
     "loading": "Loading...",
     "comingSoon": "Coming soon"
   },

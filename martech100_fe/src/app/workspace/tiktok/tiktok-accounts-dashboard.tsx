@@ -21,7 +21,6 @@ import {
   ExternalLink,
   KeyRound,
   Link2,
-  MessageSquare,
   Plus,
   RefreshCw,
   Trash2,
@@ -43,6 +42,7 @@ import { apiFetch, ApiError } from "@/lib/api-client";
 import {
   TikTokPageHeader,
   VideoChannelCard,
+  formatTikTokError,
   videoButton,
   videoPanel,
   videoUi,
@@ -138,7 +138,6 @@ export function TikTokAccountsDashboard({
   connectedAccount,
   oauthError,
   businessConnected,
-  businessOpenId,
 }: TikTokAccountsDashboardProps) {
   const t = useTranslations("workspaceTiktok.accountsDashboard");
   const u = useTranslations("workspaceTiktok.unified");
@@ -177,7 +176,6 @@ export function TikTokAccountsDashboard({
     "all",
   );
   const [showTokenSettings, setShowTokenSettings] = useState(false);
-  const [showBusinessOauth, setShowBusinessOauth] = useState(Boolean(businessOpenId));
   const [tokenStatus, setTokenStatus] = useState<TikTokTokenStatus | null>(
     null,
   );
@@ -229,15 +227,6 @@ export function TikTokAccountsDashboard({
   }, [connected, oauthError, businessConnected]);
 
   const [startingOAuth, setStartingOAuth] = useState(false);
-  const [businessAccount, setBusinessAccount] = useState(
-    () => initialAccounts.some((account) => account.openId === businessOpenId) ? businessOpenId ?? "" : "",
-  );
-  const effectiveBusinessAccount = useMemo(() => {
-    if (businessAccount && accounts.some((account) => account.openId === businessAccount)) {
-      return businessAccount;
-    }
-    return accounts.length === 1 ? accounts[0].openId : "";
-  }, [accounts, businessAccount]);
   const startOAuth = async (openId?: string) => {
     if (startingOAuth) return;
     setStartingOAuth(true);
@@ -411,16 +400,10 @@ export function TikTokAccountsDashboard({
   }, [t]);
 
   const toggleTokenSettings = () => {
-    setShowBusinessOauth(false);
     setShowTokenSettings((current) => {
       if (!current && !tokenStatus) void loadTokenStatus();
       return !current;
     });
-  };
-
-  const toggleBusinessOauth = () => {
-    setShowTokenSettings(false);
-    setShowBusinessOauth((current) => !current);
   };
 
   const saveManualToken = async (event: FormEvent<HTMLFormElement>) => {
@@ -644,53 +627,8 @@ export function TikTokAccountsDashboard({
                     }`}
                   />
                 </button>
-                <button
-                  type="button"
-                  onClick={toggleBusinessOauth}
-                  aria-expanded={showBusinessOauth}
-                  className={`h-9 ${videoUi.secondaryButton} ${videoUi.focusRing} ${
-                    showBusinessOauth
-                      ? "border-[#2563EB] bg-[#EEF4FF] text-[#2563EB] dark:border-[#60A5FA] dark:bg-[#2563EB]/15 dark:text-[#93C5FD]"
-                      : ""
-                  }`}
-                >
-                  <MessageSquare className="h-3.5 w-3.5" />
-                  {t("businessOauthToggle")}
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${
-                      showBusinessOauth ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
               </div>
             </div>
-
-            {showBusinessOauth && (
-              <section className={videoPanel}>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h2 className={`text-base font-bold ${videoUi.textPrimary}`}>
-                      {u("businessOauthTitle")}
-                    </h2>
-                    <p className={`mt-1 text-xs leading-5 ${videoUi.textMuted}`}>
-                      {u("businessOauthHint")}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <select aria-label={t("businessOauthAccount")} value={effectiveBusinessAccount}
-                      onChange={(event) => setBusinessAccount(event.target.value)}
-                      className="min-w-36 rounded-lg border border-app-border bg-app-canvas px-3 py-2 text-sm">
-                      <option value="">{t("businessOauthAccount")}</option>
-                      {accounts.map((account) => <option key={account.openId} value={account.openId}>{account.displayName}</option>)}
-                    </select>
-                    <button type="button" className={videoButton} disabled={!effectiveBusinessAccount || startingOAuth}
-                      onClick={() => void startOAuth(effectiveBusinessAccount)}>
-                      {t("businessOauthConnect")}
-                    </button>
-                  </div>
-                </div>
-              </section>
-            )}
 
             {showPublicConnect && (
               <div
@@ -908,14 +846,20 @@ export function TikTokAccountsDashboard({
             {!configured && (
               <div
                 role="alert"
-                className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200"
               >
-                <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>
-                  {t("notConfiguredWarningPrefix")}{" "}
-                  <code>martech100_be/.env</code>
-                  {t("notConfiguredWarningSuffix")}
-                </span>
+                <div className="flex min-w-0 flex-1 gap-3">
+                  <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                  <span>
+                    Tính năng kết nối TikTok OAuth chưa được Quản trị viên kích hoạt. Vui lòng liên hệ Quản trị viên để cấu hình hoặc kiểm tra phân quyền.
+                  </span>
+                </div>
+                <Link
+                  href="/settings?tab=organizations"
+                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+                >
+                  Kiểm tra tổ chức &amp; quyền
+                </Link>
               </div>
             )}
 
@@ -932,10 +876,20 @@ export function TikTokAccountsDashboard({
             {error && (
               <div
                 role="alert"
-                className="flex gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-200"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-200"
               >
-                <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>{error}</span>
+                <div className="flex min-w-0 flex-1 gap-3">
+                  <AlertIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                  <span>{formatTikTokError(error)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadAccounts()}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-100"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Thử tải lại
+                </button>
               </div>
             )}
 
@@ -1081,9 +1035,9 @@ export function TikTokAccountsDashboard({
                   <TikTokIcon className="h-6 w-6" />
                 </span>
                 <div className="space-y-1">
-                  <h3 className={`text-sm font-semibold ${videoUi.textPrimary}`}>
+                  <h2 className={`text-sm font-semibold ${videoUi.textPrimary}`}>
                     {t("emptyTitle")}
-                  </h3>
+                  </h2>
                   <p className={`max-w-md text-xs ${videoUi.textMuted}`}>
                     {t("emptyDescription")}
                   </p>

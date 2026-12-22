@@ -379,7 +379,15 @@ export function FanpageDirectory({ pages, loading, error, query, onQueryChange, 
         <div className="mx-4 mb-5 flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE4F0] px-5 py-10 text-center dark:border-slate-700 sm:mx-5">
           <SearchIcon className="h-8 w-8 text-[#A0AEC0]" />
           <p className="mt-3 font-semibold text-[#17243D] dark:text-slate-100">{t("emptyTitle")}</p>
-          <p className="mt-1 text-sm text-[#71819A] dark:text-slate-400">{t("emptyDescription")}</p>
+          <p className="mt-1 text-sm text-app-ink-muted">{t("emptyDescription")}</p>
+          {pages.length === 0 && (
+            <Link
+              href="/platforms/connections?platform=facebook&manage=facebook"
+              className="mt-4 inline-flex h-9 items-center rounded-xl bg-app-primary px-4 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover"
+            >
+              Kết nối Fanpage →
+            </Link>
+          )}
         </div>
       ) : (
         <>

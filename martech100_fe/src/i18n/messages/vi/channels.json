@@ -3,7 +3,7 @@
   "statsCards": {
     "ariaLabel": "Thống kê Fanpage",
     "totalPages": "Tổng Fanpage",
-    "totalPagesDescription": "Fanpage được API trả về",
+    "totalPagesDescription": "Tổng Fanpage đã đồng bộ",
     "connected": "Đang kết nối",
     "connectedDescription": "Fanpage đã liên kết với hệ thống",
     "needsCheck": "Cần kiểm tra",

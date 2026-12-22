@@ -126,18 +126,18 @@ export default function FacebookPagesPage() {
       activeItem="fanpage"
       searchValue={query}
       onSearchChange={setQuery}
-      showSearch={false}
+      searchPlaceholder="Tìm Fanpage, bài viết, tin nhắn..."
       mobileTitle={t("breadcrumbCurrent")}
     >
-      <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-6 lg:px-7">
+      <main id="main-content" className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-6 lg:px-7">
         <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/platforms" className="transition hover:text-app-primary">Martech100</Link>
+            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
+              <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Martech100</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
-              <Link href="/workspace/facebook" className="transition hover:text-app-primary">Facebook</Link>
+              <Link href="/workspace/facebook" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Facebook</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
+              <span aria-current="page" className="font-medium text-app-ink">{t("breadcrumbCurrent")}</span>
             </nav>
             <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
               {t("title")}
@@ -179,7 +179,7 @@ export default function FacebookPagesPage() {
         </header>
 
         {syncNote && (
-          <p role="status" className="mb-4 text-[12px] text-[#71819A] dark:text-slate-400">
+          <p role="status" className="mb-4 text-[12px] text-app-ink-muted">
             {syncNote}
           </p>
         )}

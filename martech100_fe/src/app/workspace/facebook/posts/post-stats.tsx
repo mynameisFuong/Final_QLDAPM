@@ -61,7 +61,7 @@ function StatCard({
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] font-medium text-[#64748B] dark:text-slate-400">{label}</p>
+          <p className="truncate text-[12px] font-medium text-app-ink-muted">{label}</p>
           {loading ? (
             <div className="mt-2 h-7 w-20 animate-pulse rounded-md bg-slate-200 dark:bg-slate-700" />
           ) : (
@@ -72,7 +72,7 @@ function StatCard({
         </div>
       </div>
       <div className="relative mt-2 flex items-end justify-between gap-2">
-        <p className="min-w-0 flex-1 truncate text-[11px] text-[#8290A8] dark:text-slate-400" title={description}>{description}</p>
+        <p className="min-w-0 flex-1 truncate text-xs text-app-ink-muted" title={description}>{description}</p>
         <div aria-hidden="true" className="flex h-6 shrink-0 items-end gap-1 opacity-75">
           {[6, 10, 14, 18, 24].map((height) => (
             <span key={height} className={`w-1.5 rounded-t-full ${palette.bar}`} style={{ height }} />

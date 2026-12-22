@@ -42,7 +42,7 @@ function RoleBadge({ role }: { role: "admin" | "member" }) {
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
         role === "admin"
           ? "bg-[#EAF2FF] text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-300"
-          : "bg-[#F1F5FB] text-[#64748B] dark:bg-white/5 dark:text-slate-400"
+          : "bg-app-muted text-app-ink-muted"
       }`}
     >
       {role === "admin" ? t("role.admin") : t("role.member")}
@@ -63,7 +63,7 @@ function OrgRoleBadge({ role }: { role: "ADMIN" | "MEMBER" }) {
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
         role === "ADMIN"
           ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB] dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300"
-          : "border-[#E5EBF5] bg-white text-[#64748B] dark:border-slate-700 dark:bg-transparent dark:text-slate-400"
+          : "border-[#E5EBF5] bg-white text-app-ink-muted dark:border-slate-700 dark:bg-transparent"
       }`}
     >
       {role === "ADMIN" ? t("role.orgAdmin") : t("role.orgMember")}
@@ -81,15 +81,15 @@ function MemberConnectionsPanel({ connections, platform }: { connections: Member
           <p className="mb-1 font-semibold text-[#354B6B] dark:text-slate-300">YouTube</p>
           {youtube?.length ? (
             <ul className="space-y-1">
-              {youtube.map((channel) => <li key={channel.channelId} className="text-[#64748B] dark:text-slate-400">{channel.title} · {channel.channelId}</li>)}
+              {youtube.map((channel) => <li key={channel.channelId} className="text-app-ink-muted">{channel.title} · {channel.channelId}</li>)}
             </ul>
-          ) : <p className="text-[#94A3B8]">{t("noChannels")}</p>}
+          ) : <p className="text-app-ink-muted">{t("noChannels")}</p>}
         </div>
       ) : <>
       <div>
         <p className="mb-1 font-semibold text-[#354B6B] dark:text-slate-300">Facebook</p>
         {facebook.connected ? (
-          <p className="text-[#64748B] dark:text-slate-400">
+          <p className="text-app-ink-muted">
             {facebook.name ?? t("linked")}
             {facebook.isExpired && (
               <span className="ml-1.5 font-semibold text-rose-600 dark:text-rose-400">
@@ -98,7 +98,7 @@ function MemberConnectionsPanel({ connections, platform }: { connections: Member
             )}
           </p>
         ) : (
-          <p className="text-[#94A3B8]">{t("notLinked")}</p>
+          <p className="text-app-ink-muted">{t("notLinked")}</p>
         )}
       </div>
       <div>
@@ -106,13 +106,13 @@ function MemberConnectionsPanel({ connections, platform }: { connections: Member
         {zalo.accounts.length > 0 ? (
           <ul className="space-y-1">
             {zalo.accounts.map((account) => (
-              <li key={account.accountId} className="text-[#64748B] dark:text-slate-400">
+              <li key={account.accountId} className="text-app-ink-muted">
                 {account.displayName ?? t("nickDefault")} — {account.status}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[#94A3B8]">{t("noNicks")}</p>
+          <p className="text-app-ink-muted">{t("noNicks")}</p>
         )}
       </div>
       </>}
@@ -177,7 +177,7 @@ function MemberZaloInbox({ orgId, userId }: { orgId: string; userId: string }) {
   }
 
   if (loadingList) {
-    return <p className="mt-2 text-[12.5px] text-[#94A3B8]">{t("loading")}</p>;
+    return <p className="mt-2 text-[12.5px] text-app-ink-muted">{t("loading")}</p>;
   }
   if (listError) {
     return (
@@ -187,7 +187,7 @@ function MemberZaloInbox({ orgId, userId }: { orgId: string; userId: string }) {
     );
   }
   if (!conversations || conversations.length === 0) {
-    return <p className="mt-2 text-[12.5px] text-[#94A3B8]">{t("empty")}</p>;
+    return <p className="mt-2 text-[12.5px] text-app-ink-muted">{t("empty")}</p>;
   }
 
   return (
@@ -212,7 +212,7 @@ function MemberZaloInbox({ orgId, userId }: { orgId: string; userId: string }) {
                   </span>
                 )}
               </p>
-              <p className="truncate text-[#94A3B8]">{conversation.lastMessage ?? ""}</p>
+              <p className="truncate text-app-ink-muted">{conversation.lastMessage ?? ""}</p>
             </button>
           </li>
         ))}
@@ -220,11 +220,11 @@ function MemberZaloInbox({ orgId, userId }: { orgId: string; userId: string }) {
 
       <div className="max-h-72 overflow-y-auto rounded-lg border border-[#E5EBF5] bg-white p-2 dark:border-slate-800 dark:bg-[#0B1120]">
         {loadingConversation ? (
-          <p className="text-[#94A3B8]">{tc("loading")}</p>
+          <p className="text-app-ink-muted">{tc("loading")}</p>
         ) : conversationError ? (
           <ErrorNote>{conversationError}</ErrorNote>
         ) : !selected ? (
-          <p className="text-[#94A3B8]">{t("selectPrompt")}</p>
+          <p className="text-app-ink-muted">{t("selectPrompt")}</p>
         ) : (
           <ul className="space-y-2">
             {selected.messages.map((message) => (
@@ -237,12 +237,12 @@ function MemberZaloInbox({ orgId, userId }: { orgId: string; userId: string }) {
                   }`}
                 >
                   {message.undoneAt ? (
-                    <span className="italic text-[#94A3B8]">{t("recalled")}</span>
+                    <span className="italic text-app-ink-muted">{t("recalled")}</span>
                   ) : (
-                    message.message ?? <span className="italic text-[#94A3B8]">{t("attachment")}</span>
+                    message.message ?? <span className="italic text-app-ink-muted">{t("attachment")}</span>
                   )}
                 </p>
-                <p className="mt-0.5 text-[10.5px] text-[#94A3B8]">
+                <p className="mt-0.5 text-[11px] text-app-ink-muted">
                   {formatMessageTime(message.sentAt)}
                 </p>
               </li>
@@ -518,14 +518,14 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
 
   return (
     <div className="space-y-4">
-      <p className="text-[13px] leading-5 text-[#71819A] dark:text-slate-400">
+      <p className="text-[13px] leading-5 text-app-ink-muted">
         {t("intro")}
       </p>
       {error && <ErrorNote>{error}</ErrorNote>}
       {notice && <SuccessNote>{notice}</SuccessNote>}
 
       {orgsLoading && (
-        <p className="text-[13px] text-[#71819A] dark:text-slate-400">{tc("loading")}</p>
+        <p className="text-[13px] text-app-ink-muted">{tc("loading")}</p>
       )}
 
       {myInvites.length > 0 && (
@@ -573,11 +573,12 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
           </h3>
           <form onSubmit={handleCreate} className="space-y-3">
             <input
+              aria-label={t("orgNamePlaceholder")}
               value={orgName}
               onChange={(event) => setOrgName(event.target.value)}
               placeholder={t("orgNamePlaceholder")}
               required
-              className="h-10 w-full rounded-xl border border-[#E5EBF5] px-3 text-[13px] outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
+              className="h-10 w-full rounded-xl border border-[#E5EBF5] px-3 text-[13px] outline-none focus:border-app-primary focus-visible:ring-2 focus-visible:ring-app-primary/30 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
             />
             <PrimaryButton type="submit" disabled={creating}>
               {creating ? t("creating") : t("createSubmit")}
@@ -588,16 +589,17 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
           <h3 className="mb-3 text-[14px] font-bold text-[#17243D] dark:text-slate-100">
             {t("joinCardTitle")}
           </h3>
-          <p className="mb-3 text-[12.5px] text-[#71819A] dark:text-slate-400">
+          <p className="mb-3 text-[12.5px] text-app-ink-muted">
             {t("joinCardDescription")}
           </p>
           <form onSubmit={handleJoinRequest} className="space-y-3">
             <input
+              aria-label={t("joinIdPlaceholder")}
               value={joinOrgId}
               onChange={(event) => setJoinOrgId(event.target.value)}
               placeholder={t("joinIdPlaceholder")}
               required
-              className="h-10 w-full rounded-xl border border-[#E5EBF5] px-3 text-[13px] outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
+              className="h-10 w-full rounded-xl border border-[#E5EBF5] px-3 text-[13px] outline-none focus:border-app-primary focus-visible:ring-2 focus-visible:ring-app-primary/30 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
             />
             <PrimaryButton type="submit" disabled={joining}>
               {joining ? t("sending") : t("joinSubmit")}
@@ -641,16 +643,17 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
               <h3 className="mb-3 text-[13px] font-bold text-[#17243D] dark:text-slate-100">
                 {t("inviteMemberTitle")}
               </h3>
-              <p className="mb-3 text-[12.5px] text-[#71819A] dark:text-slate-400">
+              <p className="mb-3 text-[12.5px] text-app-ink-muted">
                 {t("inviteMemberDescription")}
               </p>
               <form onSubmit={handleAddMember} className="flex flex-wrap gap-2">
                 <input
+                  aria-label={t("usernamePlaceholder")}
                   value={newMemberUsername}
                   onChange={(event) => setNewMemberUsername(event.target.value)}
                   placeholder={t("usernamePlaceholder")}
                   required
-                  className="h-10 flex-1 min-w-[180px] rounded-xl border border-[#E5EBF5] px-3 text-[13px] outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
+                  className="h-10 flex-1 min-w-[180px] rounded-xl border border-[#E5EBF5] px-3 text-[13px] outline-none focus:border-app-primary focus-visible:ring-2 focus-visible:ring-app-primary/30 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
                 />
                 <PrimaryButton type="submit" disabled={addingMember}>
                   {addingMember ? t("sending") : t("sendInviteSubmit")}
@@ -670,7 +673,7 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                       >
                         <span className="text-[13px] text-[#354B6B] dark:text-slate-300">
                           {request.username ?? request.userId}{" "}
-                          <span className="text-[#94A3B8]">— {formatDate(request.requestedAt)}</span>
+                          <span className="text-app-ink-muted">— {formatDate(request.requestedAt)}</span>
                         </span>
                         <div className="flex flex-wrap gap-2">
                           <PrimaryButton
@@ -758,7 +761,7 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                   </div>
                   {expandedMemberId === member.userId && (
                     loadingConnections ? (
-                      <p className="mt-2 text-[12.5px] text-[#94A3B8]">{tc("loading")}</p>
+                      <p className="mt-2 text-[12.5px] text-app-ink-muted">{tc("loading")}</p>
                     ) : memberConnections ? (
                       <MemberConnectionsPanel connections={memberConnections} platform={platform} />
                     ) : null

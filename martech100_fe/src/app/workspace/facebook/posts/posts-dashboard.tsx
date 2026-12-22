@@ -169,19 +169,19 @@ export function PostsDashboard() {
       activeItem="posts"
       searchValue={query}
       onSearchChange={setQuery}
-      showSearch={false}
+      searchPlaceholder="Tìm Fanpage, bài viết, tin nhắn..."
       mobileTitle={t("mobileTitle")}
       showUpgradeCard
     >
-      <main className="mx-auto w-full max-w-[1500px] px-4 py-4 sm:px-6 sm:py-5 lg:px-7">
+      <main id="main-content" className="mx-auto w-full max-w-[1500px] px-4 py-4 sm:px-6 sm:py-5 lg:px-7">
         <header className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/platforms" className="transition hover:text-[#2563EB]">Martech100</Link>
+            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
+              <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Martech100</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
-              <Link href="/workspace/facebook" className="transition hover:text-[#2563EB]">Facebook</Link>
+              <Link href="/workspace/facebook" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Facebook</Link>
               <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
+              <span aria-current="page" className="font-medium text-app-ink">{t("breadcrumbCurrent")}</span>
             </nav>
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F1FF] text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-300">
@@ -189,7 +189,7 @@ export function PostsDashboard() {
               </span>
               <h1 className="text-[25px] font-bold leading-tight tracking-[-0.035em] text-[#13213A] dark:text-white sm:text-[27px]">{t("title")}</h1>
             </div>
-            <p className="mt-1 text-[12px] leading-5 text-[#64748B] dark:text-slate-400">{t("subtitle")}</p>
+            <p className="mt-1 text-[12px] leading-5 text-app-ink-muted">{t("subtitle")}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 xl:shrink-0">

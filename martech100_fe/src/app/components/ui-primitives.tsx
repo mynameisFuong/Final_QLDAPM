@@ -258,7 +258,7 @@ export function HubPageShell({
   return (
     <div className="min-h-screen bg-transparent text-app-ink transition-colors lg:grid lg:grid-cols-[252px_minmax(0,1fr)]">
       <PlatformHubSidebar activeItem={activeItem} activeSubSection={activeSubSection} />
-      <main className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
+      <main id="main-content" className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
         <div className={`mx-auto w-full ${maxWidth}`}>
           <nav
             aria-label="Breadcrumb"
@@ -270,7 +270,7 @@ export function HubPageShell({
                 <span key={`${crumb.label}-${index}`} className="inline-flex items-center gap-1.5">
                   {index > 0 && <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />}
                   {crumb.href && !isLast ? (
-                    <Link href={crumb.href} className="transition hover:text-app-primary">
+                    <Link href={crumb.href} className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">
                       {crumb.label}
                     </Link>
                   ) : (

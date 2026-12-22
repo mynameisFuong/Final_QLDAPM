@@ -241,11 +241,13 @@ export function PlatformHub({
   systemOverview,
   recentActivity,
   loadingPlatforms = {},
+  onRetryOverview,
 }: {
   platforms: PlatformConfig[];
   systemOverview: SystemOverviewItem[];
   recentActivity: RecentActivityItem[];
   loadingPlatforms?: Partial<Record<PlatformConfig["id"], boolean>>;
+  onRetryOverview?: () => void;
 }) {
   const t = useTranslations("platforms.hub");
   const { theme } = useTheme();
@@ -398,7 +400,7 @@ export function PlatformHub({
       <div className="relative grid min-h-screen lg:grid-cols-[232px_minmax(0,1fr)_288px]">
         <PlatformHubSidebar activeItem="platforms" />
 
-        <main className="relative flex min-w-0 flex-col overflow-hidden border-[#D9DCE1] dark:border-sky-300/10 lg:border-r">
+        <main id="main-content" className="relative flex min-w-0 flex-col overflow-hidden border-[#D9DCE1] dark:border-sky-300/10 lg:border-r">
           <HubTopBar />
           <header className="relative z-10 px-4 pb-0 pt-3.5 text-center sm:pt-4 lg:pt-4">
             <motion.h1
@@ -447,6 +449,7 @@ export function PlatformHub({
                       onPointerUp={(event) => endPlatformDrag(platform.id, event)}
                       onPointerCancel={(event) => endPlatformDrag(platform.id, event, true)}
                       onActivate={selectPlatform}
+                      onRetry={onRetryOverview}
                     />
                   </div>
                 ))}
@@ -470,7 +473,7 @@ export function PlatformHub({
               <div className="grid grid-cols-1 gap-3 min-[460px]:grid-cols-2">
                 {platforms.map((platform) => (
                   <div key={platform.id}>
-                    <PlatformCard compact platform={platform} loading={loadingPlatforms[platform.id]} onActivate={selectPlatform} />
+                    <PlatformCard compact platform={platform} loading={loadingPlatforms[platform.id]} onActivate={selectPlatform} onRetry={onRetryOverview} />
                   </div>
                 ))}
               </div>

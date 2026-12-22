@@ -546,11 +546,11 @@ function EmptyState({
   const t = useTranslations("posts.postExplorer");
   return (
     <div className={`flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed px-5 text-center ${error ? "border-rose-200 bg-rose-50/50 dark:border-rose-900/70 dark:bg-rose-950/10" : "border-[#DCE4F0] bg-[#FAFCFF] dark:border-slate-700 dark:bg-slate-900/30"}`}>
-      <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${error ? "bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300" : "bg-white text-[#8290A8] shadow-sm dark:bg-slate-800"}`}>
+      <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${error ? "bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300" : "bg-white text-app-ink-muted shadow-sm dark:bg-slate-800"}`}>
         {error ? <span className="text-lg font-bold">!</span> : <SearchIcon className="h-6 w-6" />}
       </span>
       <h3 className="mt-3 text-sm font-bold text-[#17243D] dark:text-slate-100">{error ? t("loadErrorTitle") : t("emptyTitle")}</h3>
-      <p className="mt-1 max-w-md text-xs leading-5 text-[#71819A] dark:text-slate-400">{error || t("emptyDescription")}</p>
+      <p className="mt-1 max-w-md text-xs leading-5 text-app-ink-muted">{error || t("emptyDescription")}</p>
       {error && <button type="button" onClick={onRetry} className="mt-4 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]">{t("retry")}</button>}
     </div>
   );
@@ -605,9 +605,9 @@ function PerformanceChart({ posts, periodLabel }: { posts: AggregatedPost[]; per
 
       {!data.hasMetrics || data.points.length === 0 ? (
         <div className="flex h-[176px] flex-col items-center justify-center text-center">
-          <ReportIcon className="h-7 w-7 text-[#94A3B8]" />
+          <ReportIcon className="h-7 w-7 text-app-ink-muted" />
           <p className="mt-2 text-xs font-semibold text-[#52627A] dark:text-slate-300">{t("noEngagementData")}</p>
-          <p className="mt-1 text-[10px] text-[#94A3B8]">{t("noChartData")}</p>
+          <p className="mt-1 text-xs text-app-ink-muted">{t("noChartData")}</p>
         </div>
       ) : (
         <div className="relative mt-3 h-[176px]">
@@ -634,7 +634,7 @@ function PerformanceChart({ posts, periodLabel }: { posts: AggregatedPost[]; per
               className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[10px] shadow-xl dark:border-slate-700 dark:bg-slate-900"
               style={{ left: `${(plotted[hoveredIndex].x / width) * 100}%` }}
             >
-              <p className="text-[#8290A8]">{formatDate(plotted[hoveredIndex].date.toISOString(), false, t)}</p>
+              <p className="text-app-ink-muted">{formatDate(plotted[hoveredIndex].date.toISOString(), false, t)}</p>
               <p className="mt-0.5 font-bold text-[#17243D] dark:text-slate-100">{t("engagementTooltip", { value: formatCompactMetric(plotted[hoveredIndex].value) })}</p>
             </div>
           )}
@@ -659,8 +659,8 @@ function TopPosts({ posts, onSelect }: { posts: AggregatedPost[]; onSelect: (pos
       <h2 className="text-[14px] font-bold text-[#17243D] dark:text-slate-100">{t("topPostsTitle")}</h2>
       {ranked.length === 0 ? (
         <div className="flex min-h-32 flex-col items-center justify-center text-center">
-          <LikeIcon className="h-6 w-6 text-[#94A3B8]" />
-          <p className="mt-2 text-[11px] text-[#8290A8]">{t("noRankingData")}</p>
+          <LikeIcon className="h-6 w-6 text-app-ink-muted" />
+          <p className="mt-2 text-xs text-app-ink-muted">{t("noRankingData")}</p>
         </div>
       ) : (
         <ol className="mt-3 divide-y divide-[#EDF1F7] dark:divide-slate-800">
@@ -671,7 +671,7 @@ function TopPosts({ posts, onSelect }: { posts: AggregatedPost[]; onSelect: (pos
                 <TopPostThumb post={post} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[11px] font-semibold text-[#263956] dark:text-slate-200">{post.message || post.pageName}</span>
-                  <span className="mt-0.5 block text-[9px] text-[#8290A8]">{formatDate(post.createdTime, false, t)}</span>
+                  <span className="mt-0.5 block text-xs text-app-ink-muted">{formatDate(post.createdTime, false, t)}</span>
                   <span className="mt-1 block text-[10px] font-semibold text-[#2563EB]">{formatCompactMetric(interactionTotal(post))} {t("engagementSuffix")}</span>
                 </span>
               </button>
@@ -752,7 +752,7 @@ function AiContentSuggestions({ posts }: { posts: AggregatedPost[] }) {
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-500 dark:bg-amber-500/15"><LightbulbIcon className="h-5.5 w-5.5" /></span>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold text-[#354B6B] dark:text-slate-200">{t("aiAnalyzeTitle")}</p>
-            <p className="mt-1 text-[10px] text-[#8290A8]">
+            <p className="mt-1 text-xs text-app-ink-muted">
               {state.status === "error"
                 ? state.message
                 : candidates.length === 0
@@ -798,17 +798,17 @@ function PostDetailsPanel({ post, onClose }: { post: AggregatedPost; onClose: ()
       <aside role="dialog" aria-modal="true" aria-labelledby="post-detail-title" className="post-detail-panel absolute inset-y-0 right-0 flex w-full max-w-[480px] flex-col border-l border-[#E2E8F0] bg-white shadow-[-18px_0_55px_rgba(15,23,42,0.18)] dark:border-slate-700 dark:bg-[#111827]">
         <header className="flex h-[66px] shrink-0 items-center justify-between border-b border-[#E8EDF5] px-5 dark:border-slate-800">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8290A8]">{t("detailLabel")}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-app-ink-muted">{t("detailLabel")}</p>
             <h2 id="post-detail-title" className="mt-0.5 text-base font-bold text-[#17243D] dark:text-slate-100">{t("detailTitle")}</h2>
           </div>
-          <button type="button" onClick={onClose} autoFocus className="flex h-9 w-9 items-center justify-center rounded-xl text-[#64748B] transition hover:bg-[#F1F5FB] dark:hover:bg-slate-800" aria-label={t("close")}><CloseIcon className="h-5 w-5" /></button>
+          <button type="button" onClick={onClose} autoFocus className="flex h-9 w-9 items-center justify-center rounded-xl text-app-ink-muted transition hover:bg-[#F1F5FB] dark:hover:bg-slate-800" aria-label={t("close")}><CloseIcon className="h-5 w-5" /></button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
           <div className="flex items-center gap-3">
             <PostAvatar post={post} large />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-[#17243D] dark:text-slate-100">{post.pageName}</p>
-              <p className="mt-1 text-[11px] text-[#8290A8]">{formatDate(post.createdTime, true, t)}</p>
+              <p className="mt-1 text-xs text-app-ink-muted">{formatDate(post.createdTime, true, t)}</p>
             </div>
           </div>
 
@@ -820,7 +820,7 @@ function PostDetailsPanel({ post, onClose }: { post: AggregatedPost; onClose: ()
           </div>
 
           <div className="mt-5 rounded-2xl border border-[#E5EBF5] bg-[#FAFCFF] p-4 dark:border-slate-700 dark:bg-slate-900/50">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8290A8]">{t("engagementMetricsLabel")}</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-app-ink-muted">{t("engagementMetricsLabel")}</p>
             <MetricRow post={post} />
           </div>
 
@@ -830,7 +830,7 @@ function PostDetailsPanel({ post, onClose }: { post: AggregatedPost; onClose: ()
               {t("openOriginalPost")}
             </a>
           ) : (
-            <p className="mt-5 rounded-xl bg-slate-50 p-3 text-center text-xs text-[#8290A8] dark:bg-slate-900">{t("noOriginalLinkProvided")}</p>
+            <p className="mt-5 rounded-xl bg-slate-50 p-3 text-center text-xs text-app-ink-muted dark:bg-slate-900">{t("noOriginalLinkProvided")}</p>
           )}
         </div>
       </aside>
@@ -985,7 +985,7 @@ export function PostExplorer({
                   key={tab.value}
                   type="button"
                   onClick={() => update(() => setActiveTab(tab.value))}
-                  className={`relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold transition-all duration-200 ${activeTab === tab.value ? "bg-white text-[#2563EB] shadow-sm dark:bg-slate-800 dark:text-blue-300" : "text-[#64748B] hover:text-[#17243D] dark:text-slate-400 dark:hover:text-slate-200"}`}
+                  className={`relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors duration-200 ${activeTab === tab.value ? "bg-white text-app-primary-ink shadow-sm dark:bg-slate-800 dark:text-blue-300" : "text-app-ink-muted hover:text-app-ink"}`}
                 >
                   {tab.icon}{tab.label} <span className="text-[10px] opacity-70">({counts[tab.value]})</span>
                   {activeTab === tab.value && <span className="absolute inset-x-2 -bottom-1 h-0.5 rounded-full bg-[#2563EB]" />}
@@ -995,7 +995,7 @@ export function PostExplorer({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-b border-[#EDF1F7] p-3 dark:border-slate-800 xl:flex-nowrap">
-            <label className="relative block min-w-[130px] flex-1 basis-[150px]">
+            <label className="relative block min-w-[160px] flex-1 basis-[175px]">
               <span className="sr-only">{t("searchContentAriaLabel")}</span>
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8190A8]" />
               <input type="search" value={query} onChange={(event) => update(() => onQueryChange(event.target.value))} placeholder={t("searchPlaceholder")} className="h-9 w-full rounded-xl border border-app-border bg-app-field pl-9 pr-3 text-[12.5px] text-app-ink outline-none transition focus:border-app-primary focus:ring-2 focus:ring-app-primary/15" />

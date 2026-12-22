@@ -17,7 +17,7 @@ export function RecentActivity({ items, light = false }: { items: RecentActivity
         </h2>
         <Link
           href="/notifications"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold text-app-primary-ink transition hover:underline"
+          className="inline-flex min-h-[28px] shrink-0 items-center gap-1 whitespace-nowrap px-1 py-1 text-[12px] font-semibold text-app-primary-ink transition hover:underline"
         >
           {t("viewAll")}
           <LuArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -36,11 +36,11 @@ export function RecentActivity({ items, light = false }: { items: RecentActivity
                 <span className="block truncate text-[13px] font-semibold text-app-ink">
                   {activity.platform}
                 </span>
-                <span className="mt-0.5 block truncate text-[11.5px] text-app-ink-muted">
+                <span className="mt-0.5 block truncate text-[12px] text-app-ink-muted">
                   {activity.detail}
                 </span>
               </span>
-              <time className="shrink-0 pt-0.5 text-[11px] text-app-ink-muted tabular-nums">
+              <time className="shrink-0 pt-0.5 text-[11.5px] text-app-ink-muted tabular-nums">
                 {activity.time}
               </time>
             </li>

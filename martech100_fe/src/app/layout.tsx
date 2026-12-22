@@ -31,6 +31,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f9ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#07101f" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -60,6 +64,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PreHydrationPreferences />
       </head>
       <body className="min-h-full flex flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-xl focus:bg-app-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        >
+          Bỏ qua tới nội dung chính
+        </a>
         <ThemeProvider>
           <LocaleProvider>
             <AuthProvider>

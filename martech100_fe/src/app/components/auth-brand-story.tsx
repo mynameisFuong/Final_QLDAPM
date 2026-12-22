@@ -50,9 +50,9 @@ export function AuthBrandStory() {
     <section className={styles.brand} aria-labelledby="brand-title">
       <div className={styles.brandLockup}>
         <AuthBrandMark />
-        <h1 id="brand-title" className={styles.brandTitle}>
+        <p id="brand-title" className={styles.brandTitle}>
           MARTECH <span>100</span>
-        </h1>
+        </p>
       </div>
 
       <p className={styles.slogan}>{t("slogan")}</p>

@@ -123,7 +123,7 @@ function StatCard({
         </div>
       </div>
       <div className="relative mt-2.5 flex items-end justify-between gap-2">
-        <p className="min-w-0 flex-1 truncate text-[11px] text-[#71819A] dark:text-slate-400 2xl:text-xs" title={description}>{description}</p>
+        <p className="min-w-0 flex-1 truncate text-xs text-app-ink-muted" title={description}>{description}</p>
         <DecorativeBars color={palette.bar} />
       </div>
     </article>
@@ -230,7 +230,7 @@ function PeriodSelect({
         <option value="90">{t("last90Days")}</option>
         <option value="custom">{t("custom")}</option>
       </select>
-      <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+      <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" />
     </label>
   );
 }
@@ -287,7 +287,7 @@ export function ActivityTrendCard({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-base font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">{t("title")}</h2>
-          <p className="mt-1 text-xs text-[#71819A] dark:text-slate-400">{t("description")}</p>
+          <p className="mt-1 text-xs text-app-ink-muted">{t("description")}</p>
         </div>
       </div>
 
@@ -313,7 +313,7 @@ export function ActivityTrendCard({
               <p className="mt-2 text-sm font-semibold text-[#354B6B] dark:text-slate-200">
                 {hasError ? t("errorTitle") : t("emptyTitle")}
               </p>
-              <p className="mt-1 text-[11px] text-[#8290A8]">
+              <p className="mt-1 text-xs text-app-ink-muted">
                 {hasError ? t("errorDescription") : t("emptyDescription")}
               </p>
             </div>
@@ -408,7 +408,7 @@ export function CategoryDistributionCard({
   return (
     <article className="dashboard-reveal min-w-0 rounded-2xl border border-[#E5EBF5] bg-white p-4 shadow-[0_6px_22px_rgba(28,56,104,0.055)] dark:border-slate-800 dark:bg-[#111827] sm:p-5">
       <h2 className="text-base font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">{t("title")}</h2>
-      <p className="mt-1 text-xs text-[#71819A] dark:text-slate-400">{t("description")}</p>
+      <p className="mt-1 text-xs text-app-ink-muted">{t("description")}</p>
 
       {loading ? (
         <div className="mt-6 flex items-center justify-center gap-7">
@@ -427,7 +427,7 @@ export function CategoryDistributionCard({
           <div className="dashboard-chart-in mx-auto flex h-[150px] w-[150px] items-center justify-center rounded-full" style={donutStyle}>
             <div className="flex h-[86px] w-[86px] flex-col items-center justify-center rounded-full bg-white shadow-inner dark:bg-[#111827]">
               <strong className="text-xl font-bold text-[#17243D] dark:text-white">{pages.length}</strong>
-              <span className="text-[10px] text-[#71819A] dark:text-slate-400">{t("fanpageLabel")}</span>
+              <span className="text-xs text-app-ink-muted">{t("fanpageLabel")}</span>
             </div>
           </div>
           <ul className="min-w-0 space-y-2.5">
@@ -436,7 +436,7 @@ export function CategoryDistributionCard({
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: slice.color }} />
                 <span className="truncate font-medium text-[#354B6B] dark:text-slate-300" title={slice.name}>{slice.name}</span>
                 <strong className="text-right text-[#17243D] dark:text-slate-100">{slice.count}</strong>
-                <span className="text-right text-[#71819A] dark:text-slate-400">{slice.percent}%</span>
+                <span className="text-right text-app-ink-muted">{slice.percent}%</span>
               </li>
             ))}
           </ul>
@@ -452,7 +452,7 @@ function EmptyWidget({ icon, title, description }: { icon: ReactNode; title: str
       <div>
         <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#94A3B8] shadow-sm dark:bg-slate-800">{icon}</span>
         <p className="mt-3 text-sm font-semibold text-[#354B6B] dark:text-slate-200">{title}</p>
-        <p className="mt-1 max-w-xs text-[11px] leading-4 text-[#8290A8] dark:text-slate-400">{description}</p>
+        <p className="mt-1 max-w-xs text-xs leading-4 text-app-ink-muted">{description}</p>
       </div>
     </div>
   );
@@ -462,7 +462,7 @@ function WidgetHeader({ title, description }: { title: string; description?: str
   return (
     <div className="mb-3">
       <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">{title}</h2>
-      {description && <p className="mt-0.5 text-[11px] text-[#71819A] dark:text-slate-400">{description}</p>}
+      {description && <p className="mt-0.5 text-xs text-app-ink-muted">{description}</p>}
     </div>
   );
 }
@@ -545,14 +545,14 @@ export function RecentActivityCard({
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-[12px] font-semibold text-[#263956] dark:text-slate-200">{post.pageName}</span>
-                    <span className="shrink-0 text-[10px] text-[#8290A8] dark:text-[#B8C7DC]">{formatPostTime(post.publishedAt)}</span>
+                    <span className="shrink-0 text-xs text-app-ink-muted">{formatPostTime(post.publishedAt)}</span>
                   </span>
-                  <span className="mt-0.5 line-clamp-1 block text-[11px] text-[#64748B] dark:text-slate-400">
+                  <span className="mt-0.5 line-clamp-1 block text-xs text-app-ink-muted">
                     {post.message?.trim()
                       ? truncateText(post.message, 60)
                       : t("noTextContent")}
                   </span>
-                  <span className="mt-1 block text-[10px] text-[#8290A8] dark:text-[#B8C7DC]">
+                  <span className="mt-1 block text-xs text-app-ink-muted">
                     {t("engagementsAndComments", {
                       engagements: formatNumber(post.engagements),
                       comments: formatNumber(post.comments),
@@ -611,7 +611,7 @@ export function TopPagesCard({
             role="tab"
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex-auto shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-all duration-200 ${activeTab === tab.id ? "bg-white text-[#2563EB] shadow-sm dark:bg-slate-700 dark:text-blue-300" : "text-[#64748B] hover:text-[#17243D] dark:text-slate-400 dark:hover:text-slate-200"}`}
+            className={`flex-auto shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-[12px] font-semibold transition-colors duration-200 ${activeTab === tab.id ? "bg-white text-app-primary-ink shadow-sm dark:bg-slate-700 dark:text-blue-300" : "text-app-ink-muted hover:text-app-ink"}`}
           >
             {tab.label}
           </button>
@@ -674,9 +674,9 @@ export function QuickManagementCard() {
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${action.tone}`}><Icon className="h-5 w-5" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-semibold text-[#263956] dark:text-slate-200">{action.title}</span>
-                <span className="mt-0.5 block truncate text-[10px] text-[#8290A8] dark:text-slate-400">{action.description}</span>
+                <span className="mt-0.5 block truncate text-xs text-app-ink-muted">{action.description}</span>
               </span>
-              {action.href ? <ChevronRightIcon className="h-4 w-4 text-[#52627A]" /> : <span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold text-[#71819A] dark:bg-slate-800 dark:text-slate-400">{t("comingSoon")}</span>}
+              {action.href ? <ChevronRightIcon className="h-4 w-4 text-[#52627A] dark:text-slate-400" /> : <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-app-ink-muted dark:bg-slate-800">{t("comingSoon")}</span>}
             </>
           );
 

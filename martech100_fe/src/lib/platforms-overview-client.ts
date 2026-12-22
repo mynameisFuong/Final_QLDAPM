@@ -259,7 +259,7 @@ function buildOverview(results: Results): PlatformOverviewData {
       platform.stats = platform.stats.map((stat) => ({ ...stat, value: "—" }));
     }
   }
-  // Partial totals must not look like final zero counts while sources are pending/failed.
+  // Keep "—" only while requests are still in flight; once settled, display consistent "0" totals.
   const totalDependencies: (keyof OverviewResults)[][] = [
     ["connectedPages", "zaloStatus", "tiktokSummary", "youtubeChannels"],
     ["postsSummary"],
@@ -268,7 +268,7 @@ function buildOverview(results: Results): PlatformOverviewData {
   ];
   overview.systemOverview = overview.systemOverview.map((item, index) => ({
     ...item,
-    value: totalDependencies[index].some((key) => results[key] == null) ? "—" : item.value,
+    value: totalDependencies[index].some((key) => results[key] === undefined) ? "—" : item.value,
   }));
   return overview;
 }
