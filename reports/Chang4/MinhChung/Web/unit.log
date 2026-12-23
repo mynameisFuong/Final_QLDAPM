@@ -1,0 +1,7 @@
+PASS src/modules/youtube/youtube.service.spec.ts
+PASS src/modules/tiktok/tiktok-sync.service.spec.ts
+PASS src/modules/youtube/youtube-oauth.service.spec.ts
+PASS src/modules/tiktok/tiktok-access.service.spec.ts
+Test Suites: 4 passed, 4 total
+Tests:       30 passed, 30 total
+Time:        3.271 s, estimated 7 s

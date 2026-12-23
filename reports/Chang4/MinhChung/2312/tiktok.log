@@ -1,0 +1,18 @@
+PASS src/modules/tiktok/tiktok-sync.service.spec.ts
+  TikTok persistence sync
+    ✓ does not transfer an OAuth account from {"connectionType":"OAUTH","connectedById":"other","orgId":"a"} (3 ms)
+    ✓ does not transfer an OAuth account from {"connectionType":"PUBLIC_CRAWL","connectedById":"me","orgId":"a"}
+    ✓ does not transfer an OAuth account from {"connectionType":"OAUTH","connectedById":"me","orgId":"b"} (1 ms)
+    ✓ keeps public channels intact on first OAuth connection and renewal (1 ms)
+    ✓ upserts counters and a daily follower snapshot, with successful sync metadata (1 ms)
+    ✓ deduplicates concurrent manual and cron pulls for the same account
+    ✓ revokes the provider token and deletes the authorized account on disconnect
+    ✓ retains old videos and records a partial failure when the provider fails (8 ms)
+    ✓ keeps the last successful sync and stored videos on a provider denial
+    ✓ stops cyclic pagination and reports incomplete data (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       10 passed, 10 total
+Snapshots:   0 total
+Time:        3.018 s, estimated 5 s
+Ran all test suites matching /tiktok-sync.service.spec.ts/i.

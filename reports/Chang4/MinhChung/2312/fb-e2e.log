@@ -1,0 +1,6 @@
+seeded two synthetic Pages
+PASS simulated OAuth denial banner
+PASS cancel disconnect, zero DELETE calls
+PASS confirm once [ [ '/api/v1/facebook/connection', 200 ] ]
+PASS disconnected after reload
+PASS own connection disabled, two grants revoked, personal projection removed, private Page retained and inactive, shared Page and other owner active

@@ -1,0 +1,28 @@
+not ok 18 - raw proxy app/api/zalo/bulk-campaigns/[...path]/route.ts preserves browser attribution
+not ok 22 - 401 guard keeps auth and Facebook exceptions and reloads the same local login URL
+not ok 41 - filters by platform and account ID even when accounts have the same display name
+not ok 42 - view ranges have exact boundaries and exclude unknown views rather than treating them as zero
+not ok 43 - combines account, view, interaction, ER and accent-insensitive hashtag filters
+not ok 44 - zero ER is valid but videos without an ER cannot pass an explicit ER filter
+not ok 45 - filters by minimum comments and shares
+not ok 46 - duration ranges use exact boundaries and exclude unknown durations
+not ok 47 - filters TikTok content by sync status and clear quick-filter semantics
+not ok 48 - sorting ranks unknown values last and does not mutate input
+not ok 49 - changing platform clears TikTok-only constraints and keeps shared filters
+not ok 50 - summary uses every matching result and computes weighted ER
+not ok 51 - CSV exports all filtered rows beyond the top ten, in selected order, with valid escaping
+not ok 101 - contact search matches Vietnamese names without requiring accents and matches Zalo id
+not ok 102 - group draft validates account connection, member count and name length
+not ok 103 - contact capabilities mirror the deployed backend contract
+not ok 117 - tests/zalo-merge-regression.test.mjs
+not ok 124 - reply proxy forwards only actual backend DTO and confirmed result
+not ok 125 - reaction forwards idempotency key and preserves offline failure without claiming success
+not ok 126 - message context proxy retains both conversation and message scope
+not ok 127 - Phase A recall and forward require explicit DTO and preserve backend confirmation
+not ok 128 - Phase A pins and upload proxy use real backend routes
+not ok 129 - Phase A reloads LOCAL pins and checks uncertain actions without another write
+not ok 130 - plain text proxy preserves requestId and never changes an uncertain send into success
+not ok 131 - tests/zalo-sse-client.test.mjs
+# tests 133
+# pass 108
+# fail 25

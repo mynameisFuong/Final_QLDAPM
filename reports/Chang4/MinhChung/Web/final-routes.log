@@ -1,0 +1,7 @@
+local /api/v1/health/ready 200
+local /platforms/connections 200
+local /workspace/youtube 200
+local /api/tiktok/oauth/callback synthetic denial 303 true /platforms/connections access_denied
+local /api/v1/youtube/oauth/callback synthetic denial 302 true /workspace/youtube oauth_failed
+tunnel /api/tiktok/oauth/callback synthetic denial 303 true /platforms/connections access_denied
+tunnel /api/v1/youtube/oauth/callback synthetic denial 302 true /workspace/youtube oauth_failed

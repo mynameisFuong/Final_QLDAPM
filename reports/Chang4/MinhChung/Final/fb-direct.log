@@ -1,0 +1,3 @@
+Local login and QLDAPM Demo OK
+FB callback via local ngrok verified on running backend
+Simulated FB refusal with fresh local flow. HTTP 302 to local settings, facebook_permission_denied, no success marker.

@@ -1,0 +1,7 @@
+utc_checked
+2026-12-23 06:17:03
+platform	connection_type	in_demo	last_sync_status	last_synced_at	videos	video_dates
+TikTok	PUBLIC_CRAWL	NULL	SUCCESS	2026-12-23 05:13:41.608	17	17
+TikTok	PUBLIC_CRAWL	NULL	SUCCESS	2026-12-23 05:13:54.803	6	4
+pending_tt	pending_yt	yt_channels	fb_active	fb_pages
+1	0	0	2	1

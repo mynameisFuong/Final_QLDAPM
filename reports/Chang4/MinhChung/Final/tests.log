@@ -1,0 +1,9 @@
+PASS src/modules/facebook/facebook-oauth.service.spec.ts
+PASS src/modules/facebook/facebook.controller.spec.ts
+PASS src/modules/tiktok/tiktok.controller.spec.ts
+PASS src/modules/tiktok/tiktok-sync.service.spec.ts
+PASS src/modules/tiktok/tiktok-access.service.spec.ts
+PASS src/modules/facebook/facebook-local-callback.spec.ts
+Test Suites: 6 passed, 6 total
+Tests:       58 passed, 58 total
+Time:        4.746 s, estimated 5 s

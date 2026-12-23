@@ -23,3 +23,4 @@ __pycache__/
 martech100_be/uploads/
 
 .agents/
+!reports/Chang4/MinhChung/**/*.log

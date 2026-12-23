@@ -1,0 +1,5 @@
+Local login and QLDAPM Demo OK
+Local 2026-12-23T07:11:00.144Z sync SUCCESS last success 2026-12-23T06:53:29.760Z stored videos 1 warning false
+Single channel sync 400 response mentions error true
+Local 2026-12-23T07:11:00.533Z sync FAILED last success 2026-12-23T06:53:29.760Z stored videos 1 warning true
+PASS API: same channel, same video IDs, warning present, no new success
