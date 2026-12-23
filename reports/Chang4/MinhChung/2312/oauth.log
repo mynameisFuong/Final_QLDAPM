@@ -1,0 +1,23 @@
+PASS src/modules/facebook/facebook-oauth.service.spec.ts
+  FacebookOAuthService
+    ✓ disconnects only the caller and retains a shared Page with its other grant (3 ms)
+    ✓ discovers only new authorized pages and preserves existing member permissions (1 ms)
+    ✓ creates a random state, stores only its hash, and builds the OAuth URL (1 ms)
+    ✓ does not create OAuth state for a missing legacy user (1 ms)
+    ✓ rejects an invalid or expired state before calling Meta
+    ✓ rejects an expired state (1 ms)
+    ✓ denies a concurrent replay when the atomic consume loses the race
+    ✓ does not persist a connection when Meta token exchange fails (9 ms)
+    ✓ syncs account and Pages with upserts so reconnect does not duplicate (1 ms)
+    ✓ grants itself full page permissions outright when the connecting user is their organization admin
+    ✓ does not grant itself page permissions when the connecting user is only a member (1 ms)
+    ✓ stores one Page and two Page connections when two accounts share a Page
+    ✓ allows exactly one callback to consume a state under concurrency (1 ms)
+    ✓ treats a duplicate callback for a completed state as idempotent
+    ✓ retries MySQL upsert races without claiming state or exchanging code again
+
+Test Suites: 1 passed, 1 total
+Tests:       15 passed, 15 total
+Snapshots:   0 total
+Time:        3.354 s
+Ran all test suites matching /facebook-oauth.service.spec.ts/i.

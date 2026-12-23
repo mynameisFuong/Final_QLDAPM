@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: omnichannel explains an unavailable Zalo notification target (HTTP 403)
+ok 1 - omnichannel explains an unavailable Zalo notification target (HTTP 403)
+  ---
+  duration_ms: 1582.917583
+  type: 'test'
+  ...
+# Subtest: omnichannel explains an unavailable Zalo notification target (HTTP 404)
+ok 2 - omnichannel explains an unavailable Zalo notification target (HTTP 404)
+  ---
+  duration_ms: 900.467542
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2570.329791

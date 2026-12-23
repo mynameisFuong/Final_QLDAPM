@@ -1,0 +1,6 @@
+PASS local tunnel accepted
+PASS unconfigured rejected
+PASS other host rejected
+PASS same origin accepted
+PASS other deployment rejected
+PASS unexpected query rejected

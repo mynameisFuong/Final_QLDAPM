@@ -1,0 +1,36 @@
+FAIL src/modules/tiktok/tiktok-sync.service.spec.ts
+  TikTok persistence sync
+    ✓ does not transfer an OAuth account from {"connectionType":"OAUTH","connectedById":"other","orgId":"a"} (3 ms)
+    ✓ does not transfer an OAuth account from {"connectionType":"PUBLIC_CRAWL","connectedById":"me","orgId":"a"}
+    ✓ does not transfer an OAuth account from {"connectionType":"OAUTH","connectedById":"me","orgId":"b"} (1 ms)
+    ✓ keeps public channels intact on first OAuth connection and renewal (3 ms)
+    ✓ upserts counters and a daily follower snapshot, with successful sync metadata (2 ms)
+    ✓ deduplicates concurrent manual and cron pulls for the same account
+    ✓ revokes the provider token and deletes the authorized account on disconnect (1 ms)
+    ✕ retains old videos and records a partial failure when the provider fails (12 ms)
+    ✓ keeps the last successful sync and stored videos on a provider denial
+    ✓ stops cyclic pagination and reports incomplete data (1 ms)
+
+  ● TikTok persistence sync › retains old videos and records a partial failure when the provider fails
+
+    expect(received).not.toHaveProperty(path)
+
+    Expected path: not "lastSyncedAt"
+
+    Received value: 2026-12-23T05:26:18.864Z
+
+      187 |     const metadata = prisma.tikTokAccount.update.mock.calls.at(-1)[0].data;
+      188 |     expect(metadata.lastSyncStatus).toBe('PARTIAL');
+    > 189 |     expect(metadata).not.toHaveProperty('lastSyncedAt');
+          |                          ^
+      190 |     expect(metadata.lastSyncError).not.toContain('remote credentials');
+      191 |   });
+      192 |   it('keeps the last successful sync and stored videos on a provider denial', async () => {
+
+      at Object.<anonymous> (modules/tiktok/tiktok-sync.service.spec.ts:189:26)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 9 passed, 10 total
+Snapshots:   0 total
+Time:        4.621 s, estimated 8 s
+Ran all test suites matching /tiktok-sync.service.spec.ts/i.

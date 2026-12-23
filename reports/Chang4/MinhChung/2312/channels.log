@@ -1,0 +1,9 @@
+PASS src/modules/youtube/youtube.service.spec.ts
+PASS src/modules/youtube/youtube-oauth.service.spec.ts
+PASS src/modules/tiktok/tiktok-query.service.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       28 passed, 28 total
+Snapshots:   0 total
+Time:        3.438 s
+Ran all test suites matching /youtube-oauth.service.spec.ts|youtube.service.spec.ts|tiktok-query.service.spec.ts/i.

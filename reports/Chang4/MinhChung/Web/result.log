@@ -1,0 +1,10 @@
+Chrome 159.0.8154.113 Web build UBkLiyBPi8NxLZuUfu-5d
+http 501 /api/v1/integrations/zalo-personal/accounts/<id>/friend-requests/received
+http 400 /api/v1/integrations/zalo-personal/accounts/<id>/contacts/<id>/profile
+A [ [ 'A', 200 ], [ 'A', 200 ] ] readAt saved; A and B initially accessible
+http 404 /api/v1/inbox/zalo/conversations/<id>
+B [ [ 'B', 404 ] ] readAt saved; no B content; Hội thoại không còn tồn tại hoặc bạn không có quyền xem. Hãy quay lại danh sách và kiểm tra tài khoản đang chọn. (1) Martech100 Social Hub
+C missing source; readAt saved; no request for A; visible warning
+Preferences after first login [ 200, 200, 200, 200, 200, 200 ] rows=1
+PASS UAT-15 web, local synthetic records, real HTTP, no external connection
+05 partial: UI only, simulated denial query, zero new connections. No live OAuth.

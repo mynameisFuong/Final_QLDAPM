@@ -1,0 +1,14 @@
+checked_utc
+2026-12-23 05:29:36
+workspace	status	connected_at	has_display_name
+QLDAPM Demo	CONNECTED	2026-12-23 05:24:15.720	1
+workspace	active_connections	active_pages	last_page_update
+QLDAPM Demo	1	1	2026-12-23 05:25:57.011
+linked_pages
+1
+connection_type	last_sync_status	total
+PUBLIC_CRAWL	SUCCESS	2
+youtube_channels
+0
+omnichannel_links
+0

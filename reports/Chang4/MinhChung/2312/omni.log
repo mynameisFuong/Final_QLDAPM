@@ -1,0 +1,72 @@
+status 200 url ?source=ZALO&conversation=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb receipts 1 target [ 200 ] page đọc (0)
+Chưa trả lời (0)
+Quan trọng (0)
+FA
+Fixture A
+06-11
+Fixture message
+Fixture nick
+F
+Fixture B
+Qua nick Fixture nick
+
+Backend chưa công bố khả năng thao tác tin nhắn.
+
+Tải tin nhắn cũ hơn
+
+Hội thoại chưa có nội dung tin nhắn.
+status 403 url ?source=ZALO&conversation=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb receipts 2 target [ 403 ] page 0
+Chờ phản hồi:
+0
+Tìm kiếm hội thoại
+Tất cả
+Facebook
+Zalo
+Tất cả (1)
+Chưa đọc (0)
+Chưa trả lời (0)
+Quan trọng (0)
+FA
+Fixture A
+06-11
+Fixture message
+Fixture nick
+
+Fixture target is unavailable
+
+Quay lại danh sách hội thoại
+Thử lại
+status 404 url ?source=ZALO&conversation=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb receipts 3 target [ 404 ] page 0
+Chờ phản hồi:
+0
+Tìm kiếm hội thoại
+Tất cả
+Facebook
+Zalo
+Tất cả (1)
+Chưa đọc (0)
+Chưa trả lời (0)
+Quan trọng (0)
+FA
+Fixture A
+06-11
+Fixture message
+Fixture nick
+
+Fixture target is unavailable
+
+Quay lại danh sách hội thoại
+Thử lại
+status 0 url ?conversation=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb receipts 4 target [] page ất cả (1)
+Chưa đọc (0)
+Chưa trả lời (0)
+Quan trọng (0)
+FA
+Fixture A
+06-11
+Fixture message
+Fixture nick
+
+Chọn một hội thoại để bắt đầu
+
+Tin nhắn Facebook và Zalo đều tập trung tại đây. Chọn một hội thoại bên trái để xem và trả lời.

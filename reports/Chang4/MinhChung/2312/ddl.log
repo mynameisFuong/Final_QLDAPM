@@ -1,0 +1,12 @@
+✔ MySQL 8 compatible conditional DDL for 20261002150000_facebook_pages_shared_by_page_id (1.383125ms)
+✔ MySQL 8 compatible conditional DDL for 20261005120000_repair_facebook_schema_drift (0.620708ms)
+✔ MySQL 8 compatible conditional DDL for 20261005121000_repair_facebook_page_compatibility (0.338916ms)
+✔ MySQL 8 compatible conditional DDL for 20261005122000_cleanup_legacy_facebook_page_ownership (0.290167ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50.187541
