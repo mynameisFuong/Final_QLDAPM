@@ -9,6 +9,7 @@ import {
   Send,
 } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { useOrganization } from "@/context/OrganizationContext";
 import { useAuth } from "@/context/AuthContext";
 import styles from "./bulk-messaging.module.css";
 
@@ -19,7 +20,8 @@ const ignoreSearch = () => undefined;
 
 function Gate({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth();
-  if (isLoading)
+  const { activeOrg, loading } = useOrganization();
+  if (isLoading || (loading && !activeOrg))
     return (
       <div className={styles.loading}>
         <LoaderCircle className={styles.spin} />
@@ -37,7 +39,7 @@ function Gate({ children }: { children: ReactNode }) {
         </Link>
       </div>
     );
-    if (user.role.toLowerCase() !== "admin")
+  if (user.role.toLowerCase() !== "admin" && activeOrg?.role !== "ADMIN")
     return (
       <main id="main-content" className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 py-16 text-center">
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
@@ -58,7 +60,7 @@ function Gate({ children }: { children: ReactNode }) {
       </main>
     );
   return (
-    <main id="main-content" className={styles.page} key={user.id}>
+    <main id="main-content" className={styles.page} key={user.id + ":" + activeOrg?.organization.id}>
       <header className={styles.header}>
         <div>
           <span className={styles.eyebrow}>

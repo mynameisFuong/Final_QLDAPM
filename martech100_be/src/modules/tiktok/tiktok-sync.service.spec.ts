@@ -64,6 +64,69 @@ describe('TikTok persistence sync', () => {
       ),
     };
   }
+  it.each([
+    { connectionType: 'OAUTH', connectedById: 'other', orgId: 'a' },
+    { connectionType: 'PUBLIC_CRAWL', connectedById: 'me', orgId: 'a' },
+    { connectionType: 'OAUTH', connectedById: 'me', orgId: 'b' },
+  ])('does not transfer an OAuth account from %j', async (existing) => {
+    const { service, prisma, api } = setup();
+    api.token.mockResolvedValue({ open_id: 'open-a', scope: 'video.list' });
+    prisma.tikTokAccount.findUnique = jest.fn().mockResolvedValue(existing);
+    await expect(service.connect('code', 'me', 'a')).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(prisma.tikTokAccount.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps public channels intact on first OAuth connection and renewal', async () => {
+    const { service, prisma, api, account } = setup();
+    const tracked = {
+      id: 'public-row',
+      openId: 'public:me:channel',
+      displayName: 'Channel A',
+      connectionType: 'PUBLIC_CRAWL',
+      connectedById: 'me',
+      orgId: 'a',
+    };
+    const rows = new Map([[tracked.openId, { ...tracked }]]);
+    api.token.mockResolvedValue({
+      open_id: account.openId,
+      scope: 'video.list',
+      expires_in: 600,
+      refresh_expires_in: 1800,
+    });
+    prisma.tikTokAccount.findUnique = jest.fn(({ where }) =>
+      rows.get(where.openId),
+    );
+    prisma.tikTokAccount.create = jest.fn(({ data }) => {
+      const row = { ...account, ...data };
+      rows.set(row.openId, row);
+      return row;
+    });
+    prisma.tikTokAccount.update.mockImplementation(
+      ({ where, data }: { where: unknown; data: object }) => {
+        expect(where).toMatchObject({
+          id: account.id,
+          connectionType: 'OAUTH',
+          orgId: 'a',
+          connectedById: 'me',
+        });
+        return { ...account, ...data };
+      },
+    );
+    jest.spyOn(service, 'syncAccount').mockResolvedValue(undefined);
+    Object.assign(account, { connectedAt: new Date(), updatedAt: new Date() });
+    for (const code of ['connect', 'renew']) {
+      await service.connect(code, 'me', 'a');
+      expect(rows.size).toBe(2);
+      expect(rows.get(tracked.openId)).toEqual(tracked);
+      expect(service.syncAccount).toHaveBeenLastCalledWith(account.openId);
+    }
+    expect(prisma.tikTokAccount.create).toHaveBeenCalledTimes(1);
+    expect(prisma.tikTokAccount.update).toHaveBeenCalledTimes(1);
+    expect(prisma.tikTokAccount.delete).not.toHaveBeenCalled();
+  });
+
   it('upserts counters and a daily follower snapshot, with successful sync metadata', async () => {
     const { service, prisma, api } = setup();
     await service.syncAccount('open-a');
@@ -84,6 +147,7 @@ describe('TikTok persistence sync', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           lastSyncStatus: 'SUCCESS',
+          lastSyncedAt: expect.any(Date),
           lastSyncError: null,
         }),
       }),
@@ -122,7 +186,23 @@ describe('TikTok persistence sync', () => {
     expect(prisma.tikTokVideo.deleteMany).not.toHaveBeenCalled();
     const metadata = prisma.tikTokAccount.update.mock.calls.at(-1)[0].data;
     expect(metadata.lastSyncStatus).toBe('PARTIAL');
+    expect(metadata).not.toHaveProperty('lastSyncedAt');
     expect(metadata.lastSyncError).not.toContain('remote credentials');
+  });
+  it('keeps the last successful sync and stored videos on a provider denial', async () => {
+    const { service, prisma, api } = setup();
+    const denied = Object.assign(new Error('scope_not_authorized'), { status: 403 });
+    api.profile.mockRejectedValue(denied);
+    api.videos.mockRejectedValue(denied);
+    await expect(service.syncAccount('open-a')).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(prisma.tikTokVideo.upsert).not.toHaveBeenCalled();
+    expect(prisma.tikTokVideo.deleteMany).not.toHaveBeenCalled();
+    const metadata = prisma.tikTokAccount.update.mock.calls.at(-1)[0].data;
+    expect(metadata.lastSyncStatus).toBe('FAILED');
+    expect(metadata.lastSyncError).toContain('TikTok');
+    expect(metadata).not.toHaveProperty('lastSyncedAt');
   });
   it('stops cyclic pagination and reports incomplete data', async () => {
     const { service, api, prisma } = setup();

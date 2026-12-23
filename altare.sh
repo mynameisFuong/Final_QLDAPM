@@ -39,19 +39,49 @@ case "$action" in
 esac
 port=$(cat "$state/port")
 if [[ "$action" == build ]]; then
+  if [[ "${INSTALL_TIKTOK_BROWSER:-true}" == true ]]; then
+    if ! dpkg -s python3-venv >/dev/null 2>&1; then
+      apt-get update
+      DEBIAN_FRONTEND=noninteractive apt-get install -y python3-venv
+    fi
+    python3 -m venv "$state/tiktok"
+    "$state/tiktok/bin/pip" install -r martech100_be/python/requirements-tiktok.txt
+    "$state/tiktok/bin/python" -m playwright install --with-deps chromium
+  fi
   (cd martech100_be && npm ci && npx prisma generate && npm run build)
-  (cd martech100_fe && npm ci && NEXT_PUBLIC_API_BASE_URL="" npm run build)
+  (cd martech100_fe && npm ci && ALTARE_BUILD=1 NEXT_PUBLIC_API_BASE_URL="" npm run build)
 fi
+# A generated demo secret must not override the registered Meta app.
+runtime_fb_secret=${FB_APP_SECRET:-}
 source .env.demo
+if [[ -n "$runtime_fb_secret" ]]; then
+  export FB_APP_SECRET="$runtime_fb_secret"
+elif grep -qsE '^[[:space:]]*FB_APP_SECRET=' .env martech100_be/.env; then
+  unset FB_APP_SECRET
+else
+  export FB_APP_SECRET
+fi
+if [[ -z "${FB_APP_ID:-}" ]] && ! grep -qsE '^[[:space:]]*FB_APP_ID=' .env martech100_be/.env; then
+  export FB_APP_ID=disabled
+fi
+for key in FB_APP_ID FB_WEBHOOK_VERIFY_TOKEN ZALO_APP_ID ZALO_APP_SECRET ZALO_REDIRECT_URI ZALO_OAUTH_RESULT_REDIRECT_URI; do
+  if [[ -n "${!key:-}" ]]; then export "$key"; fi
+done
 export NODE_ENV=production PORT="$port" HOSTNAME=0.0.0.0
 if [[ "$PUBLIC_ORIGIN" == http://localhost:3030 ]]; then
   export HOSTNAME=127.0.0.1
 fi
-export JWT_SECRET ADMIN_COOKIE_SECRET TOKEN_ENCRYPTION_KEY OTP_SECRET FB_APP_SECRET
+export JWT_SECRET ADMIN_COOKIE_SECRET TOKEN_ENCRYPTION_KEY OTP_SECRET
 export DATABASE_URL="mysql://demo:$MYSQL_PASSWORD@127.0.0.1:3306/qldapm_demo"
-export CORS_ALLOWED_ORIGINS="$PUBLIC_ORIGIN" FB_APP_ID=disabled
+export CORS_ALLOWED_ORIGINS="$PUBLIC_ORIGIN"
 export FB_REDIRECT_URI="$PUBLIC_ORIGIN/api/v1/facebook/oauth/callback"
-export FB_OAUTH_RESULT_REDIRECT_URI="$PUBLIC_ORIGIN/settings/facebook" TIKTOK_PUBLIC_COMMENTS_ENABLED=false
+export FB_OAUTH_RESULT_REDIRECT_URI="$PUBLIC_ORIGIN/settings/facebook"
+if [[ -x "$state/tiktok/bin/python" && "${INSTALL_TIKTOK_BROWSER:-true}" == true ]]; then
+  export TIKTOK_PUBLIC_COMMENTS_PYTHON="$state/tiktok/bin/python"
+  export TIKTOK_PUBLIC_COMMENTS_ENABLED=true TIKTOK_PUBLIC_CHANNELS_ENABLED=true
+else
+  export TIKTOK_PUBLIC_COMMENTS_ENABLED=false TIKTOK_PUBLIC_CHANNELS_ENABLED=false
+fi
 if [[ "$action" != test ]]; then
   db=/var/lib/qldapm-mysql
   socket=$db/mysql.sock
@@ -79,6 +109,12 @@ SQL
   if [[ -s "$state/app.pid" ]] && [[ "$(readlink "/proc/$(cat "$state/app.pid")/cwd" || true)" == "$PWD/martech100_be" ]]; then
     echo 'App already running'
   else
+    # Altare can expose a different /proc cwd. Never replace the live PID/log
+    # or accept an old server's readiness response after a bind failure.
+    if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+      echo "Port $port is already in use. Stop the existing server before restarting." >&2
+      exit 1
+    fi
     (cd martech100_be && DEMO_PASSWORD="$DEMO_PASSWORD" node scripts/init-demo.cjs)
     nohup node server.js > "$state/app.log" 2>&1 < /dev/null &
     echo $! > "$state/app.pid"

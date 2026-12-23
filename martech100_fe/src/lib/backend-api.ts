@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { getClientIp } from "./client-ip";
+import { getClientIp, channelHeaders } from "./client-ip";
 
 export class BackendError extends Error {
   constructor(message: string, public readonly status: number) { super(message); }
@@ -31,7 +31,7 @@ export async function backendFetch<T>(path: string, init: RequestInit = {}, opti
   const clientUserAgent = incomingHeaders.get("user-agent");
   let response: Response;
   try {
-    response = await fetch(url, { ...init, cache: "no-store", signal: init.signal || AbortSignal.timeout(60_000), headers: { "Content-Type": "application/json", ...(clientIp ? { "X-Forwarded-For": clientIp } : {}), ...(clientUserAgent ? { "User-Agent": clientUserAgent } : {}), ...init.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+    response = await fetch(url, { ...init, cache: "no-store", signal: init.signal || AbortSignal.timeout(60_000), headers: { "Content-Type": "application/json", ...(clientIp ? { "X-Forwarded-For": clientIp } : {}), ...(clientUserAgent ? { "User-Agent": clientUserAgent } : {}), ...init.headers, ...channelHeaders(incomingHeaders), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   } catch { throw new BackendError("Không kết nối được backend. Vui lòng kiểm tra dịch vụ và database.", 503); }
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
@@ -66,7 +66,7 @@ export async function backendRawFetch(
       headers: {
         ...(clientIp ? { "X-Forwarded-For": clientIp } : {}),
         ...(clientUserAgent ? { "User-Agent": clientUserAgent } : {}),
-        ...init.headers,
+        ...init.headers, ...channelHeaders(incomingHeaders),
         Authorization: `Bearer ${token}`,
       },
     });

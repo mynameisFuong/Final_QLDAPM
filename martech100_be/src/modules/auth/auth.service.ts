@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { EmailOtpPurpose, OrganizationMemberRole } from '@prisma/client';
+import { EmailOtpPurpose } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
 import { assertLocalDemoDatabase } from '../../common/local-demo-database';
@@ -78,8 +78,8 @@ export class AuthService {
 
   /** Issues an access + refresh token pair for an already-validated user (set on req.user by Passport). */
   async login(user: AuthenticatedUser) {
-    void this.activityLog.record('LOGIN_SUCCESS', { userId: user.id });
     const refreshToken = await this.issueRefreshToken(user.id);
+    void this.activityLog.record('LOGIN_SUCCESS', { userId: user.id });
     return {
       access_token: this.jwtService.sign(user),
       refresh_token: refreshToken,
@@ -158,8 +158,7 @@ export class AuthService {
 
   /**
    * Self-service signup verified by Email OTP. Atomically consumes the OTP,
-   * creates the `member` user, provisions a personal Organization (making the
-   * new user its ADMIN so workspace features work right away), and logs them in.
+   * creates a system member. Organization membership requires a separate action.
    */
   async register(dto: RegisterDto) {
     const username = dto.username.trim();
@@ -204,21 +203,6 @@ export class AuthService {
           passwordHash,
           role: 'member',
           emailVerifiedAt: now,
-        },
-      });
-
-      const org = await tx.organization.create({
-        data: {
-          name: `${username} Workspace`.slice(0, 120),
-          createdBy: userRow.id,
-        },
-      });
-
-      await tx.organizationMember.create({
-        data: {
-          orgId: org.id,
-          userId: userRow.id,
-          role: OrganizationMemberRole.ADMIN,
         },
       });
 
@@ -433,6 +417,7 @@ export class AuthService {
         tokenHash: hashRefreshToken(token),
         expiresAt: this.refreshTokenExpiryDate(),
       },
+      select: { id: true },
     });
     return token;
   }

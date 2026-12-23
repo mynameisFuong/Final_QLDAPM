@@ -12,6 +12,7 @@ import { LoadingSpinner } from "./zalo-shared";
 const ERROR_MESSAGE_KEYS: Record<string, string> = {
   zalo_permission_denied: "permissionDenied",
   zalo_state_invalid: "stateInvalid",
+  zalo_api_501: "api501",
   zalo_oauth_failed: "oauthFailed",
 };
 

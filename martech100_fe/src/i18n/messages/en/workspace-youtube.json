@@ -80,6 +80,10 @@
       "comments": "Comments"
     },
     "chartTitle": "Daily channel comparison",
+    "channel": "Channel",
+    "averageViews": "Avg. views/video",
+    "details": "Details",
+    "changeLabel": "Change from previous period",
     "tableTitle": "Channel growth ranking",
     "compareNote": "Comparing {from} – {to} vs previous {prevFrom} – {prevTo}",
     "empty": "No YouTube channels available to compare."

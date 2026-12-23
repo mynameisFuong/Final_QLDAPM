@@ -77,6 +77,10 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setActiveOrgIdState(orgId);
     try {
       window.localStorage.setItem(ACTIVE_ORG_STORAGE_KEY, orgId);
+      if (window.sessionStorage.getItem("martech:channel")) {
+        window.sessionStorage.removeItem("martech:channel");
+        window.location.replace(window.location.pathname);
+      }
     } catch {
       // Best-effort — the selection just won't survive a reload.
     }

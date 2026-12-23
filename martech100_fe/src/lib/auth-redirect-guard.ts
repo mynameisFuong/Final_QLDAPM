@@ -1,4 +1,5 @@
 "use client";
+import { channelRequest } from "./channel-context";
 
 /**
  * Many dashboards call `fetch(...)` directly instead of going through
@@ -42,6 +43,15 @@ export function installAuthRedirectOn401() {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     // A Request body can only be read once; clone it up front so a retry
     // after a silent refresh still has an unread copy to send.
+    const url = resolveUrl(input);
+    if (url && (url.origin === window.location.origin || url.origin === backendOrigin())) {
+      const context = channelRequest(url);
+      if (context) {
+        const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+        headers.set("x-channel-context", context);
+        init = { ...init, headers };
+      }
+    }
     const retryInput = input instanceof Request ? input.clone() : input;
     const response = await originalFetch(input, init);
     if (response.status !== 401) return response;
@@ -104,9 +114,9 @@ function withFreshAuthorization(
 
   if (input instanceof Request) {
     if (!input.headers.has("Authorization")) return [input, init];
-    const headers = new Headers(input.headers);
+    const headers = new Headers(init?.headers ?? input.headers);
     headers.set("Authorization", `Bearer ${token}`);
-    return [new Request(input, { headers }), init];
+    return [input, { ...init, headers }];
   }
 
   const headers = new Headers(init?.headers);

@@ -1,10 +1,15 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsersService } from './users.service';
 
 describe('UsersService', () => {
   const prisma = {
+    organizationMember: {
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+    },
     user: {
+      update: jest.fn(),
       findUnique: jest.fn(),
       delete: jest.fn(),
     },
@@ -25,7 +30,7 @@ describe('UsersService', () => {
       id: 'user-a',
       username: 'user',
       email: 'user@example.com',
-      role: 'admin',
+      role: 'member',
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -38,6 +43,50 @@ describe('UsersService', () => {
     prisma.userPagePermission.findFirst.mockResolvedValue(null);
     prisma.tikTokAccount.findFirst.mockResolvedValue(null);
     service = new UsersService(prisma as unknown as PrismaService);
+  });
+
+  it('blocks system admin self-demotion, but permits editing the profile', async () => {
+    prisma.organizationMember.findFirst.mockResolvedValue({ orgId: 'org' });
+    prisma.organizationMember.findUnique.mockResolvedValue({
+      userId: 'user-a',
+    });
+
+    await expect(
+      service.updateManagedAdmin('user-a', 'user-a', { role: 'member' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    await service.updateManagedAdmin('user-a', 'user-a', {
+      username: 'edited',
+    });
+    expect(prisma.user.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects system admin creation, promotion, removal and demotion', async () => {
+    const dto = {
+      username: 'test',
+      email: 'user@example.com',
+      password: 'testpass',
+      role: 'admin' as const,
+    };
+    await expect(
+      service.createManagedUser('user-a', dto),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    prisma.organizationMember.findFirst.mockResolvedValue({ orgId: 'org' });
+    await expect(
+      service.createManagedUsersBulk('user-a', [dto]),
+    ).resolves.toMatchObject([{ status: 'error' }]);
+    await expect(
+      service.update('user-a', { role: 'admin' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    prisma.user.findUnique.mockResolvedValue({ role: 'admin' });
+    await expect(service.remove('user-a')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(
+      service.update('user-a', { role: 'member' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(prisma.user.delete).not.toHaveBeenCalled();
   });
 
   it('blocks deletion when a new table still references the MyISAM user', async () => {

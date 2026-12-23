@@ -140,8 +140,17 @@ export class TikTokPublicChannelRunner {
       });
       child.on('close', (code) => {
         if (code !== 0) {
-          void this.sessionToken.reportFailure(token?.source);
+          if (settled) return;
           const detail = stderr.trim().split('\n').slice(-1)[0];
+          if (detail.startsWith('ModuleNotFoundError:')) {
+            finish(
+              new ServiceUnavailableException(
+                'Máy chủ thiếu thư viện Python để đọc kênh TikTok công khai. Vui lòng liên hệ quản trị viên.',
+              ),
+            );
+            return;
+          }
+          void this.sessionToken.reportFailure(token?.source);
           finish(
             new ServiceUnavailableException(
               detail || 'TikTok channel worker kết thúc không thành công.',

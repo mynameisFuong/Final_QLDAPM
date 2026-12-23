@@ -1,5 +1,6 @@
 "use client";
 
+import { notificationSource, SourceLabel, SourcePicker, type SourceFilter } from "@/app/components/notification-source";
 import { openNotificationLink } from "@/lib/notification-navigation";
 
 import { useEffect, useMemo, useState } from "react";
@@ -18,7 +19,7 @@ function relativeTime(value: string, t: ReturnType<typeof useTranslations>) {
 }
 
 function NotificationIcon({ type }: { type: string }) {
-  const Icon = type === "INBOX_MESSAGE" ? LuMessageCircle : type === "ORG_INVITE" ? LuUserPlus : LuBell;
+  const Icon = type === "INBOX_MESSAGE" ? LuMessageCircle : type.startsWith("ORG_") ? LuUserPlus : LuBell;
   return <Icon className="h-5 w-5" aria-hidden="true" />;
 }
 
@@ -35,11 +36,8 @@ type FeedItem =
 
 function messageChannel(notification: AppNotification): MessageChannel | null {
   if (notification.type !== "INBOX_MESSAGE") return null;
-  const platform = String(notification.data?.platform ?? "").toLowerCase();
-  const link = notification.link?.toLowerCase() ?? "";
-  if (platform.includes("zalo") || link.includes("/zalo")) return "zalo";
-  if (platform.includes("facebook") || link.includes("/facebook") || link.includes("/inbox")) return "facebook";
-  return null;
+  const source = notificationSource(notification);
+  return source === "zalo" || source === "facebook" ? source : null;
 }
 
 function buildFeed(notifications: AppNotification[]): FeedItem[] {
@@ -70,6 +68,7 @@ function buildFeed(notifications: AppNotification[]): FeedItem[] {
 export default function NotificationsPage() {
   const t = useTranslations("notifications");
   const router = useRouter();
+  const [source, setSource] = useState<SourceFilter>("all");
   const { unreadCount, conversationCounts, notifications, loadingList, loadList, markRead, markAllRead } = useNotifications();
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
@@ -77,7 +76,10 @@ export default function NotificationsPage() {
     void loadList(100);
   }, [loadList]);
 
-  const feed = useMemo(() => buildFeed(notifications), [notifications]);
+  const feed = useMemo(
+    () => buildFeed(notifications.filter((n) => source === "all" || notificationSource(n) === source)),
+    [notifications, source],
+  );
   const visibleFeed = useMemo(() => {
     if (filter === "all") return feed;
     return feed.filter((item) =>
@@ -150,6 +152,7 @@ export default function NotificationsPage() {
               )}
             </button>
           </div>
+          <SourcePicker value={source} onChange={setSource} />
           <span className="rounded-full bg-app-muted px-2.5 py-1 text-xs font-medium text-app-ink-muted">
             {t("unreadCount", { count: unreadCount })}
           </span>
@@ -244,6 +247,7 @@ export default function NotificationsPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
+                        <SourceLabel item={notification} />
                         <strong className="truncate text-sm text-app-ink">{notification.title}</strong>
                         {!notification.readAt && <span className="h-2 w-2 shrink-0 rounded-full bg-app-primary" />}
                       </span>

@@ -1,3 +1,4 @@
+import { scopeChannelQuery } from '../common/channel-scope';
 import {
   Injectable,
   OnApplicationShutdown,
@@ -11,6 +12,7 @@ export class PrismaService
   implements OnModuleInit, OnApplicationShutdown
 {
   async onModuleInit() {
+    this.$use(scopeChannelQuery);
     await this.$connect();
   }
 

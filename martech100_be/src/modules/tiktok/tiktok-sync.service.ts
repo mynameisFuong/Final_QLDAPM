@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TikTokAccount, TikTokConnectionType } from '@prisma/client';
 import { TokenEncryptionService } from '../../common/crypto/token-encryption.service';
@@ -29,7 +33,7 @@ export class TikTokSyncService {
     private readonly publicChannels: TikTokPublicChannelService,
   ) {}
 
-  async connect(code: string, userId: string) {
+  async connect(code: string, userId: string, orgId: string) {
     const token = await this.api.token({ code });
     const scopes = token.scope
       .split(',')
@@ -39,11 +43,16 @@ export class TikTokSyncService {
       token.access_token,
       scopes.includes('user.info.stats'),
     );
-    if (profile.open_id !== token.open_id)
+    if (
+      !token.open_id ||
+      token.open_id.startsWith('public:') ||
+      profile.open_id !== token.open_id
+    )
       throw new BadRequestException(
         I18nContext.current()!.t('tiktok.openIdMismatch'),
       );
     const data = {
+      connectionType: TikTokConnectionType.OAUTH,
       unionId: profile.union_id,
       displayName: profile.display_name || 'Tài khoản TikTok',
       avatarUrl: profile.avatar_url,
@@ -54,11 +63,32 @@ export class TikTokSyncService {
       scopes,
       connectedById: userId,
     };
-    const account = await this.prisma.tikTokAccount.upsert({
+    const existing = await this.prisma.tikTokAccount.findUnique({
       where: { openId: token.open_id },
-      create: { openId: token.open_id, ...data },
-      update: data,
     });
+    if (
+      existing &&
+      (existing.connectionType !== TikTokConnectionType.OAUTH ||
+        existing.connectedById !== userId ||
+        (existing.orgId && existing.orgId !== orgId))
+    ) {
+      throw new ConflictException(
+        'Kênh TikTok này đã liên kết với tài khoản hoặc tổ chức khác.',
+      );
+    }
+    const account = existing
+      ? await this.prisma.tikTokAccount.update({
+          where: {
+            id: existing.id,
+            connectionType: TikTokConnectionType.OAUTH,
+            connectedById: userId,
+            orgId: existing.orgId,
+          },
+          data: { ...data, orgId },
+        })
+      : await this.prisma.tikTokAccount.create({
+          data: { openId: token.open_id, ...data, orgId },
+        });
     // A failed initial pull must not discard a successfully connected credential.
     await this.syncAccount(account.openId).catch(() => undefined);
     return publicAccount(await this.query.account(account.openId));
@@ -320,7 +350,8 @@ export class TikTokSyncService {
           : 'SUCCESS',
         lastSyncError: errors.length ? errors.join(' ') : null,
         syncTruncated: truncated,
-        ...(completed ? { lastSyncedAt: new Date() } : {}),
+        // A partial profile or video pull must not advance the last successful sync.
+        ...(!errors.length && completed ? { lastSyncedAt: new Date() } : {}),
       },
     });
     if (errors.length) throw new BadRequestException(errors.join(' '));

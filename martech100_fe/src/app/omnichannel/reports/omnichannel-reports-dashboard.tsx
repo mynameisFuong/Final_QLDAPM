@@ -26,6 +26,7 @@ import {
   LuRefreshCw,
 } from "react-icons/lu";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import { PlatformIcon } from "@/app/platforms/components/platform-icon";
 import { AlertIcon } from "@/app/workspace/components/icons";
 import { FacebookPageAvatar } from "@/app/workspace/facebook/facebook-page-avatar";
@@ -1050,55 +1051,60 @@ export function OmnichannelReportsDashboard() {
       mobileTitle="Báo cáo đa kênh"
     >
       <main id="main-content" className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 pb-10 sm:px-6">
-        {/* Header */}
-        <section className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
-              <Link href="/platforms" className="inline-flex min-h-[26px] items-center hover:text-app-ink">Martech100</Link>
-              <span aria-hidden="true">›</span>
-              <span>All Channels</span>
-              <span aria-hidden="true">›</span>
-              <span className="font-semibold text-app-ink">Báo cáo đa kênh</span>
-            </nav>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[22px] font-bold tracking-tight text-slate-950 sm:text-[26px] dark:text-white">
-                Báo cáo đa kênh
-              </h1>
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-2.5 text-[11px] font-semibold text-app-ink shadow-xs">
-                <LuLayers className="h-3.5 w-3.5 text-app-primary" />
-                All Channels
+        <PageHeader
+          platform="omnichannel"
+          icon={<LuLayers className="h-5 w-5" aria-hidden="true" />}
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "All Channels" },
+            { label: "Báo cáo đa kênh" },
+          ]}
+          title="Báo cáo đa kênh"
+          description="Tổng hợp hiệu quả nội dung và chăm sóc khách hàng trên Facebook, Zalo, TikTok và YouTube."
+          meta={
+            <>
+              <span
+                suppressHydrationWarning
+                className="inline-flex items-center gap-1.5 rounded-full border border-app-border bg-app-muted/70 px-2.5 py-1 text-[11.5px] font-medium text-app-ink"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" aria-hidden="true" />
+                {periodRangeLabel}
               </span>
-            </div>
-            <p suppressHydrationWarning className="mt-1 text-sm text-app-ink-muted">
-              Tổng hợp hiệu quả nội dung và chăm sóc khách hàng trên Facebook,
-              Zalo, TikTok và YouTube ({periodRangeLabel}).
-              {lastUpdated ? ` Cập nhật ${lastUpdated}.` : ""}
-            </p>
-          </div>
+              {lastUpdated && (
+                <span
+                  suppressHydrationWarning
+                  className="inline-flex items-center gap-1.5 rounded-full border border-app-border bg-app-muted/70 px-2.5 py-1 text-[11.5px] font-medium text-app-ink-muted"
+                >
+                  Cập nhật {lastUpdated}
+                </span>
+              )}
+            </>
+          }
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => void loadAll(undefined, true)}
+                disabled={refreshing}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:opacity-60"
+              >
+                <LuRefreshCw
+                  className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                />
+                Làm mới
+              </button>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void loadAll(undefined, true)}
-              disabled={refreshing}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:opacity-60"
-            >
-              <LuRefreshCw
-                className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-              />
-              Làm mới
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover"
-            >
-              <LuDownload className="h-4 w-4" />
-              Xuất CSV
-            </button>
-          </div>
-        </section>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover"
+              >
+                <LuDownload className="h-4 w-4" />
+                Xuất CSV
+              </button>
+            </>
+          }
+        />
 
         {/* Platform Filter Pills + Period */}
         <section className="flex flex-wrap items-center justify-between gap-2.5">

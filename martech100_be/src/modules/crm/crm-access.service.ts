@@ -1,3 +1,4 @@
+import { channelScope } from '../../common/channel-scope';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -32,6 +33,8 @@ export class CrmAccessService {
     db: Prisma.TransactionClient = this.prisma,
     membership?: { role: string } | null,
   ): Promise<boolean> {
+    const channel = channelScope.getStore();
+    if (channel) return channel.platform === 'facebook' && channel.owner === userId;
     if (membership === undefined) {
       membership = await db.organizationMember.findFirst({
         where: { userId },
@@ -53,6 +56,8 @@ export class CrmAccessService {
     orgId?: string,
     requireSourceAssignment = false,
   ): Promise<CrmScope> {
+    const channel = channelScope.getStore();
+    if (channel) orgId = channel.orgId;
     // CRM has one implicit workspace: keep the earliest membership when a
     // user joins additional organizations. Never combine their roles/accounts.
     const membership =
@@ -72,7 +77,7 @@ export class CrmAccessService {
       ? await this.isAdmin(userId, db, membership)
       : membership?.role === 'ADMIN';
     const owners =
-      membership && admin
+      membership && admin && !channel
         ? (
             await db.organizationMember.findMany({
               where: { orgId: membership.orgId },

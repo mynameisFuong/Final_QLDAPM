@@ -1,3 +1,4 @@
+import { bulkAdmin, laneSender } from './zalo-senders';
 import {
   Injectable,
   Logger,
@@ -545,10 +546,7 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     if (recovering && (await this.recover(lane))) return;
     if (lane.status !== 'RUNNING') return;
     const [owner, window] = await Promise.all([
-      this.prisma.user.findFirst({
-        where: { id: lane.userId, role: 'admin' },
-        select: { id: true },
-      }),
+      bulkAdmin(this.prisma, lane.userId),
       this.prisma.zaloBulkRecipient.findMany({
         where: {
           laneId: lane.id,
@@ -565,6 +563,13 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
       );
       return;
     }
+    const sender = await laneSender(this.prisma, lane);
+    if (!sender) {
+      await this.transact(lane, (tx) =>
+        this.pause(tx, lane, 'SENDER_ACCESS_REVOKED'),
+      );
+      return;
+    }
     const head = window[0];
     if (!head) return;
     if (!head._count.messages) {
@@ -577,14 +582,14 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (head.targetUserId && lane.nextActionAt <= now)
-      return this.send(lane, head, now, run);
+      return this.send(lane, head, now, run, sender);
     const unresolved = head.targetUserId
       ? window
           .slice(1)
           .find((item) => !item.targetUserId && item._count.messages)
       : head;
     if (unresolved && lane.nextLookupAt <= now)
-      return this.lookup(lane, unresolved, now, run);
+      return this.lookup(lane, unresolved, now, run, sender);
     await this.park(lane, head, unresolved);
   }
 
@@ -631,9 +636,9 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  private async connection(lane: ZaloBulkLane) {
+  private async connection(lane: ZaloBulkLane, sender: string) {
     try {
-      return await this.adapter.ready(lane.userId, lane.accountId);
+      return await this.adapter.ready(sender, lane.accountId);
     } catch (error) {
       const failure = classifyBulkError(error);
       await this.transact(lane, async (tx) => {
@@ -719,6 +724,7 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     recipient: Recipient,
     now: Date,
     run: Run,
+    sender: string,
   ) {
     const [cached, selfUserId] = await Promise.all([
       readLookupCache(this.prisma, lane.accountId, recipient.phone, now),
@@ -756,7 +762,7 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
       );
       return;
     }
-    const connectionId = await this.connection(lane);
+    const connectionId = await this.connection(lane, sender);
     if (!connectionId) return;
     run.startedAt = await this.transact(
       lane,
@@ -1004,9 +1010,10 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     recipient: Recipient,
     now: Date,
     run: Run,
+    sender: string,
   ) {
     const [connectionId, wait, selfUserId] = await Promise.all([
-      this.connection(lane),
+      this.connection(lane, sender),
       this.sendWindowWait(lane, now),
       this.selfUserId(lane.accountId),
     ]);
@@ -1073,9 +1080,9 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     try {
       result =
         message.kind === 'IMAGE'
-          ? await this.sendImage(lane, recipient, message)
+          ? await this.sendImage(lane, recipient, message, sender)
           : await this.adapter.send(
-              lane.userId,
+              sender,
               lane.accountId,
               recipient.targetUserId!,
               message.content,
@@ -1108,11 +1115,12 @@ export class ZaloBulkWorker implements OnModuleInit, OnModuleDestroy {
     lane: ZaloBulkLane,
     recipient: Recipient,
     message: Message,
+    sender: string,
   ) {
     if (!message.assetId)
       throw new BulkProviderError('IMAGE_ASSET_MISSING', 'UNVERIFIED', false);
     return this.adapter.sendImage(
-      lane.userId,
+      sender,
       lane.accountId,
       recipient.targetUserId!,
       message.assetId,

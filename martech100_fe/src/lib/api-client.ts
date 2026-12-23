@@ -142,9 +142,15 @@ async function apiFetchOnce<T>(
   if (!response.ok) {
     const code: string | undefined = json?.code ?? json?.error;
     const message: string =
-      json?.error && typeof json.error === "string" && !json.code
+      input.startsWith("tiktok/") && typeof json?.message === "string"
+        ? json.message
+        : json?.error && typeof json.error === "string" && !json.code
         ? json.error
         : (json?.message ?? json?.error ?? "Đã có lỗi xảy ra.");
+
+    if (response.status === 403 && input.startsWith("tiktok/") && /^Forbidden(?: resource)?$/i.test(message)) {
+      throw new ApiError("Bạn không có quyền thực hiện thao tác này trên TikTok.", response.status, code, json?.details, json);
+    }
 
     if (code === FACEBOOK_TOKEN_EXPIRED_CODE) {
       window.dispatchEvent(

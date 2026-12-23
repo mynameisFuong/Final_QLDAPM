@@ -28,6 +28,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: mysql://${MYSQL_USER:-martech100}:${MYSQL_PASSWORD:-change_me}@db:3306/${MYSQL_DATABASE:-martech100}
+      MIGRATION_DIALECT: mysql8
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
 
 volumes:

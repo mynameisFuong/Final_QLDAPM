@@ -38,8 +38,8 @@
   },
   "organizations": {
     "role": {
-      "admin": "Admin",
-      "member": "Thành viên",
+      "admin": "Admin hệ thống",
+      "member": "Thành viên hệ thống",
       "orgAdmin": "Admin tổ chức",
       "orgMember": "Thành viên tổ chức"
     },
@@ -114,8 +114,10 @@
     "hideConnections": "Ẩn liên kết",
     "showConnections": "Xem liên kết",
     "hideZaloMessages": "Ẩn tin nhắn Zalo",
+    "openInbox": "Mở hộp thư và trả lời",
     "showZaloMessages": "Xem tin nhắn Zalo",
     "promoteToAdmin": "Đặt làm Admin",
+    "cannotDemoteSelf": "Bạn không thể tự hạ quyền quản trị của mình.",
     "demoteToMember": "Hạ xuống thành viên",
     "removeMember": "Xoá",
     "removeDialogTitle": "Xoá thành viên",
@@ -163,6 +165,7 @@
   },
   "facebookSettings": {
     "oauthErrors": {
+      "interrupted": "Bạn đã quay lại khi chưa hoàn tất cấp quyền Facebook. Chọn kết nối lại nếu muốn tiếp tục.",
       "accessDenied": "Bạn đã hủy hoặc từ chối cấp quyền cho Facebook.",
       "stateMismatch": "Phiên xác thực Facebook không hợp lệ. Vui lòng thử lại.",
       "tokenExchangeFailed": "Facebook không thể hoàn tất cấp quyền. Vui lòng thử lại.",
@@ -184,6 +187,12 @@
     "subtitle": "Kết nối tài khoản Facebook để đồng bộ các Page bạn đang quản lý.",
     "connectedBanner": "Facebook đã xác thực thành công. Hệ thống đang đồng bộ trạng thái và danh sách Page.",
     "accountTitle": "Tài khoản Facebook",
+    "disconnect": "Ngắt kết nối Facebook",
+    "disconnectTitle": "Ngắt kết nối Facebook của bạn?",
+    "disconnectDescription": "Martech100 sẽ ngừng dùng tất cả kết nối Facebook do bạn cấp qua OAuth. Dữ liệu đã đồng bộ và kết nối của thành viên khác vẫn được giữ. Bạn có thể kết nối lại sau.",
+    "disconnectConfirm": "Ngắt kết nối",
+    "disconnectSuccess": "Đã ngắt kết nối Facebook của bạn.",
+    "disconnectError": "Chưa thể xác nhận việc ngắt kết nối. Hãy tải lại trạng thái và thử lại.",
     "checkingBadge": "Đang kiểm tra",
     "connectedBadge": "Đã kết nối",
     "disconnectedBadge": "Chưa kết nối",

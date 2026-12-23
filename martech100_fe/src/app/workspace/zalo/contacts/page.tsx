@@ -598,7 +598,7 @@ function ContactsDirectory({ query, onQueryChange }: { query: string; onQueryCha
                 href="/platforms/connections?platform=zalo&manage=zalo"
                 className="inline-flex h-9 items-center rounded-xl bg-app-primary px-4 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover"
               >
-                Kết nối tài khoản Zalo →
+                Kết nối tài khoản Zalo
               </Link>
             ) : undefined
           }

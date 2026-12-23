@@ -1,3 +1,4 @@
+import { bulkAdmin, laneSender, sharedSenders } from './zalo-senders';
 import {
   BadRequestException,
   ConflictException,
@@ -168,6 +169,10 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
       config.get<string>('ZALO_BULK_WORKER_ENABLED') !== 'false';
   }
 
+  isCampaignAdmin(id: string) {
+    return bulkAdmin(this.prisma, id);
+  }
+
   async localDemoAccounts(userId: string) {
     if (!localDemoDatabaseEnabled('ZALO_BULK_LOCAL_DEMO')) return [];
     return this.prisma.zaloPersonalConnection.findMany({
@@ -214,6 +219,7 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
     dto: ImportZaloBulkDto,
     file?: BulkWorkbookUpload,
     signal?: AbortSignal,
+    orgId?: string,
   ) {
     if (!(await this.schema.check())) throw bulkSchemaOutdatedError();
     const accountIds = selectedAccountIds(dto);
@@ -222,7 +228,13 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
     const owned = await this.prisma.zaloPersonalConnection.count({
       where: { id: { in: accountIds }, userId },
     });
-    if (owned !== accountIds.length)
+    const shared =
+      orgId &&
+      owned !== accountIds.length &&
+      !localDemoDatabaseEnabled('ZALO_BULK_LOCAL_DEMO')
+        ? await sharedSenders(this.prisma, userId, orgId, accountIds)
+        : [];
+    if (owned + shared.length !== accountIds.length)
       throw new NotFoundException('Không tìm thấy tài khoản Zalo của bạn.');
     if (!dto.name.trim())
       throw new BadRequestException('Cần nhập tên chiến dịch.');
@@ -407,6 +419,15 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
                 kind: 'IMPORTED',
                 data: {
                   actorId: userId,
+                  ...(shared.length
+                    ? {
+                        senderOrg: orgId,
+                        senders: shared.map(({ id, userId }) => ({
+                          id,
+                          userId,
+                        })),
+                      }
+                    : {}),
                   total: rows.length,
                   skipped: skippedRows,
                   images: imageReport,
@@ -861,10 +882,16 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
       candidates.map((lane) =>
         held(lane)
           ? true
-          : this.adapter.ready(userId, lane.accountId).then(
-              () => true,
-              () => false,
-            ),
+          : laneSender(this.prisma, lane)
+              .then((owner) =>
+                owner
+                  ? this.adapter.ready(owner, lane.accountId)
+                  : Promise.reject(new Error('Sender unavailable')),
+              )
+              .then(
+                () => true,
+                () => false,
+              ),
       ),
     );
     if (!readiness.some(Boolean))
@@ -1511,12 +1538,7 @@ export class ZaloBulkService implements OnModuleInit, OnModuleDestroy {
         concatMap(async () => {
           if (Date.now() - lastAccessCheck >= 10_000) {
             lastAccessCheck = Date.now();
-            if (
-              !(await this.prisma.user.findFirst({
-                where: { id: userId, role: 'admin' },
-                select: { id: true },
-              }))
-            )
+            if (!(await this.isCampaignAdmin(userId)))
               throw new NotFoundException('Quyền truy cập đã thay đổi.');
           }
           const state = await this.revisionOf(userId, id);

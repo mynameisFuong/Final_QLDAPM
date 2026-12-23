@@ -1,4 +1,13 @@
 {
+  "sources": {
+    "label": "Nguồn thông báo",
+    "all": "Tất cả nguồn",
+    "martech": "Hệ thống Martech",
+    "zalo": "Zalo",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "youtube": "YouTube"
+  },
   "justNow": "Vừa xong",
   "minutesAgo": "{count} phút trước",
   "hoursAgo": "{count} giờ trước",

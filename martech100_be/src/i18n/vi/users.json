@@ -1,4 +1,5 @@
 {
+  "cannotDemoteSelf": "Bạn không thể tự hạ quyền quản trị của mình.",
   "adminNotFound": "Không tìm thấy quản trị viên",
   "cannotDeleteHasRelatedRecords": "Không thể xóa người dùng khi còn dữ liệu liên quan",
   "cannotDeleteLastAdmin": "Không thể xoá admin cuối cùng của tổ chức.",

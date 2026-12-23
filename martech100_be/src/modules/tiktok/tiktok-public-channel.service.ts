@@ -92,9 +92,9 @@ export class TikTokPublicChannelService {
     return this.runner.status();
   }
 
-  async connect(channelUrl: string, user: AuthenticatedUser) {
+  async connect(channelUrl: string, user: AuthenticatedUser, orgId: string) {
     const username = usernameFromTikTokChannelUrl(channelUrl.trim());
-    return this.crawlAndSave(username, user.id);
+    return this.crawlAndSave(username, user.id, undefined, orgId);
   }
 
   async syncAccount(openId: string) {
@@ -123,10 +123,13 @@ export class TikTokPublicChannelService {
   private publicOpenId(
     result: PublicTikTokChannelResult,
     connectedById: string,
+    orgId: string,
   ) {
     const identity =
       result.profile.secUid || result.profile.username.toLowerCase();
-    const fingerprint = createHash('sha256').update(identity).digest('hex');
+    const fingerprint = createHash('sha256')
+      .update(orgId + ':' + identity)
+      .digest('hex');
     return `public:${connectedById}:${fingerprint}`;
   }
 
@@ -134,6 +137,7 @@ export class TikTokPublicChannelService {
     username: string,
     connectedById?: string,
     expectedOpenId?: string,
+    orgId?: string,
   ) {
     let result: PublicTikTokChannelResult;
     try {
@@ -153,11 +157,12 @@ export class TikTokPublicChannelService {
       throw error;
     }
 
-    if (!expectedOpenId && !connectedById)
+    if (!expectedOpenId && (!connectedById || !orgId))
       throw new BadRequestException(
         I18nContext.current()!.t('tiktok.cannotDetermineConnector'),
       );
-    const openId = expectedOpenId || this.publicOpenId(result, connectedById!);
+    const openId =
+      expectedOpenId || this.publicOpenId(result, connectedById!, orgId!);
     const canonicalUrl = `https://www.tiktok.com/@${result.profile.username}`;
     const capturedAt = new Date();
     const warning = result.warnings?.length
@@ -183,6 +188,7 @@ export class TikTokPublicChannelService {
           likesCount: asBigInt(result.profile.likesCount),
           videoCount: asBigInt(result.profile.videoCount),
           connectedById,
+          orgId,
           lastSyncedAt: capturedAt,
           lastSyncStatus: warning ? 'PARTIAL' : 'SUCCESS',
           lastSyncError: warning,

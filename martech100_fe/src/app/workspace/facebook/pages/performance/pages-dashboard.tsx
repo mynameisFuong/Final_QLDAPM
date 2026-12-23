@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
+  BarChart3,
   ChevronRight,
   Eye,
   FileSpreadsheet,
@@ -21,6 +22,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import {
   InsightsFilterBar,
   reachSourceHint,
@@ -428,51 +430,45 @@ export function PagesInsightsDashboard({
       searchPlaceholder={t("searchPlaceholder")}
     >
       <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
-        <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/platforms" className="transition hover:text-app-primary">Martech100</Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <Link href="/workspace/facebook" className="transition hover:text-app-primary">Facebook</Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <Link href="/workspace/facebook/pages" className="transition hover:text-app-primary">Fanpage</Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span aria-current="page" className="text-[#465A78] dark:text-slate-300">
-                {isPinnedToRoute ? metric.pageName : t("pageTitle")}
-              </span>
-            </nav>
-            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">
-              {t("pageTitle")}
-            </h1>
-            <p className="mt-1 text-[13px] text-[#71819A] dark:text-slate-400">
-              {t("pageSubtitle", { pageName: metric.pageName })}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted"
-            >
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              {t("exportExcel")}
-            </button>
-            {singleTargetPageId && (
+        <PageHeader
+          platform="facebook"
+          className="mb-5"
+          icon={<BarChart3 className="h-5 w-5" aria-hidden="true" />}
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "Facebook", href: "/workspace/facebook" },
+            { label: "Fanpage", href: "/workspace/facebook/pages" },
+            { label: isPinnedToRoute ? metric.pageName : t("pageTitle") },
+          ]}
+          title={t("pageTitle")}
+          description={t("pageSubtitle", { pageName: metric.pageName })}
+          actions={
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={handleResync}
-                disabled={syncing}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={handleExportExcel}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted"
               >
-                <RefreshCw
-                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
-                  aria-hidden="true"
-                />
-                {syncing ? t("syncing") : t("resyncButton")}
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                {t("exportExcel")}
               </button>
-            )}
-          </div>
-        </header>
+              {singleTargetPageId && (
+                <button
+                  type="button"
+                  onClick={handleResync}
+                  disabled={syncing}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  {syncing ? t("syncing") : t("resyncButton")}
+                </button>
+              )}
+            </div>
+          }
+        />
 
         {/* One filter row scoping every number below it. */}
         <div className="mb-5">

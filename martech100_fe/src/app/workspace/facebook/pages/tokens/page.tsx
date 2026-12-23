@@ -6,6 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { PageHeader, ErrorState } from "@/app/workspace/components";
 import { buttonClass } from "@/app/components/ui-primitives";
+import { apiFetch } from "@/lib/api-client";
 
 type TokenRow = {
   id: string;
@@ -28,12 +29,8 @@ export default function TokensPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/facebook/tokens", { cache: "no-store" });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error ?? t("genericError"));
-      }
-      setTokens(json.tokens ?? []);
+      const { tokens } = await apiFetch<{ tokens: TokenRow[] }>("/api/facebook/tokens");
+      setTokens(tokens);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("genericError"));
       setTokens([]);

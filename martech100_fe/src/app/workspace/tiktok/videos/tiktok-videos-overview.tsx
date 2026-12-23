@@ -1,4 +1,5 @@
 "use client";
+import { useAuth } from "@/context/AuthContext";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +29,7 @@ import {
 import type { TikTokAccount } from "@/lib/tiktok-account-store";
 import { syncAllTikTok } from "@/lib/tiktok-sync-client";
 import { TikTokVideoViewer } from "./tiktok-video-viewer";
-import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import {
   TikTokPageHeader,
   VideoViewToggle,
@@ -477,6 +478,7 @@ export function TikTokVideosOverview({
   initialError?: string;
 }) {
   const u = useTranslations("workspaceTiktok.unified");
+  const isAdmin = useAuth().user?.role === "admin";
   const t = useTranslations("workspaceTiktok.videosOverview");
   const [view, setView] = useUrlFilterState("view", "grid", VIEW_CODEC);
   const [videos, setVideos] = useState(initialVideos.videos);
@@ -622,19 +624,21 @@ export function TikTokVideosOverview({
         <TikTokPageHeader
           page="videos"
           actions={
-            <button
-              type="button"
-              className={videoButton}
-              disabled={syncing || !accounts.length}
-              onClick={() => void synchronize()}
-            >
-              <RefreshIcon
-                className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
-              />
-              {syncing
-                ? u("syncProgress", { progress: syncProgress })
-                : u("syncAll")}
-            </button>
+            isAdmin && (
+              <button
+                type="button"
+                className={videoButton}
+                disabled={syncing || !accounts.length}
+                onClick={() => void synchronize()}
+              >
+                <RefreshIcon
+                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                />
+                {syncing
+                  ? u("syncProgress", { progress: syncProgress })
+                  : u("syncAll")}
+              </button>
+            )
           }
         />
 
@@ -732,7 +736,7 @@ export function TikTokVideosOverview({
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                 Bộ lọc nâng cao
                 {advancedFilterCount > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[10px] font-bold text-white">
+                  <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[10px] font-bold text-white">
                     {advancedFilterCount}
                   </span>
                 )}
@@ -820,6 +824,14 @@ export function TikTokVideosOverview({
                 </div>
               )}
             </div>
+          </div>
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-[#E8EDF5] pt-3 dark:border-slate-800 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+            <p className="col-span-2 row-start-2 text-sm tabular-nums text-app-ink-muted sm:col-span-1 sm:row-start-1" aria-live="polite">
+              {u("results", { count: total })}
+              {activeFilterCount
+                ? u("activeFilters", { count: activeFilterCount })
+                : ""}
+            </p>
             {(activeFilterCount > 0 || search) && (
               <button
                 type="button"
@@ -827,13 +839,19 @@ export function TikTokVideosOverview({
                   setFilters(DEFAULT_FILTERS);
                   setSearch("");
                 }}
-                title={u("clear")}
-                aria-label={u("clear")}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE4F0] bg-white text-[#52627A] transition hover:bg-slate-50 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                className="col-start-1 row-start-1 min-h-11 justify-self-start text-sm font-semibold text-blue-700 hover:underline dark:text-blue-300 sm:col-start-2 sm:min-h-9"
               >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {u("clear")}
               </button>
             )}
+            <div className="col-start-2 row-start-1 flex justify-self-end sm:col-start-3 max-sm:[&>div]:h-[50px]">
+              <VideoViewToggle
+                value={view}
+                onChange={setView}
+                gridLabel={u("gridView")}
+                listLabel={u("listView")}
+              />
+            </div>
           </div>
           {filters.period === "custom" && (
             <div className="mt-3 flex flex-wrap gap-3">
@@ -873,32 +891,6 @@ export function TikTokVideosOverview({
               </label>
             </div>
           )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF5] pt-3 dark:border-slate-800">
-            <p className="text-sm text-app-ink-muted">
-              {u("results", { count: total })}
-              {activeFilterCount
-                ? u("activeFilters", { count: activeFilterCount })
-                : ""}
-            </p>
-            <VideoViewToggle
-              value={view}
-              onChange={setView}
-              gridLabel={u("gridView")}
-              listLabel={u("listView")}
-            />
-            {(activeFilterCount > 0 || search) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFilters(DEFAULT_FILTERS);
-                  setSearch("");
-                }}
-                className="text-sm font-semibold text-blue-600 hover:underline"
-              >
-                {u("clear")}{" "}
-              </button>
-            )}
-          </div>
         </section>
 
         {error && (
@@ -914,7 +906,7 @@ export function TikTokVideosOverview({
               href="/platforms/connections?platform=tiktok&manage=tiktok"
               className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100"
             >
-              Kiểm tra kết nối →
+              Kiểm tra kết nối
             </Link>
           </div>
         )}

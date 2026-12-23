@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmDialog } from "@/app/settings/confirm-dialog";
 import { FacebookPageAvatar } from "../facebook-page-avatar";
 
 import { useCallback, useEffect, useState } from "react";
@@ -14,7 +15,7 @@ import {
 } from "@/app/workspace/components/icons";
 import type { FacebookPage } from "@/app/workspace/facebook/types";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError } from "@/lib/api-client";
+import { apiFetch, ApiError } from "@/lib/api-client";
 import { getToken } from "@/lib/auth-token-store";
 import {
   getAvailablePages,
@@ -38,8 +39,12 @@ class FacebookApiError extends Error {
   }
 }
 
+const FACEBOOK_PENDING = "martech.facebook.authStarted";
+
 function oauthErrorMessage(error: string, t: ReturnType<typeof useTranslations>) {
   const knownErrors: Record<string, string> = {
+    facebook_interrupted: t("oauthErrors.interrupted"),
+    facebook_permission_denied: t("oauthErrors.accessDenied"),
     access_denied: t("oauthErrors.accessDenied"),
     state_mismatch: t("oauthErrors.stateMismatch"),
     token_exchange_failed: t("oauthErrors.tokenExchangeFailed"),
@@ -157,6 +162,9 @@ export function FacebookSettingsClient({
     null,
   );
   const [pagesError, setPagesError] = useState<string | null>(null);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnected, setDisconnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [availablePages, setAvailablePages] = useState<AvailablePage[]>([]);
   const [availablePagesLoading, setAvailablePagesLoading] = useState(false);
@@ -173,7 +181,7 @@ export function FacebookSettingsClient({
     string | null
   >(null);
 
-  const loadConnection = useCallback(async () => {
+  const loadConnection = useCallback(async (discover = false) => {
     setConnectionState("loading");
     setError(null);
     setErrorKind(null);
@@ -185,7 +193,7 @@ export function FacebookSettingsClient({
         undefined,
         t,
       );
-      let connected = status.connected;
+      const connected = status.connected;
 
       try {
         const workspace = await readApi<{
@@ -205,15 +213,18 @@ export function FacebookSettingsClient({
         setConnectedByTeammate(null);
       }
 
-      if (connected || callbackConnected) {
+      if (connected) {
         try {
+          if (discover && status.connected) {
+            await apiFetch("facebook/pages/discover", { method: "POST" });
+          }
           const pageResult = await readApi<{ pages: FacebookPage[] }>(
             "/api/facebook/pages",
             undefined,
             t,
           );
           setPages(pageResult.pages);
-          connected = true;
+
         } catch (caughtError) {
           setPages([]);
           if (caughtError instanceof FacebookApiError && caughtError.kind === "auth") {
@@ -240,15 +251,41 @@ export function FacebookSettingsClient({
       setErrorKind(apiError.kind);
       setPages([]);
     }
-  }, [callbackConnected, t, user?.id]);
+  }, [t, user?.id]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- status is loaded from the BFF after mount
     void loadConnection();
   }, [loadConnection]);
 
+  async function disconnectFacebook() {
+    if (disconnecting || connectionState !== "connected") return;
+    setDisconnecting(true);
+    setError(null);
+    setBannerError(undefined);
+    setBannerConnected(false);
+    try {
+      await apiFetch("facebook/connection", { method: "DELETE" });
+      setPages([]);
+      setAvailablePages([]);
+      setSelectedPageIds(new Set());
+      setAvailablePagesError(null);
+      setDisconnected(true);
+      await loadConnection();
+    } catch (caught) {
+      setErrorKind(caught instanceof ApiError && caught.status === 401 ? "auth" : "backend");
+      setError(t("disconnectError"));
+    } finally {
+      setDisconnecting(false);
+      setConfirmDisconnect(false);
+    }
+  }
+
   const connectFacebook = async () => {
+    setDisconnected(false);
     setConnecting(true);
+    setBannerError(undefined);
+    setBannerConnected(false);
     setError(null);
     setErrorKind(null);
 
@@ -264,6 +301,12 @@ export function FacebookSettingsClient({
           t("invalidAuthUrl"),
           "backend",
         );
+      }
+      // Only a timestamp, never the OAuth URL, code or state.
+      try {
+        sessionStorage.setItem(FACEBOOK_PENDING, String(Date.now()));
+      } catch {
+        // Storage may be disabled. The provider callback still works.
       }
       window.location.assign(authorizationUrl.toString());
     } catch (caughtError) {
@@ -318,6 +361,36 @@ export function FacebookSettingsClient({
       void loadAvailablePages();
     }
   }, [connectionState, connectedByTeammate, loadAvailablePages]);
+
+  useEffect(() => {
+    // Meta Business Login may offer no Cancel action on a repeat login.
+    // Browser Back can restore the page from cache without a callback.
+    const checkReturn = (restored: boolean) => {
+      let started: number;
+      try {
+        started = Number(sessionStorage.getItem(FACEBOOK_PENDING));
+        if (!started) return;
+        sessionStorage.removeItem(FACEBOOK_PENDING);
+      } catch {
+        return;
+      }
+      if (callbackConnected || callbackError) return;
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      if (!restored && nav?.type !== "back_forward") return;
+      setConnecting(false);
+      const age = Date.now() - started;
+      if (age >= 0 && age < 15 * 60_000) {
+        setBannerConnected(false);
+        setBannerError("facebook_interrupted");
+      }
+    };
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) checkReturn(true);
+    };
+    window.addEventListener("pageshow", onShow);
+    checkReturn(false);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [callbackConnected, callbackError]);
 
   useEffect(() => {
     if (!callbackConnected && !callbackError) return;
@@ -416,7 +489,22 @@ export function FacebookSettingsClient({
 
   return (
     <div className="space-y-5">
-      {bannerConnected && !bannerError && (
+      <ConfirmDialog
+        open={confirmDisconnect}
+        title={t("disconnectTitle")}
+        description={t("disconnectDescription")}
+        confirmLabel={t("disconnectConfirm")}
+        destructive
+        busy={disconnecting}
+        onConfirm={() => void disconnectFacebook()}
+        onCancel={() => setConfirmDisconnect(false)}
+      />
+      {disconnected && connectionState === "disconnected" && (
+        <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
+          {t("disconnectSuccess")}
+        </p>
+      )}
+      {bannerConnected && !bannerError && isConnected && (
         <div
           role="status"
           className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300"
@@ -492,11 +580,21 @@ export function FacebookSettingsClient({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-start gap-2.5 sm:justify-end">
+            {isConnected && (
+              <button
+                type="button"
+                disabled={connecting || disconnecting || availablePagesLoading || requestingSelected || !!requestingPageId}
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-rose-500/30 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
+                onClick={() => setConfirmDisconnect(true)}
+              >
+                {t("disconnect")}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void connectFacebook()}
-              disabled={connecting || connectionState === "loading"}
+              disabled={connecting || disconnecting || connectionState === "loading"}
               className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-app-primary px-5 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(29,78,216,0.24)] transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-wait disabled:opacity-65"
             >
               {connecting ? (
@@ -599,8 +697,9 @@ export function FacebookSettingsClient({
             )}
             <button
               type="button"
-              onClick={() => void loadConnection()}
-              disabled={connectionState === "loading"}
+              onClick={() => void loadConnection(true)}
+              title={t("reloadAriaLabel")}
+              disabled={disconnecting || connectionState === "loading"}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-app-border bg-app-canvas text-app-ink-muted transition hover:border-blue-500/40 hover:text-app-ink disabled:cursor-wait disabled:opacity-50"
               aria-label={t("reloadAriaLabel")}
             >

@@ -97,20 +97,27 @@ const SERIES_COLORS = [
   "#06B6D4",
 ];
 
-function DeltaPill({ value }: { value: number }) {
+function MetricCell({ value, delta = 0 }: { value: number; delta?: number }) {
+  const t = useTranslations("workspaceYoutube.growth");
   const tone =
-    value > 0
+    delta > 0
       ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-      : value < 0
-        ? "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
-        : "bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300";
+      : "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300";
+
   return (
-    <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tone}`}
-    >
-      {value > 0 ? "+" : ""}
-      {formatVideoCompact(value)}
-    </span>
+    <td className={`px-3 py-3 text-right font-semibold ${videoUi.textPrimary}`}>
+      {delta !== 0 && (
+        <span
+          title={t("changeLabel")}
+          className={`mr-2 rounded-full px-2 py-0.5 text-[11px] ${tone}`}
+        >
+          <span className="sr-only">{t("changeLabel")} </span>
+          {delta > 0 ? "+" : ""}
+          {formatVideoCompact(delta)}
+        </span>
+      )}
+      {formatVideoNumber(value)}
+    </td>
   );
 }
 
@@ -564,30 +571,30 @@ export function YouTubeGrowthDashboard() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-xs">
+              <table className="w-full min-w-[820px] whitespace-nowrap text-left text-xs tabular-nums">
                 <thead
                   className={`border-b text-[11px] uppercase tracking-wide ${videoUi.divider} ${videoUi.textMuted}`}
                 >
                   <tr>
-                    <th className="px-5 py-3 font-semibold">Kênh</th>
+                    <th className="px-5 py-3 font-semibold">{t("growth.channel")}</th>
                     <th className="px-3 py-3 text-right font-semibold">
-                      Video đăng
+                      {t("growth.metrics.videos")}
                     </th>
                     <th className="px-3 py-3 text-right font-semibold">
-                      Lượt xem
+                      {t("growth.metrics.views")}
                     </th>
                     <th className="px-3 py-3 text-right font-semibold">
-                      TB view/video
+                      {t("growth.averageViews")}
                     </th>
                     <th className="px-3 py-3 text-right font-semibold">
-                      Tương tác
+                      {t("growth.metrics.interactions")}
                     </th>
                     <th className="px-3 py-3 text-right font-semibold">
-                      Bình luận
+                      {t("growth.metrics.comments")}
                     </th>
                     <th className="px-3 py-3 text-right font-semibold">ER%</th>
                     <th className="px-5 py-3 text-right font-semibold">
-                      Chi tiết
+                      {t("growth.details")}
                     </th>
                   </tr>
                 </thead>
@@ -613,7 +620,7 @@ export function YouTubeGrowthDashboard() {
                               <SquarePlay className="h-4 w-4" />
                             </span>
                           )}
-                          <div className="min-w-0">
+                          <div className="min-w-0 max-w-56">
                             <p
                               className={`truncate font-semibold ${videoUi.textPrimary}`}
                             >
@@ -625,42 +632,16 @@ export function YouTubeGrowthDashboard() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-right">
-                        <div className="inline-flex flex-col items-end gap-1">
-                          <span className={`font-bold tabular-nums ${videoUi.textPrimary}`}>
-                            {formatVideoNumber(ch.current.videos)}
-                          </span>
-                          <DeltaPill value={ch.change.videos} />
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 text-right">
-                        <div className="inline-flex flex-col items-end gap-1">
-                          <span className={`font-bold tabular-nums ${videoUi.textPrimary}`}>
-                            {formatVideoNumber(ch.current.views)}
-                          </span>
-                          <DeltaPill value={ch.change.views} />
-                        </div>
-                      </td>
+                      <MetricCell value={ch.current.videos} delta={ch.change.videos} />
+                      <MetricCell value={ch.current.views} delta={ch.change.views} />
+                      <MetricCell value={ch.current.avgViews} />
+                      <MetricCell
+                        value={ch.current.interactions}
+                        delta={ch.change.interactions}
+                      />
+                      <MetricCell value={ch.current.comments} />
                       <td
-                        className={`px-3 py-3 text-right tabular-nums ${videoUi.textSecondary}`}
-                      >
-                        {formatVideoNumber(ch.current.avgViews)}
-                      </td>
-                      <td className="px-3 py-3 text-right">
-                        <div className="inline-flex flex-col items-end gap-1">
-                          <span className={`font-bold tabular-nums ${videoUi.textPrimary}`}>
-                            {formatVideoNumber(ch.current.interactions)}
-                          </span>
-                          <DeltaPill value={ch.change.interactions} />
-                        </div>
-                      </td>
-                      <td
-                        className={`px-3 py-3 text-right tabular-nums ${videoUi.textSecondary}`}
-                      >
-                        {formatVideoNumber(ch.current.comments)}
-                      </td>
-                      <td
-                        className={`px-3 py-3 text-right font-semibold tabular-nums ${videoUi.textSecondary}`}
+                        className={`px-3 py-3 text-right font-semibold ${videoUi.textPrimary}`}
                       >
                         {ch.current.engagementRate === null
                           ? "—"

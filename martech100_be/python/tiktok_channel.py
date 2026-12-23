@@ -421,6 +421,40 @@ async def public_browser_page(
     }
 
 
+async def load_public_posts(
+    username: str, sec_uid: str, count: int, ms_token: str, proxy: str,
+    browser_posts: list[dict[str, Any]], expected: int | None, restricted: bool,
+) -> list[dict[str, Any]]:
+    """Retry an unexpectedly empty feed once, keeping any posts already seen."""
+    posts: dict[str, dict[str, Any]] = {}
+    retry_empty = bool(expected and sec_uid and not restricted)
+    for attempt in range(2):
+        if attempt:
+            await asyncio.sleep(1)
+        try:
+            # Only the retry gets an extra time budget, within the worker timeout.
+            request = public_posts_page(username, sec_uid, count, ms_token, proxy)
+            if attempt:
+                batch = await asyncio.wait_for(request, timeout=15)
+            else:
+                batch = await request
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code < 500:
+                retry_empty = False
+            batch = []
+        except (httpx.TransportError, ValueError, RuntimeError, asyncio.TimeoutError):
+            batch = []
+        for item in [*batch, *browser_posts]:
+            item_id = str(item.get("id") or "").strip()
+            author = item.get("author")
+            handle = author.get("uniqueId") if isinstance(author, dict) else None
+            if item_id and (not handle or str(handle).casefold() == username.casefold()):
+                posts.setdefault(item_id, item)
+        if posts or not retry_empty:
+            break
+    return list(posts.values())[:count]
+
+
 async def collect(username: str, count: int) -> dict[str, Any]:
     ms_token = os.getenv("TIKTOK_MS_TOKEN", "").strip()
     browser = os.getenv("TIKTOK_PUBLIC_COMMENTS_BROWSER", "chromium").strip() or "chromium"
@@ -464,20 +498,15 @@ async def collect(username: str, count: int) -> dict[str, Any]:
     profile = user_info.get("user") or raw_profile.get("user") or raw_profile
     canonical_username = str(profile.get("uniqueId") or username).strip()
     sec_uid = str(profile.get("secUid") or "").strip()
-    post_sync_complete = False
-    story_sync_complete = False
-    public_posts: list[dict[str, Any]] = []
-    try:
-        public_posts = await public_posts_page(
-            canonical_username, sec_uid, count, ms_token, proxy
-        )
-    except Exception:
-        pass
-    if not public_posts:
-        public_posts = browser_data.get("posts") or []
-    post_sync_complete = bool(public_posts) or (
-        integer((user_info.get("stats") or {}).get("videoCount")) == 0
+    stats = user_info.get("stats") or raw_profile.get("stats") or {}
+    expected_videos = integer(stats.get("videoCount"))
+    public_status = integer(raw_profile.get("publicStatusCode"))
+    restricted = public_status == 10222 or bool(profile.get("privateAccount"))
+    public_posts = await load_public_posts(
+        canonical_username, sec_uid, count, ms_token, proxy,
+        browser_data.get("posts") or [], expected_videos, restricted,
     )
+    post_sync_complete = bool(public_posts) or expected_videos == 0
     for item in public_posts:
         normalized = normalize_video(item, canonical_username, "POST")
         if normalized is not None:
@@ -490,17 +519,14 @@ async def collect(username: str, count: int) -> dict[str, Any]:
         if normalized is not None:
             videos.append(normalized)
 
-    stats = user_info.get("stats") or raw_profile.get("stats") or {}
-    expected_videos = integer(stats.get("videoCount")) or 0
-    public_status = integer(raw_profile.get("publicStatusCode"))
     post_count = sum(video["sourceType"] == "POST" for video in videos)
-    if not post_count and public_status == 10222:
+    if not post_count and restricted:
         warnings.append(
             "Kênh TikTok đang giới hạn quyền xem nên không thể đọc danh sách video công khai."
         )
-    elif not post_count and expected_videos > 0:
+    elif not post_count and expected_videos:
         warnings.append(
-            "TikTok đang chặn danh sách video công khai; hãy cấu hình proxy residential rồi đồng bộ lại."
+            "Đã đọc hồ sơ nhưng chưa nhận được danh sách bài đăng từ TikTok. Hãy thử đồng bộ lại sau."
         )
 
     return {

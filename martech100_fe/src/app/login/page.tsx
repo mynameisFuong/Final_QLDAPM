@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
@@ -14,13 +14,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { AuthThemeToggle } from "@/app/components/auth-theme-toggle";
-import { sanitizeAuthRedirect } from "@/app/components/auth-gate";
 import { AuthBrandMark, AuthBrandStory } from "@/app/components/auth-brand-story";
 import styles from "./login.module.css";
 
 function LoginForm() {
   const t = useTranslations("auth.login");
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useAuth();
   const redirectParam = searchParams.get("redirect");
@@ -40,6 +38,7 @@ function LoginForm() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting) return;
 
     const nextFieldErrors: typeof fieldErrors = {};
     if (!username.trim()) nextFieldErrors.username = t("usernameRequired");
@@ -51,12 +50,13 @@ function LoginForm() {
     setSubmitting(true);
     try {
       await login(username.trim(), password);
-      router.replace(sanitizeAuthRedirect(redirectParam));
-      router.refresh();
+      // AuthGate handles the redirect once the session is set.
     } catch (error) {
-      setFormError(
-        error instanceof Error && error.message ? error.message : t("loginFailed"),
-      );
+      if (error instanceof Error && error.name === "TimeoutError") {
+        setFormError(t("loginTimeout"));
+      } else {
+        setFormError(error instanceof Error && error.message ? error.message : t("loginFailed"));
+      }
     } finally {
       setSubmitting(false);
     }

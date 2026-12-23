@@ -66,12 +66,15 @@ async function authenticate(
   path: "auth/login" | "auth/register/verify",
   credentials: LoginCredentials | RegisterCredentials,
 ): Promise<AuthResponse> {
+  const signal = path === "auth/login" ? AbortSignal.timeout(15_000) : undefined;
   const response = await fetch(`${apiBaseUrl()}/api/v1/${path}`, {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(credentials),
   });
   const json = await parseJsonSafely(response);
+  signal?.throwIfAborted();
   if (!response.ok) {
     const message = Array.isArray(json?.message) ? json.message.join(" ") : json?.message;
     // Empty message (no backend-provided text) lets the caller fall back to

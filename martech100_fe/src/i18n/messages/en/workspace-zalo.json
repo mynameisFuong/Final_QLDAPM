@@ -139,6 +139,7 @@
   "oauthCallbackNotice": {
     "permissionDenied": "You declined to grant permission to the Zalo app.",
     "stateInvalid": "The Zalo connection session has expired. Please click connect again.",
+    "api501": "Zalo rejected the server request (code -501). Ask your administrator to check app permissions and the server IP.",
     "oauthFailed": "The Zalo connection failed. Please try again.",
     "connectedSuccess": "Successfully connected to the Zalo Social API.",
     "retrying": "The Zalo connection session expired, reconnecting...",

@@ -139,6 +139,7 @@
   "oauthCallbackNotice": {
     "permissionDenied": "Bạn đã từ chối cấp quyền cho ứng dụng Zalo.",
     "stateInvalid": "Phiên kết nối Zalo đã hết hạn. Vui lòng bấm kết nối lại.",
+    "api501": "Zalo từ chối yêu cầu từ máy chủ (mã -501). Hãy liên hệ quản trị viên để kiểm tra quyền ứng dụng và IP máy chủ.",
     "oauthFailed": "Kết nối Zalo thất bại. Vui lòng thử lại.",
     "connectedSuccess": "Đã kết nối Zalo Social API thành công.",
     "retrying": "Phiên kết nối Zalo đã hết hạn, đang kết nối lại...",

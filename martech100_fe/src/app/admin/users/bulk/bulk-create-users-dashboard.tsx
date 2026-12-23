@@ -10,7 +10,7 @@ import { apiFetch, ApiError } from "@/lib/api-client";
 import { downloadWorkbook } from "@/lib/excel-export";
 import { csvToUserRows, tableToUserRows } from "./csv";
 
-type Role = "admin" | "member";
+type Role = "member";
 
 type Row = {
   id: string;
@@ -89,7 +89,7 @@ export function BulkCreateUsersDashboard() {
         name: "Người dùng",
         rows: [
           { username: "user1", email: "user1@example.com", password: "MatKhau123!", role: "member" },
-          { username: "user2", email: "user2@example.com", password: "MatKhau456!", role: "admin" },
+          { username: "user2", email: "user2@example.com", password: "MatKhau456!", role: "member" },
         ],
       },
     ]);
@@ -106,7 +106,7 @@ export function BulkCreateUsersDashboard() {
         username: entry.username,
         email: entry.email,
         password: entry.password,
-        role: entry.role === "admin" ? "admin" : "member",
+        role: "member",
       })),
     );
     setResults({});
@@ -218,9 +218,9 @@ export function BulkCreateUsersDashboard() {
     "h-10 w-full rounded-lg border border-app-border bg-app-field px-2.5 text-sm text-app-ink outline-none focus:border-blue-400 focus:bg-app-raised";
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#F8FAFC] text-[#17243D] dark:bg-[#030817] dark:text-slate-100">
+    <div className="relative min-h-screen overflow-clip bg-[#F8FAFC] text-[#17243D] dark:bg-[#030817] dark:text-slate-100">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_8%,rgba(59,130,246,.08),transparent_34%),radial-gradient(circle_at_45%_100%,rgba(14,165,233,.045),transparent_42%)] dark:bg-[radial-gradient(circle_at_72%_8%,rgba(37,99,235,.18),transparent_34%),radial-gradient(circle_at_45%_100%,rgba(14,165,233,.08),transparent_42%)]" />
-      <div className="relative grid min-h-screen lg:grid-cols-[230px_minmax(0,1fr)]">
+      <div className="relative grid min-h-screen lg:grid-cols-[240px_minmax(0,1fr)]">
         <PlatformHubSidebar activeItem="admins" activeSubSection="bulk" />
         <main className="min-w-0 px-4 py-7 sm:px-7 lg:px-10 lg:py-10">
           <div className="mx-auto w-full max-w-[1300px]">
@@ -330,15 +330,7 @@ export function BulkCreateUsersDashboard() {
                               />
                             </td>
                             <td className="px-2 py-2">
-                              <select
-                                aria-label={t("tableRole")}
-                                value={row.role}
-                                onChange={(event) => updateRow(row.id, { role: event.target.value as Role })}
-                                className={inputClass}
-                              >
-                                <option value="member">{t("roleMember")}</option>
-                                <option value="admin">{t("roleAdmin")}</option>
-                              </select>
+                              {t("roleMember")}
                             </td>
                             <td className="px-2 py-2">
                               {result ? (

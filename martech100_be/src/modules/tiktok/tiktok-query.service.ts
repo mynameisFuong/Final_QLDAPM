@@ -41,6 +41,7 @@ export function scopesOf(account: TikTokAccount) {
 export function publicAccount(account: TikTokAccount, owner?: AccountOwner) {
   return {
     openId: account.openId,
+    orgId: account.orgId,
     unionId: account.unionId ?? undefined,
     displayName: account.displayName,
     avatarUrl: account.avatarUrl ?? undefined,

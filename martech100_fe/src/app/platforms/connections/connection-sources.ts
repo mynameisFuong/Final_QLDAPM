@@ -27,6 +27,8 @@ export const platformInfo = {
 } satisfies Record<Platform, { name: string }>;
 
 export type Connection = {
+  ownerId?: string;
+  ownerName?: string;
   id: string;
   name?: string;
   kind:
@@ -88,6 +90,8 @@ export function mapZaloPersonalAccount(account: ZaloPersonalAccount): Connection
   return {
     id: account.accountId,
     name: account.displayName,
+    ownerId: account.ownerId,
+    ownerName: account.ownerName,
     kind: "zaloPersonal",
     status,
   };
@@ -183,13 +187,13 @@ export function partitionRows<T extends { status: Status }>(rows: T[]): {
 export const sources: {
   id: string;
   platform: Platform;
-  load: (signal: AbortSignal) => Promise<Connection[]>;
+  load: (signal: AbortSignal, orgId?: string) => Promise<Connection[]>;
 }[] = [
   {
     id: "zalo-personal",
     platform: "zalo",
-    async load(signal) {
-      const { accounts } = await listZaloPersonalAccounts(signal);
+    async load(signal, orgId) {
+      const { accounts } = await listZaloPersonalAccounts(signal, orgId);
       return accounts.map(mapZaloPersonalAccount);
     },
   },

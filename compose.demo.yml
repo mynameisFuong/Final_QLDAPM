@@ -19,7 +19,7 @@ services:
     build:
       context: .
       args:
-        INSTALL_TIKTOK_BROWSER: "false"
+        INSTALL_TIKTOK_BROWSER: "${INSTALL_TIKTOK_BROWSER:-true}"
     depends_on:
       db:
         condition: service_healthy
@@ -37,7 +37,8 @@ services:
       FB_APP_SECRET: ${FB_APP_SECRET:?}
       FB_REDIRECT_URI: ${PUBLIC_ORIGIN:?}/api/v1/facebook/oauth/callback
       FB_OAUTH_RESULT_REDIRECT_URI: ${PUBLIC_ORIGIN:?}/settings/facebook
-      TIKTOK_PUBLIC_COMMENTS_ENABLED: "false"
+      TIKTOK_PUBLIC_COMMENTS_ENABLED: "${INSTALL_TIKTOK_BROWSER:-true}"
+      TIKTOK_PUBLIC_CHANNELS_ENABLED: "${INSTALL_TIKTOK_BROWSER:-true}"
     volumes:
       - uploads:/app/martech100_be/uploads
     ports:

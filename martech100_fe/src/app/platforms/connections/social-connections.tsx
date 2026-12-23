@@ -21,6 +21,7 @@ import {
 } from "react-icons/lu";
 import { PlatformHubSidebar } from "@/app/platforms/components/platform-hub-sidebar";
 import { PlatformIcon } from "@/app/platforms/components/platform-icon";
+import { useOrganization } from "@/context/OrganizationContext";
 import { useAuth } from "@/context/AuthContext";
 import { ConnectionManager } from "./connection-manager";
 import {
@@ -129,46 +130,57 @@ export function SocialConnections({
       />
       <main id="main-content" className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
         <div className="mx-auto max-w-6xl">
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-3 flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"
-          >
-            <Link href="/platforms" className="transition hover:text-app-primary">
-              Martech100
-            </Link>
-            <LuChevronRight className="size-3.5 opacity-60" aria-hidden="true" />
-            {managePlatform ? (
-              <>
-                <Link
-                  href="/platforms/connections?platform=all"
-                  className="transition hover:text-app-primary"
-                >
-                  {t("title")}
+          <header className="relative z-20 mb-6 rounded-2xl border border-app-border bg-app-surface px-5 py-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.28)] sm:px-6 sm:py-5">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
+            >
+              <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#1D4ED8] via-[#2563EB] to-[#60A5FA]" />
+              <div className="absolute inset-0 bg-gradient-to-br from-[#1D4ED8]/[0.07] via-[#3B82F6]/[0.025] to-transparent dark:from-[#3B82F6]/[0.16] dark:via-[#2563EB]/[0.05] dark:to-transparent" />
+              <div className="absolute -right-12 -top-14 h-36 w-56 rounded-full bg-[#1D4ED8]/[0.07] blur-3xl dark:bg-[#3B82F6]/[0.14]" />
+            </div>
+
+            <div className="relative z-10">
+              <nav
+                aria-label="Breadcrumb"
+                className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-app-ink-muted"
+              >
+                <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">
+                  Martech100
                 </Link>
                 <LuChevronRight className="size-3.5 opacity-60" aria-hidden="true" />
-                <span aria-current="page" className="font-semibold text-app-ink">
-                  {platformInfo[managePlatform].name}
-                </span>
-              </>
-            ) : (
-              <span aria-current="page" className="font-semibold text-app-ink">
-                {t("title")}
-              </span>
-            )}
-          </nav>
+                {managePlatform ? (
+                  <>
+                    <Link
+                      href="/platforms/connections?platform=all"
+                      className="inline-flex min-h-[26px] items-center transition hover:text-app-primary"
+                    >
+                      {t("title")}
+                    </Link>
+                    <LuChevronRight className="size-3.5 opacity-60" aria-hidden="true" />
+                    <span aria-current="page" className="font-semibold text-app-ink">
+                      {platformInfo[managePlatform].name}
+                    </span>
+                  </>
+                ) : (
+                  <span aria-current="page" className="font-semibold text-app-ink">
+                    {t("title")}
+                  </span>
+                )}
+              </nav>
 
-          <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-app-border bg-app-primary-soft text-app-primary-ink">
-                <LuLink2 className="size-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h1 className="text-[24px] font-bold tracking-[-0.03em] sm:text-[28px]">
-                  {t("title")}
-                </h1>
-                <p className="mt-1 max-w-2xl text-sm text-app-ink-muted">
-                  {t("subtitle")}
-                </p>
+              <div className="flex items-start gap-3.5">
+                <span className="mt-0.5 grid size-11 shrink-0 place-items-center rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] shadow-[0_6px_16px_rgba(29,78,216,0.1)] dark:border-[#3B82F6]/30 dark:bg-[#3B82F6]/15 dark:text-[#93C5FD]">
+                  <LuLink2 className="size-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h1 className="text-[22px] font-bold leading-[1.22] tracking-[-0.025em] sm:text-[26px]">
+                    {t("title")}
+                  </h1>
+                  <p className="mt-1 max-w-2xl text-[13.5px] leading-[1.52] text-app-ink-muted">
+                    {t("subtitle")}
+                  </p>
+                </div>
               </div>
             </div>
           </header>
@@ -276,6 +288,8 @@ function Connections({ filter }: { filter: FilterValue }) {
   const [results, setResults] = useState<Record<string, Result>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const activeController = useRef<AbortController | null>(null);
+  const { activeOrg } = useOrganization();
+  const orgId = activeOrg?.role === "ADMIN" ? activeOrg.organization.id : undefined;
   const runGeneration = useRef(0);
 
   const loadSources = useCallback((targets?: readonly Platform[]) => {
@@ -319,13 +333,13 @@ function Connections({ filter }: { filter: FilterValue }) {
         }));
       };
       void source
-        .load(signal)
+        .load(signal, orgId)
         .then(
           (rows) => publish({ rows }),
           () => publish({ failed: true }),
         );
     }
-  }, []);
+  }, [orgId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- independent per-platform data loading triggered on mount
@@ -864,7 +878,7 @@ function ConnectionList({
                   {displayName}
                 </p>
                 <p className="text-xs text-app-ink-muted">
-                  {platformInfo[row.platform].name} · {t(`kind.${row.kind}`)}
+                  {platformInfo[row.platform].name} · {t(`kind.${row.kind}`)}{row.ownerName && ` · ${row.ownerName}`}
                 </p>
               </div>
               <span
@@ -877,7 +891,7 @@ function ConnectionList({
                 {t(`status.${row.status}`)}
               </span>
               <Link
-                href={connectionUrl(filter, row.platform)}
+                href={row.ownerId ? `/workspace/zalo?member=${encodeURIComponent(row.ownerId)}` : connectionUrl(filter, row.platform)}
                 aria-label={t("manageItem", { name: displayName })}
                 className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${
                   attention

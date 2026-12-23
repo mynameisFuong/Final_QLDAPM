@@ -1,3 +1,4 @@
+import { channelScope } from '../../common/channel-scope';
 import {
   ForbiddenException,
   Injectable,
@@ -113,6 +114,8 @@ export class ZaloInboxQueryService {
   ) {}
 
   private async mcpAccounts(userId: string, orgId?: string) {
+    const scope = channelScope.getStore();
+    if (scope?.platform === 'zalo') return scope.ids;
     if (orgId === undefined) return undefined;
     const membership = await this.prisma.organizationMember.findUnique({
       where: { orgId_userId: { orgId, userId } },

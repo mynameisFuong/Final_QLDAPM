@@ -32,10 +32,17 @@ export async function GET(request: NextRequest) {
       target.searchParams.set("oauth_error", "callback_failed");
     }
   }
+  // A tunneled callback must return to the browser origin that started local UAT.
+  // Keep the production redirect relative and never use a request-supplied host.
+  const path = target.pathname + target.search;
+  const localOrigin = "http://127.0.0.1:3031";
+  const returnToLocal = process.env.TIKTOK_LOCAL_CALLBACK_MODE === "local" &&
+    process.env.PUBLIC_ORIGIN === localOrigin;
   return new Response(null, {
     status: 303,
     headers: {
-      Location: target.pathname + target.search,
+      Location: returnToLocal ? localOrigin + path : path,
+      "Referrer-Policy": "no-referrer",
       "Cache-Control": "no-store",
     },
   });

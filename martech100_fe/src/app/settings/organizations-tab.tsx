@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api-client";
+import { useAuth } from "@/context/AuthContext";
 import { useOrganization } from "@/context/OrganizationContext";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Card, ErrorNote, PrimaryButton, SecondaryButton, SuccessNote } from "./ui";
@@ -73,19 +75,11 @@ function OrgRoleBadge({ role }: { role: "ADMIN" | "MEMBER" }) {
 
 function MemberConnectionsPanel({ connections, platform }: { connections: MemberConnections; platform: "all" | "youtube" }) {
   const t = useTranslations("settings.organizations.connections");
-  const { facebook, zalo, youtube } = connections;
+  const { facebook, zalo, youtube, tiktok } = connections;
   return (
     <div className={`mt-2 grid gap-3 rounded-xl border border-[#E5EBF5] bg-[#F8FAFD] p-3.5 text-[12.5px] dark:border-slate-800 dark:bg-white/[0.03] ${platform === "all" ? "sm:grid-cols-2" : ""}`}>
-      {platform === "youtube" ? (
-        <div>
-          <p className="mb-1 font-semibold text-[#354B6B] dark:text-slate-300">YouTube</p>
-          {youtube?.length ? (
-            <ul className="space-y-1">
-              {youtube.map((channel) => <li key={channel.channelId} className="text-app-ink-muted">{channel.title} · {channel.channelId}</li>)}
-            </ul>
-          ) : <p className="text-app-ink-muted">{t("noChannels")}</p>}
-        </div>
-      ) : <>
+      {platform === "all" && (<>
+
       <div>
         <p className="mb-1 font-semibold text-[#354B6B] dark:text-slate-300">Facebook</p>
         {facebook.connected ? (
@@ -115,7 +109,27 @@ function MemberConnectionsPanel({ connections, platform }: { connections: Member
           <p className="text-app-ink-muted">{t("noNicks")}</p>
         )}
       </div>
-      </>}
+      <div>
+        <p className="mb-1 font-semibold text-[#354B6B] dark:text-slate-300">TikTok</p>
+        {tiktok?.length ? (
+          <ul className="space-y-1">
+            {tiktok.map((channel) => (
+              <li key={channel.id} className="text-app-ink-muted">
+                {channel.displayName}{channel.publicUsername && ` · @${channel.publicUsername}`}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-app-ink-muted">{t("noChannels")}</p>}
+      </div>
+      </>)}
+        <div>
+          <p className="mb-1 font-semibold text-[#354B6B] dark:text-slate-300">YouTube</p>
+          {youtube?.length ? (
+            <ul className="space-y-1">
+              {youtube.map((channel) => <li key={channel.channelId} className="text-app-ink-muted">{channel.title} · {channel.channelId}</li>)}
+            </ul>
+          ) : <p className="text-app-ink-muted">{t("noChannels")}</p>}
+        </div>
     </div>
   );
 }
@@ -281,7 +295,7 @@ function MyOrganizationsList() {
                 <span className="text-[13px] font-semibold text-[#17243D] dark:text-slate-100">
                   {entry.organization.name}
                 </span>
-                <RoleBadge role={entry.role === "ADMIN" ? "admin" : "member"} />
+                <OrgRoleBadge role={entry.role} />
               </div>
               {isActive ? (
                 <span className="text-[12px] font-semibold text-[#2563EB] dark:text-blue-300">
@@ -300,9 +314,14 @@ function MyOrganizationsList() {
   );
 }
 
-export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "youtube" }) {
+export function OrganizationsTab({ platform = "all", requestedOrg, requestId }: {
+  platform?: "all" | "youtube";
+  requestedOrg?: string | null;
+  requestId?: string | null;
+}) {
   const t = useTranslations("settings.organizations");
   const tc = useTranslations("common");
+  const { user } = useAuth();
   const { organizations, activeOrg: org, loading: orgsLoading, refresh, setActiveOrgId } = useOrganization();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -348,6 +367,18 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
     void loadInvites();
   }, [loadInvites]);
 
+  useEffect(() => {
+    if (requestedOrg && requestId && organizations.some(
+      (entry) => entry.organization.id === requestedOrg && entry.role === "ADMIN",
+    )) setActiveOrgId(requestedOrg);
+  }, [requestedOrg, requestId, organizations, setActiveOrgId]);
+
+  useEffect(() => {
+    if (requestId && org?.organization.id === requestedOrg && joinRequests.some((r) => r.requestId === requestId)) {
+      document.getElementById(`join-${requestId}`)?.scrollIntoView({ block: "center" });
+    }
+  }, [requestId, requestedOrg, org, joinRequests]);
+
   // The join-request queue belongs to whichever org is currently active —
   // reload it every time the admin switches orgs.
   useEffect(() => {
@@ -367,7 +398,7 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
     return () => {
       cancelled = true;
     };
-  }, [org]);
+  }, [org, requestId]);
 
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
@@ -537,7 +568,7 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
             {myInvites.map((invite) => (
               <li
                 key={invite.inviteId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EBF5] px-3 py-2 dark:border-slate-800"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EBF5] px-3 py-2 data-[highlight=true]:ring-2 data-[highlight=true]:ring-blue-500 dark:border-slate-800"
               >
                 <span className="text-[13px] text-[#354B6B] dark:text-slate-300">
                   <span className="font-semibold">{invite.orgName}</span>
@@ -669,7 +700,9 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                     {joinRequests.map((request) => (
                       <li
                         key={request.requestId}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EBF5] px-3 py-2 dark:border-slate-800"
+                        id={`join-${request.requestId}`}
+                        data-highlight={request.requestId === requestId}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EBF5] px-3 py-2 data-[highlight=true]:ring-2 data-[highlight=true]:ring-blue-500 dark:border-slate-800"
                       >
                         <span className="text-[13px] text-[#354B6B] dark:text-slate-300">
                           {request.username ?? request.userId}{" "}
@@ -704,6 +737,7 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
             </h3>
             <ul className="divide-y divide-[#EDF1F7] dark:divide-slate-800">
               {org.members.map((member) => {
+                const isSelf = member.userId === user?.id;
                 const orgAdminCount = org.members.filter((m) => m.role === "ADMIN").length;
                 const isLastOrgAdmin = member.role === "ADMIN" && orgAdminCount <= 1;
                 return (
@@ -717,12 +751,13 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                       <OrgRoleBadge role={member.role} />
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {isAdmin && (
+                      {isAdmin && (member.role === "ADMIN" || org.organization.createdBy === user?.id) && (
                         <SecondaryButton
                           onClick={() =>
                             void handleUpdateRole(member.userId, member.role === "ADMIN" ? "MEMBER" : "ADMIN")
                           }
-                          disabled={updatingRoleUserId === member.userId || isLastOrgAdmin}
+                          disabled={isSelf || org.organization.createdBy === member.userId || updatingRoleUserId === member.userId || isLastOrgAdmin}
+                          title={isSelf ? t("cannotDemoteSelf") : undefined}
                         >
                           {updatingRoleUserId === member.userId
                             ? t("sending")
@@ -736,6 +771,14 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                           {expandedMemberId === member.userId ? (platform === "youtube" ? t("hideYoutubeChannels") : t("hideConnections")) : (platform === "youtube" ? t("showYoutubeChannels") : t("showConnections"))}
                         </SecondaryButton>
                       )}
+                      {isAdmin && platform !== "youtube" && !isSelf && (
+                        <Link
+                          href={`/workspace/zalo?member=${encodeURIComponent(member.userId)}`}
+                          className="rounded-xl bg-app-primary px-3 py-2 text-[13px] font-semibold text-white hover:opacity-90"
+                        >
+                          {t("openInbox")}
+                        </Link>
+                      )}
                       {isAdmin && platform !== "youtube" && (
                         <SecondaryButton
                           onClick={() =>
@@ -747,7 +790,7 @@ export function OrganizationsTab({ platform = "all" }: { platform?: "all" | "you
                           {expandedZaloMemberId === member.userId ? t("hideZaloMessages") : t("showZaloMessages")}
                         </SecondaryButton>
                       )}
-                      {isAdmin && (
+                      {isAdmin && !isSelf && member.userId !== org.organization.createdBy && (
                         <SecondaryButton
                           destructive
                           onClick={() =>

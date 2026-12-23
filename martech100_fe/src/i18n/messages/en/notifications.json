@@ -1,4 +1,13 @@
 {
+  "sources": {
+    "label": "Notification source",
+    "all": "All sources",
+    "martech": "Martech system",
+    "zalo": "Zalo",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "youtube": "YouTube"
+  },
   "justNow": "Just now",
   "minutesAgo": "{count} minutes ago",
   "hoursAgo": "{count} hours ago",

@@ -41,6 +41,8 @@ export interface ZaloOAuthConnection {
 
 /** One linked Zalo nick. A user may hold several. */
 export interface ZaloPersonalAccount {
+  ownerId?: string;
+  ownerName?: string;
   accountId: string;
   statusCheckError?: "TIMEOUT" | "UNAVAILABLE";
   connected: boolean;
@@ -157,6 +159,8 @@ function unwrapAccount(response: unknown): ZaloPersonalAccount {
 
   return {
     accountId: account.accountId,
+    ownerId: getOptionalString(account, "ownerId"),
+    ownerName: getOptionalString(account, "ownerName"),
     ...(account.statusCheckError === "TIMEOUT" || account.statusCheckError === "UNAVAILABLE"
       ? { statusCheckError: account.statusCheckError }
       : {}),
@@ -309,8 +313,9 @@ export async function disconnectZaloOAuth(signal?: AbortSignal) {
   await requestZaloIntegration(ZALO_OAUTH_PATH, { method: "DELETE", signal });
 }
 
-export async function listZaloPersonalAccounts(signal?: AbortSignal) {
+export async function listZaloPersonalAccounts(signal?: AbortSignal, orgId?: string) {
   const response = await requestZaloIntegration(`${ZALO_PERSONAL_PATH}/accounts`, {
+    headers: orgId ? { "X-Zalo-Org": orgId } : undefined,
     signal,
   });
   return unwrapAccountList(response);

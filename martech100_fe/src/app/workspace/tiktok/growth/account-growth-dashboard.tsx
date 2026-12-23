@@ -1,4 +1,5 @@
 "use client";
+import { useAuth } from "@/context/AuthContext";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -119,6 +120,7 @@ function GrowthPill({ value }: { value: number }) {
 }
 
 export function AccountGrowthDashboard() {
+  const isAdmin = useAuth().user?.role === "admin";
   const t = useTranslations("workspaceTiktok.unified");
   const g = useTranslations("workspaceTiktok.growth");
   const defaultPeriodRange = useMemo(() => {
@@ -280,17 +282,19 @@ export function AccountGrowthDashboard() {
         <TikTokPageHeader
           page="growth"
           actions={
-            <button
-              type="button"
-              className={videoButton}
-              disabled={syncing}
-              onClick={() => void sync()}
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
-              />
-              {t(syncing ? "syncing" : "sync")}
-            </button>
+            isAdmin && (
+              <button
+                type="button"
+                className={videoButton}
+                disabled={syncing}
+                onClick={() => void sync()}
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                />
+                {t(syncing ? "syncing" : "sync")}
+              </button>
+            )
           }
         />
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-app-border bg-app-surface p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">

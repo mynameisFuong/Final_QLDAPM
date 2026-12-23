@@ -57,6 +57,7 @@ export function clearToken(): void {
   try {
     window.localStorage.removeItem(TOKEN_KEY);
     window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+    window.sessionStorage.removeItem("martech:channel");
   } catch {
     // Ignore.
   }

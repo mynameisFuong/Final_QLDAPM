@@ -13,6 +13,17 @@ async function init() {
   if (!tables.length) {
     execFileSync(process.execPath, [require.resolve('prisma'), 'db', 'push', '--skip-generate'], { stdio: 'inherit' });
   }
+  // Demo volumes are initialized by db push, without a migration history.
+  const columns = await prisma.$queryRaw`SELECT TABLE_NAME AS tableName FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND COLUMN_NAME = 'org_id'
+      AND TABLE_NAME IN ('tiktok_accounts', 'tiktok_oauth_states')`;
+  if (!columns.some(row => row.tableName === 'tiktok_accounts')) {
+    await prisma.$executeRaw`ALTER TABLE tiktok_accounts ADD COLUMN org_id VARCHAR(36) NULL,
+      ADD INDEX tiktok_accounts_org_id_connected_by_id_idx (org_id, connected_by_id)`;
+  }
+  if (!columns.some(row => row.tableName === 'tiktok_oauth_states')) {
+    await prisma.$executeRaw`ALTER TABLE tiktok_oauth_states ADD COLUMN org_id VARCHAR(36) NULL`;
+  }
   if (await prisma.user.count()) {
     console.log('Existing users found. Skipping demo account setup.');
     return;

@@ -14,7 +14,7 @@ export type OrganizationMember = {
 };
 
 export type OrganizationSummary = {
-  organization: { id: string; name: string; createdAt: string };
+  organization: { id: string; name: string; createdAt: string; createdBy?: string };
   role: OrganizationMemberRole;
   systemRole: "admin" | "member";
   members: OrganizationMember[];
@@ -29,6 +29,7 @@ export type OrganizationJoinRequest = {
 };
 
 export type MemberConnections = {
+  tiktok: { id: string; displayName: string; publicUsername: string | null }[];
   facebook: FacebookLinkStatus;
   zalo: ZaloPersonalAccountList;
   youtube: { channelId: string; title: string }[];
@@ -195,9 +196,11 @@ export function getMemberZaloConversation(
   orgId: string,
   userId: string,
   conversationId: string,
+  signal?: AbortSignal,
 ) {
   return apiFetch<MemberZaloConversation>(
     `organizations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}/zalo/conversations/${encodeURIComponent(conversationId)}`,
+    { signal },
   );
 }
 

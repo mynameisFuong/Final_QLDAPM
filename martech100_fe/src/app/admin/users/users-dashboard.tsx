@@ -221,15 +221,7 @@ export function AdminUsersDashboard() {
                 <label htmlFor="admin-create-role" className="mb-1 block text-xs font-semibold text-app-ink-muted">
                   Vai trò
                 </label>
-                <select
-                  id="admin-create-role"
-                  value={form.role}
-                  onChange={(event) => setForm({ ...form, role: event.target.value as "admin" | "member" })}
-                  className={FIELD_CLASS}
-                >
-                  <option value="member">{t("roleMember")}</option>
-                  <option value="admin">{t("roleAdmin")}</option>
-                </select>
+                <input id="admin-create-role" readOnly value={t("roleMember")} className={FIELD_CLASS} />
               </div>
             </div>
             <button

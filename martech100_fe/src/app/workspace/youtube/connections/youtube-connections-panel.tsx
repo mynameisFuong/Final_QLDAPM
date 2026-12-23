@@ -115,10 +115,12 @@ function YouTubeAccountsHub() {
 
   const ytResult = searchParams.get("youtube");
   const ytError = searchParams.get("error");
-  const [error, setError] = useState<string | null>(() => {
+  const [error, setError] = useState<string | null>(null);
+  // Loading the channel list clears list errors, but must not hide an OAuth failure.
+  const [oauthError, setOauthError] = useState<string | null>(() => {
     if (ytResult !== "error") return null;
     return ytError === "denied"
-      ? "Bạn đã hủy hoặc từ chối cấp quyền YouTube trên Google."
+      ? "Bạn đã hủy hoặc từ chối cấp quyền YouTube trên Google. Chọn kết nối lại để cấp quyền cho kênh."
       : "Kết nối YouTube chưa thành công. Hãy thử lại hoặc kiểm tra cấu hình OAuth.";
   });
   const [notice, setNotice] = useState<string | null>(() =>
@@ -195,6 +197,7 @@ function YouTubeAccountsHub() {
 
   const connectOAuth = async () => {
     setConnecting(true);
+    setOauthError(null);
     setError(null);
     try {
       const result = await apiFetch<{ url?: string }>(
@@ -475,12 +478,12 @@ function YouTubeAccountsHub() {
           </button>
         </div>
 
-        {error && (
+        {(error || oauthError) && (
           <div
             role="alert"
             className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
           >
-            {error}
+            {error || oauthError}
           </div>
         )}
         {notice && !error && (

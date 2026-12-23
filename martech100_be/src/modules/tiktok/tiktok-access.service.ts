@@ -1,3 +1,4 @@
+import { channelScope } from '../../common/channel-scope';
 import {
   ForbiddenException,
   Injectable,
@@ -18,6 +19,8 @@ export class TikTokAccessService {
     requestedAdminId?: string,
   ): Promise<Prisma.TikTokAccountWhereInput> {
     // Internal cron/sync callers intentionally operate across all tenants.
+    const scope = channelScope.getStore();
+    if (scope) return { id: { in: scope.ids }, connectedById: scope.owner };
     if (!actor) return {};
 
     if (actor.delegated) {
@@ -40,6 +43,7 @@ export class TikTokAccessService {
             })
           : [{ userId: actor.id }];
       return {
+        OR: [{ orgId }, { orgId: null }],
         id: { in: sources.map((source) => source.sourceId) },
         connectedById: {
           in: owners
@@ -49,41 +53,41 @@ export class TikTokAccessService {
       };
     }
 
-    // Only an org-level ADMIN sees the whole organization's TikTok accounts;
-    // everyone else (including a MEMBER of an org) only ever sees their own.
-    // A user can now admin several orgs — union every org they admin rather
-    // than picking just one, since there's no per-request "active org" here.
-    const adminMemberships = await this.prisma.organizationMember.findMany({
-      where: { userId: actor.id, role: OrganizationMemberRole.ADMIN },
-      select: { orgId: true },
-    });
-    if (adminMemberships.length === 0) {
-      return { connectedById: actor.id };
-    }
-
     const memberships = await this.prisma.organizationMember.findMany({
-      where: {
-        orgId: { in: adminMemberships.map((membership) => membership.orgId) },
-      },
-      select: { userId: true },
+      where: { userId: actor.id },
+      select: { orgId: true, role: true },
     });
-    const memberIds = [
-      ...new Set(memberships.map((membership) => membership.userId)),
-    ];
-    const admins = await this.prisma.user.findMany({
-      where: { id: { in: memberIds }, role: 'admin' },
-      select: { id: true },
-    });
-    const visibleIds = [actor.id, ...admins.map((admin) => admin.id)];
-
-    if (requestedAdminId) {
-      if (requestedAdminId === actor.id) return { connectedById: actor.id };
-      if (!admins.some((admin) => admin.id === requestedAdminId))
-        throw new NotFoundException(
-          I18nContext.current()!.t('tiktok.adminNotInYourOrg'),
-        );
-      return { connectedById: requestedAdminId };
+    const ownOrShared: Prisma.TikTokAccountWhereInput[] = [];
+    if (!requestedAdminId || requestedAdminId === actor.id) {
+      ownOrShared.push({ connectedById: actor.id, orgId: null });
     }
-    return { connectedById: { in: visibleIds } };
+    const adminOrgIds = memberships
+      .filter((m) => m.role === OrganizationMemberRole.ADMIN)
+      .map((m) => m.orgId);
+    const owners = adminOrgIds.length
+      ? await this.prisma.organizationMember.findMany({
+          where: {
+            orgId: { in: adminOrgIds },
+            ...(requestedAdminId ? { userId: requestedAdminId } : {}),
+          },
+          select: { orgId: true, userId: true },
+        })
+      : [];
+    // Keep each owner paired with the specific organization they joined.
+    for (const { orgId, role } of memberships) {
+      if (role === OrganizationMemberRole.ADMIN) {
+        const ids = owners
+          .filter((m) => m.orgId === orgId)
+          .map((m) => m.userId);
+        if (ids.length) ownOrShared.push({ orgId, connectedById: { in: ids } });
+      } else if (!requestedAdminId || requestedAdminId === actor.id) {
+        ownOrShared.push({ orgId, connectedById: actor.id });
+      }
+    }
+    if (!ownOrShared.length)
+      throw new NotFoundException(
+        I18nContext.current()!.t('tiktok.adminNotInYourOrg'),
+      );
+    return { OR: ownOrShared };
   }
 }
