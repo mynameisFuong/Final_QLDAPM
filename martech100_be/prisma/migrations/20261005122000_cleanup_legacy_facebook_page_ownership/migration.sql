@@ -12,8 +12,20 @@
 -- The guards make a retry safe if one statement completed before an
 -- interruption. This migration does not alter token columns or token data.
 
-ALTER TABLE `facebook_pages`
-  DROP INDEX IF EXISTS `facebook_pages_user_id_page_id_key`;
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_pages'
+      AND INDEX_NAME = 'facebook_pages_user_id_page_id_key'
+), 'DROP INDEX `facebook_pages_user_id_page_id_key` ON `facebook_pages`', 'DO 0');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;
 
-ALTER TABLE `facebook_pages`
-  DROP COLUMN IF EXISTS `user_id`;
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_pages'
+      AND COLUMN_NAME = 'user_id'
+), 'ALTER TABLE `facebook_pages` DROP COLUMN `user_id`', 'DO 0');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;

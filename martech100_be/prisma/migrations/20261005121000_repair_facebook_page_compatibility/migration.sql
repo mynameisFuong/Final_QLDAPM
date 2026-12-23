@@ -9,11 +9,25 @@
 -- The current Prisma model no longer supplies user_id and permits a Page to
 -- exist without a legacy token. MODIFY ... NULL only relaxes constraints; it
 -- does not rewrite non-null values to NULL.
--- `IF EXISTS` because a database that never carried the legacy per-user
--- ownership column has nothing to relax here.
-ALTER TABLE `facebook_pages`
-    MODIFY COLUMN IF EXISTS `user_id` VARCHAR(36) NULL,
-    MODIFY COLUMN IF EXISTS `page_access_token` TEXT NULL;
+-- Some databases never carried the legacy ownership column. Check the
+-- current schema before changing either column.
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_pages'
+      AND COLUMN_NAME = 'user_id'
+), 'ALTER TABLE `facebook_pages` MODIFY COLUMN `user_id` VARCHAR(36) NULL', 'DO 0');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;
+
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_pages'
+      AND COLUMN_NAME = 'page_access_token'
+), 'ALTER TABLE `facebook_pages` MODIFY COLUMN `page_access_token` TEXT NULL', 'DO 0');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;
 
 -- Reconcile link_status from the normalized OAuth credential whenever a
 -- normalized Page connection exists. A legacy token is considered only for

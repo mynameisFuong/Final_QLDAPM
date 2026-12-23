@@ -3,7 +3,7 @@
 -- Safety properties:
 --   * no table or column is dropped;
 --   * no existing token, Page, connection, request, or permission is replaced;
---   * every DDL statement is repeatable on MariaDB 10.5;
+--   * every DDL statement is repeatable on MySQL 8 and MariaDB 10.5;
 --   * link backfill is derived only from existing normalized OAuth relations.
 --
 -- `facebook_page_tokens` is intentionally not recreated. It was a transitional
@@ -12,10 +12,23 @@
 -- `facebook_page_access_connections.page_token_encrypted` (normalized OAuth).
 
 -- Columns read by the current FacebookPage Prisma model.
-ALTER TABLE `facebook_pages`
-    ADD COLUMN IF NOT EXISTS `link_status`
-        ENUM('LINKED', 'NOT_LINKED') NOT NULL DEFAULT 'LINKED',
-    ADD COLUMN IF NOT EXISTS `initial_synced_at` DATETIME(3) NULL;
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_pages'
+      AND COLUMN_NAME = 'link_status'
+), 'DO 0', 'ALTER TABLE `facebook_pages` ADD COLUMN `link_status` ENUM(''LINKED'', ''NOT_LINKED'') NOT NULL DEFAULT ''LINKED''');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;
+
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_pages'
+      AND COLUMN_NAME = 'initial_synced_at'
+), 'DO 0', 'ALTER TABLE `facebook_pages` ADD COLUMN `initial_synced_at` DATETIME(3) NULL');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;
 
 -- Derive link status from the only reliable local signal: whether a legacy
 -- Page access token is present. The predicates avoid touching rows that
@@ -34,8 +47,14 @@ WHERE (`page_access_token` IS NULL OR CHAR_LENGTH(`page_access_token`) = 0)
 -- The current Prisma model identifies a Page globally by Facebook page_id.
 -- Current data was checked before this repair: 21 rows / 21 distinct page_id
 -- values, so this additive unique index does not merge or delete anything.
-CREATE UNIQUE INDEX IF NOT EXISTS `facebook_pages_page_id_key`
-    ON `facebook_pages` (`page_id`);
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_pages'
+      AND INDEX_NAME = 'facebook_pages_page_id_key'
+), 'DO 0', 'CREATE UNIQUE INDEX `facebook_pages_page_id_key` ON `facebook_pages` (`page_id`)');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;
 
 -- Per-user audit relation used by both OAuth callback and manual-token sync.
 -- It is InnoDB for transactional upserts. Foreign keys are intentionally not
@@ -55,12 +74,24 @@ CREATE TABLE IF NOT EXISTS `facebook_page_user_links` (
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- If the table was created by an earlier partial repair, ensure both indexes
--- still exist. MariaDB 10.5 supports IF NOT EXISTS for CREATE INDEX.
-CREATE UNIQUE INDEX IF NOT EXISTS `facebook_page_user_links_page_id_user_id_key`
-    ON `facebook_page_user_links` (`page_id`, `user_id`);
+-- still exist.
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_page_user_links'
+      AND INDEX_NAME = 'facebook_page_user_links_page_id_user_id_key'
+), 'DO 0', 'CREATE UNIQUE INDEX `facebook_page_user_links_page_id_user_id_key` ON `facebook_page_user_links` (`page_id`, `user_id`)');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;
 
-CREATE INDEX IF NOT EXISTS `facebook_page_user_links_user_id_idx`
-    ON `facebook_page_user_links` (`user_id`);
+SET @facebook_page_ddl = IF(EXISTS (
+    SELECT 1 FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'facebook_page_user_links'
+      AND INDEX_NAME = 'facebook_page_user_links_user_id_idx'
+), 'DO 0', 'CREATE INDEX `facebook_page_user_links_user_id_idx` ON `facebook_page_user_links` (`user_id`)');
+PREPARE facebook_page_stmt FROM @facebook_page_ddl;
+EXECUTE facebook_page_stmt;
+DEALLOCATE PREPARE facebook_page_stmt;
 
 -- Safe provenance mapping:
 --   facebook_page_access_connections.connection_id
