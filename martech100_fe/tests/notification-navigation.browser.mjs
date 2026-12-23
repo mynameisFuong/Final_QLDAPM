@@ -40,7 +40,7 @@ async function setup(platform = "zalo", options = {}) {
     if (path.startsWith('organizations')) return json([]);
     if (path === 'notifications/unread-count') return json({ count: 1 });
     if (path === 'notifications/conversation-counts') return json({ zalo: 1, facebook: 0 });
-    if (path === 'notifications') return json([{ id: 'notice-b', type: 'INBOX_MESSAGE', title: 'Open Fixture B', body: 'Target outside first page', link: `/workspace/${platform === 'zalo' ? 'zalo' : 'facebook/inbox'}?conversation=${b}`, data: { source: 'ZALO' }, createdAt: new Date().toISOString(), readAt: null }]);
+    if (path === 'notifications') return json([{ id: 'notice-b', type: 'INBOX_MESSAGE', title: 'Open Fixture B', body: 'Target outside first page', link: options.link ?? `/workspace/${platform === 'zalo' ? 'zalo' : 'facebook/inbox'}?conversation=${b}`, data: { source: 'ZALO' }, createdAt: new Date().toISOString(), readAt: null }]);
     if (path === 'notifications/notice-b/read') { receiptRequests++; return; } // deliberately never resolves
     if (path === 'facebook/inbox') return json({ conversations: [facebookConversation(a)], pages: [{ id: 'page-a', name: 'Fixture Page' }] });
     if (path === `inbox/conversations/${b}`) return json(facebookConversation(b));
@@ -48,6 +48,9 @@ async function setup(platform = "zalo", options = {}) {
     if (path.startsWith('inbox/zalo/tags/') && route.request().method() === 'DELETE') {
       catalogue = catalogue.filter(tag => tag.id !== path.split('/').at(-1));
       return json({ deleted: true });
+    }
+    if (path === 'inbox/unified/conversations') {
+      return json({ conversations: [], accounts: [], tags: [], total: 0, totalAll: 0, unreadTotal: 0, unansweredTotal: 0, hasMore: false });
     }
     if (path === 'inbox/zalo/tags') {
       if (options.failedTags) return route.fulfill({ status: 503, json: { message: 'Fixture tags unavailable' } });
@@ -60,7 +63,7 @@ async function setup(platform = "zalo", options = {}) {
       return json({ conversations: filtered ? [] : [conversation(a)], hasMore: false });
     }
     if (path === `inbox/zalo/conversations/${b}`) {
-      if (options.missingTarget) return route.fulfill({ status: 404, json: { message: 'Fixture target is unavailable' } });
+      if (options.missingTarget) return route.fulfill({ status: options.status ?? 404, json: { message: 'Fixture target is unavailable' } });
       return json(conversation(b));
     }
     if (path === `inbox/zalo/conversations/${a}`) return json(conversation(a));
@@ -206,4 +209,20 @@ try {
     await page.getByRole('alert').getByText('Fixture tags unavailable', { exact: true }).waitFor();
     await page.close();
   });
+  for (const status of [403, 404]) {
+    await test(`omnichannel explains an unavailable Zalo notification target (HTTP ${status})`, async () => {
+      const link = `/omnichannel?source=ZALO&conversation=${b}`;
+      const page = await setup('zalo', { organization: true, link, missingTarget: true, status });
+      try {
+        await page.goto('http://localhost:3030/omnichannel');
+        await page.getByRole('button', { name: /^Thông báo/ }).first().click();
+        await page.getByText('Open Fixture B', { exact: true }).first().click();
+        await page.getByRole('alert').filter({ hasText: 'Hội thoại không còn tồn tại hoặc bạn không có quyền xem' }).waitFor();
+        assert.equal(new URL(page.url()).searchParams.get('conversation'), b);
+        assert.equal(await page.getByText('Fixture B', { exact: true }).count(), 0);
+      } finally {
+        await page.close();
+      }
+    });
+  }
 } finally { await browser.close(); }

@@ -1,4 +1,5 @@
 "use client";
+import { useAuth } from "@/context/AuthContext";
 
 import Link from "next/link";
 import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
@@ -66,6 +67,7 @@ export function TikTokCommentsDashboard({
   videoId: string;
   embedded?: boolean;
 }) {
+  const isAdmin = useAuth().user?.role === "admin";
   const t = useTranslations("workspaceTiktok.commentsDashboard");
   const [searchValue, setSearchValue] = useUrlFilterState(
     embedded ? "commentQ" : "q",
@@ -138,6 +140,7 @@ export function TikTokCommentsDashboard({
   }, [path, t]);
 
   useEffect(() => {
+    if (!isAdmin) return;
     const controller = new AbortController();
     void apiFetch<BusinessStatus>(`${businessPath}/status`, {
       signal: controller.signal,
@@ -145,7 +148,7 @@ export function TikTokCommentsDashboard({
       .then((payload) => setBusinessStatus(payload))
       .catch(() => undefined);
     return () => controller.abort();
-  }, [businessPath]);
+  }, [businessPath, isAdmin]);
 
   async function syncNow() {
     setSyncing(true);
@@ -178,9 +181,9 @@ export function TikTokCommentsDashboard({
           : t("syncError"),
       );
     } finally {
-      const status = await apiFetch<BusinessStatus>(
+      const status = isAdmin ? await apiFetch<BusinessStatus>(
         `${businessPath}/status`,
-      ).catch(() => null);
+      ).catch(() => null) : null;
       if (status) setBusinessStatus(status);
       setSyncing(false);
     }
@@ -317,56 +320,64 @@ export function TikTokCommentsDashboard({
             </button>
           </div>
         )}
-        <section className="mt-5 rounded-2xl border border-[#E5EBF5] bg-white p-5 dark:border-slate-800 dark:bg-[#111F35]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-[#17243D] dark:text-white">
-                {t("publicReaderTitle")}
-              </h2>
-              <p className="mt-1 text-sm text-[#71819A] dark:text-slate-400">
-                {businessStatus?.publicReader?.enabled
-                  ? t("publicReaderEnabled", {
-                      source: businessStatus.publicReader.source,
-                      max: businessStatus.publicReader.maxCommentsPerVideo,
-                    })
-                  : t("publicReaderDisabled")}
-              </p>
-              <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">
-                {t("publicReaderNotice")}
-              </p>
-              {businessStatus?.authorized && (
-                <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
-                  {t("businessAuthorizedNotice")}
+        {!isAdmin && (
+          <button type="button" disabled={syncing} onClick={() => void syncNow()}
+            className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            {syncing ? t("readingComments") : t("readComments")}
+          </button>
+        )}
+        {isAdmin && (
+          <section className="mt-5 rounded-2xl border border-[#E5EBF5] bg-white p-5 dark:border-slate-800 dark:bg-[#111F35]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-[#17243D] dark:text-white">
+                  {t("publicReaderTitle")}
+                </h2>
+                <p className="mt-1 text-sm text-[#71819A] dark:text-slate-400">
+                  {businessStatus?.publicReader?.enabled
+                    ? t("publicReaderEnabled", {
+                        source: businessStatus.publicReader.source,
+                        max: businessStatus.publicReader.maxCommentsPerVideo,
+                      })
+                    : t("publicReaderDisabled")}
                 </p>
+                <p className="mt-1 text-xs text-[#8492A8] dark:text-[#B8C7DC]">
+                  {t("publicReaderNotice")}
+                </p>
+                {businessStatus?.authorized && (
+                  <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                    {t("businessAuthorizedNotice")}
+                  </p>
+                )}
+              </div>
+              {businessStatus?.publicReader?.enabled && (
+                <button
+                  type="button"
+                  onClick={() => void syncNow()}
+                  disabled={syncing}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  <RefreshIcon
+                    className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                  />
+                  {syncing ? t("readingComments") : t("readComments")}
+                </button>
               )}
             </div>
-            {businessStatus?.publicReader?.enabled && (
-              <button
-                type="button"
-                onClick={() => void syncNow()}
-                disabled={syncing}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                <RefreshIcon
-                  className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
-                />
-                {syncing ? t("readingComments") : t("readComments")}
-              </button>
+            {!businessStatus?.authorized && businessStatus?.configured && (
+              <div className="mt-4 border-t border-[#E5EBF5] pt-4 text-xs text-[#71819A] dark:border-slate-800 dark:text-slate-400">
+                {t("grantBusinessPrompt")}
+                <a
+                  href={`/platforms/connections?platform=tiktok&manage=tiktok&openId=${encodeURIComponent(account.openId)}`}
+                  className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                >
+                  {t("grantBusinessLink")}
+                </a>
+                .
+              </div>
             )}
-          </div>
-          {!businessStatus?.authorized && businessStatus?.configured && (
-            <div className="mt-4 border-t border-[#E5EBF5] pt-4 text-xs text-[#71819A] dark:border-slate-800 dark:text-slate-400">
-              {t("grantBusinessPrompt")}
-              <a
-                href={`/platforms/connections?platform=tiktok&manage=tiktok&openId=${encodeURIComponent(account.openId)}`}
-                className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
-              >
-                {t("grantBusinessLink")}
-              </a>
-              .
-            </div>
-          )}
-        </section>
+          </section>
+        )}
 
         {error && (
           <p
@@ -440,7 +451,7 @@ export function TikTokCommentsDashboard({
                         ? t("statusSuffix", { status: comment.status })
                         : ""}
                     </span>
-                    {businessStatus?.authorized && (
+                    {isAdmin && businessStatus?.authorized && (
                       <button
                         type="button"
                         onClick={() => {
@@ -480,7 +491,7 @@ export function TikTokCommentsDashboard({
                       ))}
                     </div>
                   )}
-                  {replyingTo === comment.commentId && (
+                  {isAdmin && replyingTo === comment.commentId && (
                     <div className="mt-3 rounded-xl bg-[#F7F9FC] p-3 dark:bg-slate-900">
                       <textarea
                         autoFocus

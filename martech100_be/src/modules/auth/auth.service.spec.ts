@@ -74,6 +74,13 @@ describe('AuthService refresh token rotation and 7-day session', () => {
     };
   }
 
+  it('does not log a successful login if session persistence fails', async () => {
+    const { service, refreshTokenCreate, activityLog } = createService();
+    refreshTokenCreate.mockRejectedValueOnce(new Error('write failed'));
+    await expect(service.login(user)).rejects.toThrow('write failed');
+    expect(activityLog.record).not.toHaveBeenCalled();
+  });
+
   it('defaults refresh token expiry to 7 days on login', async () => {
     const { service, refreshTokenCreate } = createService();
     const before = Date.now();

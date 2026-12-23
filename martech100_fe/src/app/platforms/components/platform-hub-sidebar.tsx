@@ -246,7 +246,8 @@ export function PlatformHubSidebar({
   };
 
   return (
-    <aside className="relative z-20 flex w-full min-w-0 max-w-full overflow-hidden border-b border-app-border bg-app-surface lg:min-h-screen lg:flex-col lg:border-b-0 lg:border-r">
+    <div className="min-w-0">
+    <aside className="relative z-20 flex w-full min-w-0 max-w-full overflow-hidden border-b border-app-border bg-app-surface lg:fixed lg:inset-y-0 lg:left-0 lg:w-[240px] lg:flex-col lg:border-b-0 lg:border-r">
       <Link
         href="/platforms"
         className="flex h-[68px] shrink-0 items-center gap-2.5 px-3.5 lg:h-[72px] lg:px-5"
@@ -264,7 +265,7 @@ export function PlatformHubSidebar({
       </Link>
 
       <nav
-        className="flex min-w-0 flex-1 items-center overflow-x-auto px-1.5 lg:block lg:px-3.5 lg:pt-2"
+        className="flex min-w-0 flex-1 items-center overflow-x-auto px-1.5 lg:block lg:min-h-0 lg:overflow-y-auto lg:px-3.5 lg:pt-2"
         aria-label={t("navAriaLabel")}
       >
         <p className="mb-2 hidden px-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-app-ink-muted lg:block">
@@ -339,5 +340,6 @@ export function PlatformHubSidebar({
         </div>
       </div>
     </aside>
+    </div>
   );
 }

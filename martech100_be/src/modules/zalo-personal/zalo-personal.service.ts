@@ -1,3 +1,5 @@
+import { sharedSenders } from '../zalo-bulk/zalo-senders';
+import { channelScope } from '../../common/channel-scope';
 import {
   BadGatewayException,
   BadRequestException,
@@ -202,26 +204,45 @@ export class ZaloPersonalService {
    */
   async listAccounts(
     userId: string,
-    options?: { nonBlocking?: boolean },
+    options?: { nonBlocking?: boolean; orgId?: string },
   ): Promise<{
     accounts: ZaloPersonalAccount[];
     limit: number;
   }> {
+    const shared =
+      options?.orgId && !channelScope.getStore()
+        ? await sharedSenders(this.prisma, userId, options.orgId)
+        : [];
+    const owners = new Map(shared.map((a) => [a.id, a]));
     const rows = await this.prisma.zaloPersonalConnection.findMany({
-      where: { userId, status: { not: 'DISCONNECTED' } },
+      where: {
+        ...(shared.length
+          ? {
+              OR: [
+                { userId },
+                ...shared.map((a) => ({ id: a.id, userId: a.userId })),
+              ],
+            }
+          : { userId }),
+        status: { not: 'DISCONNECTED' },
+      },
       select: ACCOUNT_SELECT,
       orderBy: [{ connectedAt: 'desc' }, { createdAt: 'desc' }],
     });
 
     // A recovering session must not block or fail the other linked nicks.
     const accounts = await Promise.all(
-      rows.map((row) =>
-        this.listAccountStatus(
-          userId,
+      rows.map(async (row) => {
+        const account = await this.listAccountStatus(
+          row.userId,
           row,
           options?.nonBlocking ? 2_000 : ACCOUNT_STATUS_TIMEOUT_MS,
-        ),
-      ),
+        );
+        const owner = owners.get(row.id);
+        return owner
+          ? { ...account, ownerId: owner.userId, ownerName: owner.ownerName }
+          : account;
+      }),
     );
     return { accounts, limit: this.maxAccounts };
   }

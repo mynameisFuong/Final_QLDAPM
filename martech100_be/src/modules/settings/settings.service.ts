@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UserSetting } from '@prisma/client';
+import { Prisma, UserSetting } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 
@@ -12,16 +12,23 @@ export class SettingsService {
    * don't need a backfill migration for existing users. The schema defaults
    * (theme=system, language=vi) define what "not configured yet" means.
    *
-   * Upsert, not find-then-create: the settings page issues this concurrently
-   * on first load, and two reads that both miss would both INSERT and the
-   * loser would blow up on the user_id unique constraint.
+   * MySQL can race on the first two concurrent reads because Prisma may
+   * implement upsert as separate statements. Read the winning row on P2002.
    */
-  getPreferences(userId: string): Promise<UserSetting> {
-    return this.prisma.userSetting.upsert({
-      where: { userId },
-      create: { userId },
-      update: {},
-    });
+  async getPreferences(userId: string): Promise<UserSetting> {
+    try {
+      return await this.prisma.userSetting.upsert({
+        where: { userId },
+        create: { userId },
+        update: {},
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const saved = await this.prisma.userSetting.findUnique({ where: { userId } });
+        if (saved) return saved;
+      }
+      throw error;
+    }
   }
 
   /**

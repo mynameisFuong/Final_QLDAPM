@@ -26,7 +26,14 @@ const PUBLIC_USER_SELECT = {
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateUserDto, role: 'admin' | 'member' = 'member') {
+  private requireMember(dto: CreateUserDto) {
+    if (dto.role !== undefined && dto.role !== 'member') {
+      throw new ForbiddenException('Không thể tạo thêm quản trị viên hệ thống.');
+    }
+  }
+
+  async create(dto: CreateUserDto) {
+    this.requireMember(dto);
     const existing = await this.prisma.user.findFirst({
       where: { OR: [{ username: dto.username }, { email: dto.email }] },
     });
@@ -42,7 +49,7 @@ export class UsersService {
         username: dto.username,
         email: dto.email,
         passwordHash,
-        role,
+        role: 'member',
       },
       select: PUBLIC_USER_SELECT,
     });
@@ -68,6 +75,7 @@ export class UsersService {
   }
 
   async createManagedUser(adminUserId: string, dto: CreateUserDto) {
+    this.requireMember(dto);
     const organization = await this.organizationForAdmin(adminUserId);
     const existing = await this.prisma.user.findFirst({
       where: { OR: [{ username: dto.username }, { email: dto.email }] },
@@ -83,7 +91,7 @@ export class UsersService {
           username: dto.username,
           email: dto.email,
           passwordHash,
-          role: dto.role ?? 'member',
+          role: 'member',
         },
         select: PUBLIC_USER_SELECT,
       });
@@ -103,6 +111,7 @@ export class UsersService {
 
     for (const [index, dto] of users.entries()) {
       try {
+        this.requireMember(dto);
         const existing = await this.prisma.user.findFirst({
           where: { OR: [{ username: dto.username }, { email: dto.email }] },
         });
@@ -118,7 +127,7 @@ export class UsersService {
               username: dto.username,
               email: dto.email,
               passwordHash,
-              role: dto.role ?? 'member',
+              role: 'member',
             },
             select: PUBLIC_USER_SELECT,
           });
@@ -205,7 +214,12 @@ export class UsersService {
     adminId: string,
     dto: UpdateUserDto,
   ) {
-    await this.assertManagedUser(adminUserId, adminId);
+    const membership = await this.assertManagedUser(adminUserId, adminId);
+    if (membership.userId === adminUserId && dto.role === 'member') {
+      throw new ForbiddenException(
+        I18nContext.current()!.t('users.cannotDemoteSelf'),
+      );
+    }
     return this.update(adminId, dto);
   }
 
@@ -249,8 +263,11 @@ export class UsersService {
   }
 
   async update(id: string, dto: UpdateUserDto) {
-    await this.findOne(id);
-    const { password, ...rest } = dto;
+    const current = await this.findOne(id);
+    const { password, role, ...rest } = dto;
+    if (role !== undefined && role !== current.role) {
+      throw new ForbiddenException('Không thể thay đổi vai trò hệ thống.');
+    }
     return this.prisma.user.update({
       where: { id },
       data: {
@@ -262,7 +279,10 @@ export class UsersService {
   }
 
   async remove(id: string) {
-    await this.findOne(id);
+    const current = await this.findOne(id);
+    if (current.role === 'admin') {
+      throw new ForbiddenException('Không thể xóa quản trị viên hệ thống.');
+    }
     const dependencies = await Promise.all([
       this.prisma.facebookToken.findUnique({
         where: { userId: id },

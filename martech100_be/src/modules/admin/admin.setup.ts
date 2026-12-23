@@ -47,12 +47,7 @@ export async function setupAdminJS(app: INestApplication): Promise<void> {
                 filter: false,
               },
             },
-            role: {
-              availableValues: [
-                { value: 'admin', label: 'Admin' },
-                { value: 'member', label: 'Member' },
-              ],
-            },
+            role: { isVisible: { list: true, show: true, edit: false, filter: true } },
           },
           actions: {
             list: { after: [stripPasswordHash] },
@@ -114,6 +109,7 @@ export async function setupAdminJS(app: INestApplication): Promise<void> {
 }
 
 async function hashPasswordHook(request: any) {
+  if (request.payload) delete request.payload.role;
   if (request.payload?.password) {
     request.payload = {
       ...request.payload,

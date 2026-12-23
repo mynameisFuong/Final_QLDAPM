@@ -1,4 +1,5 @@
 "use client";
+import { channelContext, selectChannel } from "@/lib/channel-context";
 
 import type { ComponentType, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -10,6 +11,7 @@ import {
   LuArrowRight,
   LuBuilding2,
   LuChartNoAxesColumn,
+  LuCheck,
   LuChevronDown,
   LuChevronsLeft,
   LuChevronsRight,
@@ -29,6 +31,7 @@ import {
   LuSettings,
   LuSun,
   LuUserRound,
+  LuUsers,
 } from "react-icons/lu";
 import { useTheme } from "../../theme";
 import { AnchoredPopover } from "@/app/components/anchored-popover";
@@ -492,7 +495,8 @@ function SidebarContent({
 }) {
   const t = useTranslations("channels.dashboardShell");
   const { user } = useAuth();
-  const isAdmin = user?.role?.toLowerCase() === "admin";
+  const { activeOrg } = useOrganization();
+  const isAdmin = user?.role?.toLowerCase() === "admin" || activeOrg?.role === "ADMIN";
   const isRestricted = (itemId: string) =>
     platform === "zalo" && itemId === "bulk-messaging" && !isAdmin;
   const pathname = normalizePath(usePathname() ?? "");
@@ -698,6 +702,159 @@ function SidebarContent({
 }
 
 /** Only renders once the user belongs to more than one organization — a single-org user never needs this. */
+const subscribeChannel = () => () => {};
+function ChannelSwitcher({ platform }: { platform: WorkspacePlatform }) {
+  const { user } = useAuth();
+  const { activeOrg, loading } = useOrganization();
+  const context = useSyncExternalStore(subscribeChannel, channelContext, () => "");
+  const [target, actor, org, owner] = context.split(":");
+  const selected = target === platform ? owner : "";
+  const members = activeOrg?.role === "ADMIN"
+    ? activeOrg.members.filter(m => m.userId !== user?.id) : [];
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointer = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [open]);
+
+  if (!user || path?.startsWith("/workspace/zalo/bulk-messaging") || platform === "omnichannel") return null;
+  if (selected && (actor !== user.id || org !== activeOrg?.organization.id ||
+      !members.some(m => m.userId === selected))) {
+    return (
+      <button
+        type="button"
+        className="inline-flex h-9 items-center rounded-xl border border-amber-300 bg-amber-50 px-3 text-[12.5px] font-semibold text-amber-900 transition hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
+        onClick={() => selectChannel(platform, "", "", "")}
+      >
+        {loading ? "Đang kiểm tra quyền…" : "Thoát chế độ quản lý kênh"}
+      </button>
+    );
+  }
+  if (!activeOrg || !members.length) return null;
+
+  const selectedMember = selected ? members.find(m => m.userId === selected) : undefined;
+  const selectedName = selectedMember
+    ? (selectedMember.username ?? selectedMember.email ?? selectedMember.userId)
+    : "";
+  const currentLabel = selectedMember ? `Kênh của ${selectedName}` : "Kênh của tôi";
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen(value => !value)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Sử dụng kênh của"
+        title="Sử dụng kênh của thành viên"
+        className={`group inline-flex h-9 max-w-[180px] items-center gap-2 rounded-xl border pl-3 pr-2.5 text-[13px] font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1877F2] sm:max-w-[220px] ${
+          selectedMember
+            ? "border-amber-300 bg-amber-50/95 text-amber-900 shadow-[0_1px_2px_rgba(217,119,6,0.08)] hover:border-amber-400 hover:bg-amber-100/80 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:border-amber-400/60"
+            : "border-[#DCE4F0] bg-white text-[#17243D] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#B9D2FF] hover:bg-[#F8FBFF] dark:border-[rgba(120,160,220,0.18)] dark:bg-[#0B1628]/90 dark:text-slate-100 dark:hover:border-[rgba(120,160,220,0.34)] dark:hover:bg-[#102038]"
+        }`}
+      >
+        {selectedMember ? (
+          <LuUsers aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
+        ) : (
+          <LuUserRound aria-hidden="true" className="h-4 w-4 shrink-0 text-app-ink-muted transition-colors group-hover:text-app-primary" />
+        )}
+        <span className="truncate">{currentLabel}</span>
+        <LuChevronDown
+          aria-hidden="true"
+          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+            selectedMember
+              ? "text-amber-700 dark:text-amber-300"
+              : "text-app-ink-muted group-hover:text-app-ink"
+          } ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 overflow-hidden rounded-2xl border border-[#DCE5F2] bg-white p-1.5 shadow-[0_18px_40px_rgba(15,23,42,0.14)] dark:border-[rgba(120,160,220,0.18)] dark:bg-[#0D1A2E] dark:shadow-[0_18px_40px_rgba(0,0,0,0.48)]"
+        >
+          <div className="px-2.5 pb-1.5 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-app-ink-muted">
+            Chuyển kênh làm việc
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              selectChannel(platform, user.id, activeOrg.organization.id, "");
+              setOpen(false);
+            }}
+            className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] transition ${
+              !selected
+                ? "bg-[#EEF4FF] font-semibold text-[#1565D8] dark:bg-[#1877F2]/18 dark:text-[#CFE0FF]"
+                : "text-[#354B6B] hover:bg-[#F1F5FB] dark:text-slate-300 dark:hover:bg-white/5"
+            }`}
+          >
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[11px] font-bold ${
+              !selected
+                ? "bg-[#1D4ED8] text-white"
+                : "bg-[#F1F5FB] text-[#475569] dark:bg-white/10 dark:text-slate-300"
+            }`}>
+              <LuUserRound aria-hidden="true" className="h-3.5 w-3.5" />
+            </span>
+            <span className="min-w-0 flex-1 truncate">Kênh của tôi</span>
+            {!selected && <LuCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-[#8DBBFF]" />}
+          </button>
+
+          <div className="my-1 border-t border-[#EDF1F7] dark:border-white/10" />
+
+          <div className="max-h-60 space-y-0.5 overflow-y-auto">
+            {members.map(m => {
+              const name = m.username ?? m.email ?? m.userId;
+              const isCurrent = selected === m.userId;
+              return (
+                <button
+                  key={m.userId}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    selectChannel(platform, user.id, activeOrg.organization.id, m.userId);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] transition ${
+                    isCurrent
+                      ? "bg-amber-50 font-semibold text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"
+                      : "text-[#354B6B] hover:bg-[#F1F5FB] dark:text-slate-300 dark:hover:bg-white/5"
+                  }`}
+                >
+                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[11px] font-bold uppercase ${
+                    isCurrent
+                      ? "bg-amber-500 text-white"
+                      : "bg-[#E8F1FF] text-[#1D4ED8] dark:bg-[#1877F2]/20 dark:text-[#9BC4FF]"
+                  }`}>
+                    {name.charAt(0)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">Kênh của {name}</span>
+                  {isCurrent && <LuCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function OrgSwitcher() {
   const { organizations, activeOrg, setActiveOrgId } = useOrganization();
   const t = useTranslations("channels.dashboardShell");
@@ -1122,6 +1279,7 @@ export function DashboardShell({
                 <WorkspaceSearch autoFocus value={searchValue} onChange={onSearchChange} placeholder={resolvedSearchPlaceholder} onNavigate={() => setMobileSearchOpen(false)} />
               </AnchoredPopover>}
             </div>}
+            {platform && <ChannelSwitcher platform={platform} />}
             <OrgSwitcher />
             <button
               type="button"

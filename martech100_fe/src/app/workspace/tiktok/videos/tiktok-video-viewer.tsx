@@ -88,7 +88,7 @@ function CommentPanel({ video, onClose }: { video: ViewerTikTokVideo; onClose: (
         if (!controller.signal.aborted) setData(storedPayload);
 
         const reportedCount = storedPayload.providerCommentCount ?? video.comment_count ?? 0;
-        if (reportedCount <= 0) return;
+        if (controller.signal.aborted || reportedCount <= 0 || storedPayload.storedCount >= reportedCount) return;
 
         if (!controller.signal.aborted) setSyncing(true);
         await apiFetch(`${path}/sync-public`, { method: "POST", signal: controller.signal });
@@ -103,6 +103,8 @@ function CommentPanel({ video, onClose }: { video: ViewerTikTokVideo; onClose: (
         if (!controller.signal.aborted) setSyncing(false);
       }
     };
+    setData(null);
+    setSyncing(false);
     void loadAndSync();
     return () => controller.abort();
   }, [path, video.comment_count, t]);

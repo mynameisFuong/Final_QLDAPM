@@ -1,3 +1,4 @@
+import { facebookLoopback } from './facebook-local-callback';
 import {
   Body,
   Controller,
@@ -61,6 +62,12 @@ export class FacebookController {
     @Query() query: OAuthCallbackQueryDto,
     @Res() response: Response,
   ) {
+    const loopback = facebookLoopback(query);
+    if (loopback) {
+      response.setHeader('Cache-Control', 'no-store');
+      response.setHeader('Referrer-Policy', 'no-referrer');
+      return response.redirect(302, loopback);
+    }
     try {
       if (query.error) {
         const alreadyConnected = await this.oauth.handleDeniedCallback(
@@ -130,6 +137,13 @@ export class FacebookController {
   @Get('connections')
   listConnections(@CurrentUser() user: AuthenticatedUser) {
     return this.oauth.listWorkspaceConnections(user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('pages/discover')
+  @HttpCode(HttpStatus.OK)
+  discoverPages(@CurrentUser() user: AuthenticatedUser) {
+    return this.oauth.discoverPages(user.id);
   }
 
   @UseGuards(JwtAuthGuard)

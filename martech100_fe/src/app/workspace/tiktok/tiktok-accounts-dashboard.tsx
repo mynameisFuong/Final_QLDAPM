@@ -1,5 +1,7 @@
 "use client";
 
+import { useAuth } from "@/context/AuthContext";
+import { useOrganization } from "@/context/OrganizationContext";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -69,6 +71,7 @@ const KNOWN_OAUTH_ERRORS = new Set([
 
 type TikTokAccount = {
   openId: string;
+  orgId?: string | null;
   unionId?: string;
   displayName: string;
   avatarUrl?: string;
@@ -139,6 +142,9 @@ export function TikTokAccountsDashboard({
   oauthError,
   businessConnected,
 }: TikTokAccountsDashboardProps) {
+  const { activeOrg } = useOrganization();
+  const orgId = activeOrg?.organization.id;
+  const isAdmin = useAuth().user?.role === "admin";
   const t = useTranslations("workspaceTiktok.accountsDashboard");
   const u = useTranslations("workspaceTiktok.unified");
   const [tab, setTab] = useUrlFilterState("tab", "accounts", TAB_CODEC);
@@ -234,12 +240,27 @@ export function TikTokAccountsDashboard({
     try {
       const { authorizationUrl } = await apiFetch<{ authorizationUrl: string }>(
         openId ? "tiktok/business/oauth/start" : "tiktok/oauth/start",
-        { method: "POST", ...(openId ? { body: JSON.stringify({ openId }) } : {}) },
+        { method: "POST", body: JSON.stringify(openId ? { openId } : { orgId }) },
       );
       const url = new URL(authorizationUrl);
       if (url.protocol !== "https:" ||
           (url.hostname !== "tiktok.com" && !url.hostname.endsWith(".tiktok.com"))) {
         throw new Error(t("oauthErrors.callback_failed"));
+      }
+      // The callback must redeem the state in the same deployment that issued it.
+      const redirect = url.searchParams.get("redirect_uri");
+      if (!openId && redirect) {
+        const callback = new URL(redirect);
+        // Only the local UAT build can opt into a specific HTTPS tunnel.
+        const localTunnel = window.location.origin === "http://127.0.0.1:3031" &&
+          redirect === process.env.NEXT_PUBLIC_TIKTOK_LOCAL_CALLBACK_URI &&
+          callback.protocol === "https:" && callback.pathname === "/api/tiktok/oauth/callback" &&
+          !callback.search && !callback.hash && !callback.username && !callback.password;
+        if (callback.origin !== window.location.origin && !localTunnel) {
+          setError(t("callbackMismatch", { origin: callback.origin }));
+          setStartingOAuth(false);
+          return;
+        }
       }
       window.location.assign(url.href);
     } catch (caught) {
@@ -361,7 +382,7 @@ export function TikTokAccountsDashboard({
         "tiktok/public-accounts",
         {
           method: "POST",
-          body: JSON.stringify({ channelUrl: publicChannelUrl.trim() }),
+          body: JSON.stringify({ channelUrl: publicChannelUrl.trim(), orgId }),
         },
       );
       await loadAccounts();
@@ -370,6 +391,9 @@ export function TikTokAccountsDashboard({
           name: payload.account?.displayName || t("defaultDisconnectName"),
         }),
       );
+      // Make the newly followed channel visible even from an OAuth-only search.
+      if (filterKind === "oauth") setFilterKind("all");
+      if (searchValue) setSearchValue("");
       setPublicChannelUrl("");
       setShowPublicConnect(false);
     } catch (caughtError) {
@@ -468,6 +492,7 @@ export function TikTokAccountsDashboard({
       });
       await loadAccounts();
     } catch (caught) {
+      await loadAccounts();
       setError(caught instanceof Error ? caught.message : t("syncError"));
     } finally {
       setSyncingOpenId(null);
@@ -482,23 +507,25 @@ export function TikTokAccountsDashboard({
           hideBreadcrumbs
           actions={
             <>
+              <span className="text-sm text-app-ink-muted">{activeOrg?.organization.name ?? t("chooseOrg")}</span>
               <ActionMenu
                 label="Thao tác"
                 items={[
-                  {
+                  ...(isAdmin ? [{
                     label: u(syncing ? "syncing" : "syncAll"),
                     icon: <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />,
                     onClick: () => void syncAccounts(),
                     disabled: syncing || loading || !accounts.length,
-                  },
+                  }] : []),
                   {
                     label: u("public"),
                     icon: <Plus className="h-4 w-4" />,
                     onClick: () => {
                       setTab("accounts");
+                      setError(null);
                       setShowPublicConnect((value) => !value);
                     },
-                    disabled: !publicCrawl.enabled,
+                    disabled: !publicCrawl.enabled || !orgId,
                   },
                 ]}
               />
@@ -506,7 +533,7 @@ export function TikTokAccountsDashboard({
                 className={`${videoUi.primaryButton} ${videoUi.focusRing} ${
                   !configured ? "pointer-events-none opacity-50" : ""
                 }`}
-                type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
+                type="button" disabled={!orgId || !configured || startingOAuth} onClick={() => void startOAuth()}
               >
                 <Link2 className="h-4 w-4" />
                 {t("oauthConnectButton")}
@@ -608,7 +635,7 @@ export function TikTokAccountsDashboard({
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={toggleTokenSettings}
@@ -627,7 +654,7 @@ export function TikTokAccountsDashboard({
                     }`}
                   />
                 </button>
-              </div>
+              </div>}
             </div>
 
             {showPublicConnect && (
@@ -682,6 +709,7 @@ export function TikTokAccountsDashboard({
                       maxVideos: publicCrawl.maxVideos,
                     })}
                   </p>
+                  {error && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{formatTikTokError(error)}</p>}
                   <div className="mt-5 flex justify-end gap-2">
                     <button
                       type="button"
@@ -693,7 +721,7 @@ export function TikTokAccountsDashboard({
                     </button>
                     <button
                       type="submit"
-                      disabled={connectingPublic || !publicChannelUrl.trim()}
+                      disabled={!orgId || connectingPublic || !publicChannelUrl.trim()}
                       className={`${videoUi.primaryButton} h-10`}
                     >
                       {connectingPublic ? t("connecting") : t("connectChannel")}
@@ -873,7 +901,7 @@ export function TikTokAccountsDashboard({
               </div>
             )}
 
-            {error && (
+            {!showPublicConnect && error && (
               <div
                 role="alert"
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-200"
@@ -906,6 +934,10 @@ export function TikTokAccountsDashboard({
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {visibleAccounts.map((account) => {
                   const isPublic = account.connectionType === "PUBLIC_CRAWL";
+                  const canSync = isAdmin || (
+                    activeOrg?.role === "ADMIN" && account.orgId === orgId &&
+                    account.connectionType === "OAUTH"
+                  );
                   const canViewVideos =
                     isPublic || account.scopes.includes("video.list");
                   const isCardSyncing = syncingOpenId === account.openId;
@@ -979,7 +1011,7 @@ export function TikTokAccountsDashboard({
                             </Link>
                           ) : (
                             <button
-                              type="button" disabled={!configured || startingOAuth} onClick={() => void startOAuth()}
+                              type="button" disabled={!orgId || !configured || startingOAuth} onClick={() => void startOAuth()}
                               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-3 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300"
                               title={t("grantContentPermissionTitle")}
                             >
@@ -999,12 +1031,12 @@ export function TikTokAccountsDashboard({
                                     disabled: !configured || startingOAuth,
                                   }]
                                 : []),
-                              {
+                              ...(canSync ? [{
                                 label: isCardSyncing ? u("syncing") : u("sync"),
                                 icon: <RefreshCw className={`h-3.5 w-3.5 ${isCardSyncing ? "animate-spin" : ""}`} />,
                                 onClick: () => void syncOne(account.openId),
                                 disabled: syncing || syncingOpenId !== null,
-                              },
+                              }] : []),
                               ...(externalUrl
                                 ? [{
                                     label: t("openChannel"),
@@ -1013,12 +1045,12 @@ export function TikTokAccountsDashboard({
                                     external: true,
                                   }]
                                 : []),
-                              {
+                              ...(isAdmin ? [{
                                 label: isPublic ? u("removeData") : t("disconnectButton"),
                                 icon: isPublic ? <Trash2 className="h-3.5 w-3.5" /> : <Unplug className="h-3.5 w-3.5" />,
                                 onClick: () => setDisconnectTarget(account),
                                 danger: true,
-                              },
+                              }] : []),
                             ]}
                           />
                         </>

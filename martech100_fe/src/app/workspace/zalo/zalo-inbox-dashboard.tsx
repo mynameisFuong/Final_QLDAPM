@@ -1,4 +1,5 @@
 "use client";
+import { channelContext, selectChannel } from "@/lib/channel-context";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -33,6 +34,7 @@ import { NOTIFICATION_NAVIGATION_EVENT } from "@/lib/notification-navigation";
 import { consumeEventStream } from "@/lib/sse-client";
 import { getZaloPersonalErrorMessage } from "@/services/integrations";
 import {
+  getMemberZaloConversation,
   listMemberZaloConversations,
   listMemberZaloTags,
   setMemberConversationPinned,
@@ -196,6 +198,13 @@ export function ZaloInboxDashboard() {
   const inboxUnavailable = accountsUnavailable || conversationsUnavailable;
   const { activeOrg: org } = useOrganization();
   const [viewAsUserIds, setViewAsUserIds] = useState<string[]>(initialUrlFilters.members);
+  useEffect(() => {
+    const owner = viewAsUserIds[0];
+    if (user && org?.role === "ADMIN" && viewAsUserIds.length === 1 && owner !== user.id &&
+        org.members.some(m => m.userId === owner)) {
+      selectChannel("zalo", user.id, org.organization.id, owner);
+    }
+  }, [user, org, viewAsUserIds]);
   const isViewingOthers = viewAsUserIds.length > 0;
   const memberScope = JSON.stringify([org?.organization.id, ...viewAsUserIds]);
   const scopeRequest = useRef<{ key: string; controller: AbortController } | null>(null);
@@ -986,8 +995,8 @@ export function ZaloInboxDashboard() {
   const thread = useZaloThreadController({
     conversationId: selectedId,
     externalConversation: selectedConversation,
-    orgId: org?.organization.id ?? null,
-    viewAsUserId: viewAsUserIds[0] ?? null,
+    orgId: org?.role === "ADMIN" ? org.organization.id : null,
+    viewAsUserId: selectedConversation?.viewedAsUserId ?? null,
     accounts,
     conversationsForContactLookup: conversations,
     detailsOpen,
@@ -1152,6 +1161,32 @@ export function ZaloInboxDashboard() {
     setMobileView("chat");
     setInboxError(null);
   }, [selectedId]);
+
+  // Load the selected member thread through the org endpoint, including
+  // conversations whose list preview has no cached messages.
+  const memberId = selectedConversation?.viewedAsUserId;
+  const memberOrgId = org?.role === "ADMIN" ? org.organization.id : null;
+  useEffect(() => {
+    if (!selectedId || !memberId || !memberOrgId) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]);
+    getMemberZaloConversation(memberOrgId, memberId, selectedId, signal)
+      .then((raw) => {
+        if (signal.aborted) return;
+        const incoming = toZaloConversation(raw, memberId);
+        updateConversationInList(selectedId, (existing) =>
+          existing.viewedAsUserId !== memberId ? existing : {
+            ...existing,
+            messages: mergeMessages(existing.messages, incoming.messages),
+            messageCount: Math.max(existing.messageCount, incoming.messageCount),
+          },
+        );
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setInboxError(getZaloPersonalErrorMessage(error));
+      });
+    return () => controller.abort();
+  }, [selectedId, memberId, memberOrgId, updateConversationInList]);
 
   useEffect(() => {
     if (!selectedId || conversationsLoading || isViewingOthers) return;
@@ -1586,8 +1621,10 @@ export function ZaloInboxDashboard() {
             role="status"
             className="flex shrink-0 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-[12px] text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100"
           >
-            <AlertIcon className="h-4 w-4 shrink-0" />{tz("viewingTheZaloInboxOf")}{" "}
-            {viewingMembers.map((member) => member.username ?? member.userId).join(", ")}.
+            <AlertIcon className="h-4 w-4 shrink-0" />
+            {selectedConversation && viewingMemberLabel
+              ? tz("sendAsMember", { account: selectedConversation.account.name ?? "Zalo", member: viewingMemberLabel })
+              : `${tz("viewingTheZaloInboxOf")} ${viewingMembers.map((m) => m.username ?? m.userId).join(", ")}.`}
           </div>
         )}
 
@@ -1655,21 +1692,6 @@ export function ZaloInboxDashboard() {
         </>}
         list={hasNoAccount ? (
           <div className="col-span-full flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-[#E3E9F3] bg-white p-8 text-center shadow-[0_8px_24px_rgba(15,35,70,0.05)] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#0B1628]/90">
-            {otherMembers.length > 0 && (
-              <div className="mb-2 flex items-center gap-2">
-                <label className="text-[11.5px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">{tz("viewInbox")}</label>
-                <MemberFilterDropdown
-                  members={otherMembers}
-                  selectedUserIds={viewAsUserIds}
-                  onChange={(ids) => {
-                    setTagFilters([]);
-                    setAccountFilter(null);
-                    setQuery("");
-                    setViewAsUserIds(ids);
-                  }}
-                />
-              </div>
-            )}
             <InboxIcon className="h-10 w-10 text-[#B8C4D9] dark:text-[#B8C7DC]" />
             <h1 className="text-sm font-semibold text-[#17243D] dark:text-[#E6EDF7]">{tz("noZaloAccountConnected")}</h1>
             <p className="max-w-md text-[13px] leading-5 text-app-ink-muted">{tz("connectAPersonalZaloAccountToReceiveMessages")}</p>
@@ -1720,7 +1742,7 @@ export function ZaloInboxDashboard() {
             }
             toolbar={<>
               <div className="relative z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-[#E8EDF5] px-3.5 py-2 dark:border-[rgba(120,160,220,0.12)]">
-                {otherMembers.length > 0 && (
+                {otherMembers.length > 0 && !channelContext().startsWith("zalo:") && (
                   <>
                     <label className="text-[11.5px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">{tz("viewInbox")}</label>
                     <MemberFilterDropdown
@@ -1754,28 +1776,49 @@ export function ZaloInboxDashboard() {
                         {activeFilterCount}
                       </span>
                     )}
-                    <ChevronDownIcon className="h-3.5 w-3.5" />
+                    <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform duration-200 ${filterMenuOpen ? "rotate-180" : ""}`} />
                   </button>
 
                   {filterMenuOpen && (
                     <AnchoredPopover
                       anchorRef={filterMenuButtonRef}
-                      width={288}
+                      width={312}
                       placement="bottom"
                       align="start"
-                      className={`${inboxStyles.popover} overflow-y-auto rounded-xl border border-[#E3E9F3] bg-white p-3 shadow-[0_12px_32px_rgba(15,35,70,0.16)] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0F1D33]`}
+                      className={`${inboxStyles.popover} overflow-y-auto rounded-2xl border border-[#DCE5F2] bg-white p-3.5 shadow-[0_16px_38px_rgba(15,35,70,0.14)] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0F1D33] dark:shadow-[0_18px_40px_rgba(0,0,0,0.45)]`}
                     >
+                      <div className="mb-3 flex items-center justify-between border-b border-[#EDF1F7] pb-2.5 dark:border-white/10">
+                        <p className="text-[12.5px] font-bold text-[#17243D] dark:text-white">
+                          Bộ lọc hội thoại
+                        </p>
+                        {activeFilterCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAccountFilter(null);
+                              setDatePreset("all");
+                              setCustomDateFrom("");
+                              setCustomDateTo("");
+                              setTagFilters([]);
+                            }}
+                            className="text-[11.5px] font-semibold text-[#1D4ED8] transition hover:underline dark:text-[#7CC0FF]"
+                          >
+                            Đặt lại
+                          </button>
+                        )}
+                      </div>
+
                       {accounts.length > 1 && (
                         <div className="mb-3">
-                          <p className="mb-1.5 text-[11px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">{tz("inbox")}</p>
-                          <div className="flex flex-wrap gap-1.5">
+                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#52627A] dark:text-[#9CB0CC]">{tz("inbox")}</p>
+                          <div className="grid grid-cols-2 gap-2">
                             <button
                               type="button"
                               onClick={() => setAccountFilter(null)}
-                              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                              className={`flex h-9 w-full items-center justify-center truncate rounded-xl border px-2.5 text-[12px] font-semibold transition-all duration-150 ${
                                 accountFilter === null
-                                  ? "bg-[#0068FF] text-white"
-                                  : "bg-[#F4F7FC] text-[#52627A] hover:bg-[#E8F0FC] dark:bg-[#111F35] dark:text-[#A3B1C6]"
+                                  ? "border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-[0_4px_12px_rgba(29,78,216,0.22)] dark:border-[#2563EB] dark:bg-[#2563EB]"
+                                  : "border-[#E3E9F3] bg-[#F8FAFD] text-[#334155] hover:border-[#BFD5F8] hover:bg-[#EFF5FF] hover:text-[#1D4ED8] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#13233C] dark:text-[#CBD5E1] dark:hover:border-[#3B82F6]/40 dark:hover:bg-[#192D4D] dark:hover:text-white"
                               }`}
                             >{tz("allNicks")}</button>
                             {accounts.map((account) => (
@@ -1783,31 +1826,31 @@ export function ZaloInboxDashboard() {
                                 key={account.accountId}
                                 type="button"
                                 onClick={() => setAccountFilter(account.accountId)}
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                                className={`flex h-9 w-full items-center justify-center truncate rounded-xl border px-2.5 text-[12px] font-semibold transition-all duration-150 ${
                                   accountFilter === account.accountId
-                                    ? "bg-[#0068FF] text-white"
-                                    : "bg-[#F4F7FC] text-[#52627A] hover:bg-[#E8F0FC] dark:bg-[#111F35] dark:text-[#A3B1C6]"
+                                    ? "border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-[0_4px_12px_rgba(29,78,216,0.22)] dark:border-[#2563EB] dark:bg-[#2563EB]"
+                                    : "border-[#E3E9F3] bg-[#F8FAFD] text-[#334155] hover:border-[#BFD5F8] hover:bg-[#EFF5FF] hover:text-[#1D4ED8] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#13233C] dark:text-[#CBD5E1] dark:hover:border-[#3B82F6]/40 dark:hover:bg-[#192D4D] dark:hover:text-white"
                                 }`}
                               >
-                                {account.displayName ?? tz("zaloAccount")}
+                                <span className="truncate">{account.displayName ?? tz("zaloAccount")}</span>
                               </button>
                             ))}
                           </div>
                         </div>
                       )}
 
-                      <div className="mb-3">
-                        <p className="mb-1.5 text-[11px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">{tz("period")}</p>
-                        <div className="flex flex-wrap gap-1.5">
+                      <div className={availableTags.length > 0 || filterTagsLoading || filterTagsError ? "mb-3" : ""}>
+                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#52627A] dark:text-[#9CB0CC]">{tz("period")}</p>
+                        <div className="grid grid-cols-2 gap-2">
                           {DATE_FILTER_PRESETS.map((preset) => (
                             <button
                               key={preset.value}
                               type="button"
                               onClick={() => setDatePreset(preset.value)}
-                              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                              className={`flex h-9 w-full items-center justify-center whitespace-nowrap rounded-xl border px-2.5 text-[12px] font-semibold transition-all duration-150 ${
                                 datePreset === preset.value
-                                  ? "bg-[#0068FF] text-white"
-                                  : "bg-[#F4F7FC] text-[#52627A] hover:bg-[#E8F0FC] dark:bg-[#111F35] dark:text-[#A3B1C6]"
+                                  ? "border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-[0_4px_12px_rgba(29,78,216,0.22)] dark:border-[#2563EB] dark:bg-[#2563EB]"
+                                  : "border-[#E3E9F3] bg-[#F8FAFD] text-[#334155] hover:border-[#BFD5F8] hover:bg-[#EFF5FF] hover:text-[#1D4ED8] dark:border-[rgba(120,160,220,0.14)] dark:bg-[#13233C] dark:text-[#CBD5E1] dark:hover:border-[#3B82F6]/40 dark:hover:bg-[#192D4D] dark:hover:text-white"
                               }`}
                             >
                               {tz(`periods.${preset.value}`)}
@@ -1815,22 +1858,27 @@ export function ZaloInboxDashboard() {
                           ))}
                         </div>
                         {datePreset === "custom" && (
-                          <div className="mt-2 flex items-center gap-1.5">
-                            <input
-                              type="date"
-                              value={customDateFrom}
-                              onChange={(event) => setCustomDateFrom(event.target.value)}
-                              max={customDateTo || undefined}
-                              className="h-8 min-w-0 flex-1 rounded-lg border border-[#DCE4F0] bg-white px-2 text-[11.5px] text-[#17243D] outline-none transition focus:border-[#0068FF] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#111F35] dark:text-[#E6EDF7]"
-                            />
-                            <span className="text-[11px] text-[#8290A8] dark:text-[#B8C7DC]">{tz("to")}</span>
-                            <input
-                              type="date"
-                              value={customDateTo}
-                              onChange={(event) => setCustomDateTo(event.target.value)}
-                              min={customDateFrom || undefined}
-                              className="h-8 min-w-0 flex-1 rounded-lg border border-[#DCE4F0] bg-white px-2 text-[11.5px] text-[#17243D] outline-none transition focus:border-[#0068FF] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#111F35] dark:text-[#E6EDF7]"
-                            />
+                          <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-xl border border-[#E3E9F3] bg-[#F8FAFD] p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                            <label className="flex flex-col gap-1 text-[10.5px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">
+                              <span>Từ ngày</span>
+                              <input
+                                type="date"
+                                value={customDateFrom}
+                                onChange={(event) => setCustomDateFrom(event.target.value)}
+                                max={customDateTo || undefined}
+                                className="h-8 w-full min-w-0 rounded-lg border border-[#DCE4F0] bg-white px-2 text-[11.5px] font-medium text-[#17243D] outline-none transition focus:border-[#0068FF] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#111F35] dark:text-[#E6EDF7]"
+                              />
+                            </label>
+                            <label className="flex flex-col gap-1 text-[10.5px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">
+                              <span>Đến ngày</span>
+                              <input
+                                type="date"
+                                value={customDateTo}
+                                onChange={(event) => setCustomDateTo(event.target.value)}
+                                min={customDateFrom || undefined}
+                                className="h-8 w-full min-w-0 rounded-lg border border-[#DCE4F0] bg-white px-2 text-[11.5px] font-medium text-[#17243D] outline-none transition focus:border-[#0068FF] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#111F35] dark:text-[#E6EDF7]"
+                              />
+                            </label>
                           </div>
                         )}
                       </div>
@@ -1844,9 +1892,9 @@ export function ZaloInboxDashboard() {
                         </p>
                       )}
                       {availableTags.length > 0 && (
-                        <div>
-                          <p className="mb-1.5 text-[11px] font-semibold text-[#52627A] dark:text-[#A3B1C6]">
-                            Tag
+                        <div className="border-t border-[#EDF1F7] pt-2.5 dark:border-white/10">
+                          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#52627A] dark:text-[#9CB0CC]">
+                            Nhãn hội thoại
                           </p>
                           <div className="flex flex-col gap-0.5">
                             {availableTags.map((tag) => {

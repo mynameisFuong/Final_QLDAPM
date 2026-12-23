@@ -35,6 +35,10 @@ async function main() {
     return;
   }
 
+  if (role === 'admin' && await prisma.user.findFirst({where:{role:'admin'}})) {
+    throw new Error('Đã có quản trị viên hệ thống.');
+  }
+
   const passwordHash = await bcrypt.hash(password, 10);
 
   const existing = await prisma.user.findFirst({

@@ -9,7 +9,9 @@ import {
   ChevronRightIcon,
   DownloadIcon,
 } from "@/app/workspace/components/icons";
+import { BarChart3 } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import { buttonClass } from "@/app/components/ui-primitives";
 import { fetchAllFacebookPages } from "./channels-data";
 import { fetchPlatformOverview, rangeForDays } from "@/lib/insights-client";
@@ -189,68 +191,64 @@ export function OverviewDashboard() {
       showUpgradeCard
     >
       <main id="main-content" className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
-        <header className="dashboard-reveal mb-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0">
-            <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
-              <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">{t("breadcrumbHome")}</Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <Link href="/workspace/facebook" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Facebook</Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span aria-current="page" className="font-medium text-app-ink">{t("breadcrumbCurrent")}</span>
-            </nav>
-            <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
-              {t("heading")}
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-app-ink-muted">
-              {t("description")}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
-            <PeriodSelect value={period} onChange={setPeriod} showCalendar />
-            {period === "custom" && (
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="date"
-                  aria-label={t("fromDate")}
-                  value={customRange?.from ?? ""}
-                  max={customRange?.to || undefined}
-                  onChange={(event) =>
-                    setCustomRange({
-                      from: event.target.value,
-                      to: customRange?.to ?? event.target.value,
-                    })
-                  }
-                  className={DATE_INPUT}
-                />
-                <span className="text-[13px] text-app-ink-muted">–</span>
-                <input
-                  type="date"
-                  aria-label={t("toDate")}
-                  value={customRange?.to ?? ""}
-                  min={customRange?.from || undefined}
-                  onChange={(event) =>
-                    setCustomRange({
-                      from: customRange?.from ?? event.target.value,
-                      to: event.target.value,
-                    })
-                  }
-                  className={DATE_INPUT}
-                />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              disabled={!overview}
-              title={overview ? undefined : t("exportDisabledTitle")}
-              className={buttonClass("primary", "sm")}
-            >
-              <DownloadIcon className="h-4 w-4" />
-              {t("exportReport")}
-            </button>
-          </div>
-        </header>
+        <PageHeader
+          platform="facebook"
+          className="mb-4"
+          icon={<BarChart3 className="h-5 w-5" aria-hidden="true" />}
+          breadcrumbs={[
+            { label: t("breadcrumbHome"), href: "/platforms" },
+            { label: "Facebook", href: "/workspace/facebook" },
+            { label: t("breadcrumbCurrent") },
+          ]}
+          title={t("heading")}
+          description={t("description")}
+          actions={
+            <div className="flex flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
+              <PeriodSelect value={period} onChange={setPeriod} showCalendar />
+              {period === "custom" && (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    aria-label={t("fromDate")}
+                    value={customRange?.from ?? ""}
+                    max={customRange?.to || undefined}
+                    onChange={(event) =>
+                      setCustomRange({
+                        from: event.target.value,
+                        to: customRange?.to ?? event.target.value,
+                      })
+                    }
+                    className={DATE_INPUT}
+                  />
+                  <span className="text-[13px] text-app-ink-muted">–</span>
+                  <input
+                    type="date"
+                    aria-label={t("toDate")}
+                    value={customRange?.to ?? ""}
+                    min={customRange?.from || undefined}
+                    onChange={(event) =>
+                      setCustomRange({
+                        from: customRange?.from ?? event.target.value,
+                        to: event.target.value,
+                      })
+                    }
+                    className={DATE_INPUT}
+                  />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                disabled={!overview}
+                title={overview ? undefined : t("exportDisabledTitle")}
+                className={buttonClass("primary", "sm")}
+              >
+                <DownloadIcon className="h-4 w-4" />
+                {t("exportReport")}
+              </button>
+            </div>
+          }
+        />
 
         {error && (
           <div role="alert" className="mb-4 flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/20 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between">

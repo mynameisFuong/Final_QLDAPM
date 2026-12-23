@@ -43,6 +43,9 @@ export class ApiActivityLogInterceptor implements NestInterceptor {
         ip: request.ip,
         userAgent: request.headers['user-agent'],
         metadata: {
+          ...(request.headers['x-channel-context'] ? {
+            channelContext: String(request.headers['x-channel-context']).slice(0, 150),
+          } : {}),
           method: request.method,
           statusCode,
           durationMs: Date.now() - startedAt,

@@ -21,6 +21,7 @@ import {
   LuX,
 } from "react-icons/lu";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import { PlatformIcon } from "@/app/platforms/components/platform-icon";
 import { AlertIcon } from "@/app/workspace/components/icons";
 import {
@@ -841,33 +842,18 @@ export function OmnichannelPostsDashboard() {
       mobileTitle="Bài viết đa kênh"
     >
       <main id="main-content" className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6">
-        {/* Header */}
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
-              <Link href="/platforms" className="inline-flex min-h-[26px] items-center hover:text-app-ink">Martech100</Link>
-              <span aria-hidden="true">›</span>
-              <span>All Channels</span>
-              <span aria-hidden="true">›</span>
-              <span className="font-semibold text-app-ink">{tab === "compose" ? "Đăng đa kênh" : "Bài viết đa kênh"}</span>
-            </nav>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className={`text-2xl font-bold tracking-tight sm:text-3xl ${inboxUi.textPrimary}`}>
-                Bài viết đa kênh
-              </h1>
-              <span
-                className={`inline-flex h-8 items-center gap-2 rounded-full border border-[#E3E9F3] bg-white pl-1.5 pr-3 text-xs font-semibold dark:border-[rgba(120,160,220,0.16)] dark:bg-[#0F1B2E] ${inboxUi.textPrimary}`}
-              >
-                <PlatformIcon icon="channels" className="h-4 w-4 text-[#1877F2] dark:text-[#60A5FA]" />
-                All Channels
-              </span>
-            </div>
-            <p className={`mt-1 text-sm ${inboxUi.textSecondary}`}>
-              Quản lý toàn bộ bài viết &amp; video từ Facebook, TikTok, YouTube và đăng nội dung đa kênh tập trung.
-            </p>
-          </div>
-          {tab === "feed" && (
-            <div className="flex flex-wrap items-center gap-2">
+        <PageHeader
+          platform="omnichannel"
+          icon={<PlatformIcon icon="channels" className="h-5 w-5" />}
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "All Channels" },
+            { label: tab === "compose" ? "Đăng đa kênh" : "Bài viết đa kênh" },
+          ]}
+          title="Bài viết đa kênh"
+          description="Quản lý toàn bộ bài viết & video từ Facebook, TikTok, YouTube và đăng nội dung đa kênh tập trung."
+          actions={
+            tab === "feed" ? (
               <button
                 type="button"
                 onClick={() => void loadFeed(true)}
@@ -877,9 +863,9 @@ export function OmnichannelPostsDashboard() {
                 <LuRefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 Làm mới
               </button>
-            </div>
-          )}
-        </header>
+            ) : undefined
+          }
+        />
 
         {/* Tabs (mobile/tablet only; desktop uses sidebar submenu) */}
         <div className={`flex items-center gap-1 border-b lg:hidden ${inboxUi.divider}`}>
@@ -1095,7 +1081,7 @@ export function OmnichannelPostsDashboard() {
                     href="/platforms/connections?platform=all"
                     className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold ${inboxUi.primaryButton}`}
                   >
-                    Kết nối kênh →
+                    Kết nối kênh
                   </Link>
                   <button
                     type="button"
@@ -1516,7 +1502,7 @@ export function OmnichannelPostsDashboard() {
                       href="/platforms/connections?platform=facebook&manage=facebook"
                       className="text-xs font-semibold text-app-primary-ink hover:underline"
                     >
-                      Kết nối kênh Facebook →
+                      Kết nối kênh Facebook
                     </Link>
                   </div>
                 ) : (
@@ -1588,7 +1574,7 @@ export function OmnichannelPostsDashboard() {
                       href="/platforms/connections?platform=youtube&manage=youtube"
                       className="text-xs font-semibold text-app-primary-ink hover:underline"
                     >
-                      Kết nối kênh YouTube →
+                      Kết nối kênh YouTube
                     </Link>
                   </div>
                 ) : (

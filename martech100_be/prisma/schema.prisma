@@ -402,6 +402,7 @@ model RefreshToken {
 
 /// Shared channels, following the existing FacebookPage visibility model.
 model TikTokAccount {
+  orgId String? @map("org_id") @db.VarChar(36)
   id                  String                      @id @default(uuid()) @db.VarChar(36)
   openId              String                      @unique @map("open_id") @db.VarChar(128)
   unionId             String?                     @map("union_id") @db.VarChar(128)
@@ -436,6 +437,7 @@ model TikTokAccount {
   metricSnapshots     TikTokVideoMetricSnapshot[]
 
   @@index([connectionType, publicUsername])
+  @@index([orgId, connectedById])
   @@map("tiktok_accounts")
 }
 
@@ -601,6 +603,7 @@ model TikTokVideoMetricSnapshot {
 }
 
 model TikTokOAuthState {
+  orgId String? @map("org_id") @db.VarChar(36)
   stateHash String   @id @map("state_hash") @db.VarChar(64)
   userId    String   @map("user_id") @db.VarChar(36)
   expiresAt DateTime @map("expires_at")

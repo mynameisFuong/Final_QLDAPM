@@ -38,8 +38,8 @@
   },
   "organizations": {
     "role": {
-      "admin": "Admin",
-      "member": "Member",
+      "admin": "System admin",
+      "member": "System member",
       "orgAdmin": "Org admin",
       "orgMember": "Org member"
     },
@@ -114,8 +114,10 @@
     "hideConnections": "Hide connections",
     "showConnections": "View connections",
     "hideZaloMessages": "Hide Zalo messages",
+    "openInbox": "Open inbox and reply",
     "showZaloMessages": "View Zalo messages",
     "promoteToAdmin": "Make admin",
+    "cannotDemoteSelf": "You cannot demote yourself.",
     "demoteToMember": "Demote to member",
     "removeMember": "Remove",
     "removeDialogTitle": "Remove member",
@@ -163,6 +165,7 @@
   },
   "facebookSettings": {
     "oauthErrors": {
+      "interrupted": "You returned before finishing Facebook authorization. Reconnect to continue.",
       "accessDenied": "You canceled or denied permission for Facebook.",
       "stateMismatch": "The Facebook authentication session is invalid. Please try again.",
       "tokenExchangeFailed": "Facebook could not complete authorization. Please try again.",
@@ -184,6 +187,12 @@
     "subtitle": "Connect your Facebook account to sync the Pages you manage.",
     "connectedBanner": "Facebook authenticated successfully. The system is syncing status and the list of Pages.",
     "accountTitle": "Facebook account",
+    "disconnect": "Disconnect Facebook",
+    "disconnectTitle": "Disconnect your Facebook accounts?",
+    "disconnectDescription": "Martech100 will stop using all your Facebook OAuth connections. Synced data and other members’ connections will be kept. You can reconnect later.",
+    "disconnectConfirm": "Disconnect",
+    "disconnectSuccess": "Your Facebook accounts have been disconnected.",
+    "disconnectError": "Could not confirm disconnection. Refresh the status and try again.",
     "checkingBadge": "Checking",
     "connectedBadge": "Connected",
     "disconnectedBadge": "Not connected",

@@ -1,3 +1,4 @@
+import { channelScope } from '../../common/channel-scope';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -34,6 +35,8 @@ export class PagePermissionService {
   ): Promise<boolean> {
     // Page-wide kill switch: once a Page is deactivated, every action is
     // blocked for everyone — including admins — until it's reactivated.
+    const channel = channelScope.getStore();
+    if (channel && !channel.resources?.includes(pageId)) return false;
     if (!(await this.isPageActive(pageId))) return false;
 
     const user = await this.prisma.user.findUnique({

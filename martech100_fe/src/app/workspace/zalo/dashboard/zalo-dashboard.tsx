@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useUrlFilterState, textFilterCodec, listFilterCodec, choiceFilterCodec, jsonFilterCodec } from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { AlertTriangle, Crown, FileSpreadsheet, Megaphone, Send, Users } from "lucide-react";
+import { AlertTriangle, BarChart3, Crown, FileSpreadsheet, Megaphone, Send, Users } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import { downloadWorkbook, timestampForFilename } from "@/lib/excel-export";
 import { useOrganization } from "@/context/OrganizationContext";
 import {
@@ -753,22 +754,19 @@ export function ZaloDashboard() {
       mobileTitle={t("mobileTitle")}
     >
       <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-7">
-        <header className="dashboard-reveal mb-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0">
-            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
-              <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">{t("breadcrumbHome")}</Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <Link href="/workspace/zalo/overview" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Zalo</Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("breadcrumbCurrent")}</span>
-            </nav>
-            <h1 className="text-[26px] font-bold leading-tight tracking-[-0.04em] text-[#13213A] dark:text-white sm:text-[28px]">{t("heading")}</h1>
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-app-ink-muted">
-              {t("headingDescription")}
-            </p>
-          </div>
-          {data && (
-            <div className="flex shrink-0 items-center gap-2">
+        <PageHeader
+          platform="zalo"
+          className="mb-4"
+          icon={<BarChart3 className="h-5 w-5" aria-hidden="true" />}
+          breadcrumbs={[
+            { label: t("breadcrumbHome"), href: "/platforms" },
+            { label: "Zalo", href: "/workspace/zalo/overview" },
+            { label: t("breadcrumbCurrent") },
+          ]}
+          title={t("heading")}
+          description={t("headingDescription")}
+          actions={
+            data ? (
               <button
                 type="button"
                 onClick={handleExportExcel}
@@ -777,9 +775,9 @@ export function ZaloDashboard() {
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
                 {t("exportExcel")}
               </button>
-            </div>
-          )}
-        </header>
+            ) : undefined
+          }
+        />
 
         {!orgLoading && !org && (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#DCE4F0] bg-white px-6 py-14 text-center dark:border-slate-700 dark:bg-[#111827]">

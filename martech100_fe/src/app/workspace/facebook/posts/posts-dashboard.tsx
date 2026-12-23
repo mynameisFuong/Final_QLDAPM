@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import {
   CalendarIcon,
   ChevronDownIcon,
@@ -174,51 +175,46 @@ export function PostsDashboard() {
       showUpgradeCard
     >
       <main id="main-content" className="mx-auto w-full max-w-[1500px] px-4 py-4 sm:px-6 sm:py-5 lg:px-7">
-        <header className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
-              <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Martech100</Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <Link href="/workspace/facebook" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Facebook</Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span aria-current="page" className="font-medium text-app-ink">{t("breadcrumbCurrent")}</span>
-            </nav>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F1FF] text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-300">
-                <DocumentIcon className="h-5 w-5" />
-              </span>
-              <h1 className="text-[25px] font-bold leading-tight tracking-[-0.035em] text-[#13213A] dark:text-white sm:text-[27px]">{t("title")}</h1>
+        <PageHeader
+          platform="facebook"
+          className="mb-4"
+          icon={<DocumentIcon className="h-5 w-5" />}
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "Facebook", href: "/workspace/facebook" },
+            { label: t("breadcrumbCurrent") },
+          ]}
+          title={t("title")}
+          description={t("subtitle")}
+          actions={
+            <div className="flex flex-wrap items-center gap-2 xl:shrink-0">
+              <label className="relative block w-full shrink-0 sm:w-auto sm:min-w-[152px]">
+                <span className="sr-only">{t("periodAriaLabel")}</span>
+                <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-app-ink-muted" />
+                <select value={period} onChange={(event) => setPeriod(event.target.value as PeriodValue)} className="h-9 w-full appearance-none whitespace-nowrap rounded-xl border border-app-border bg-app-field pl-9 pr-8 text-[13px] font-medium text-app-ink outline-none transition hover:border-blue-300 focus:border-app-primary focus:ring-2 focus:ring-app-primary/15">
+                  <option value="7">{t("period7")}</option>
+                  <option value="30">{t("period30")}</option>
+                  <option value="90">{t("period90")}</option>
+                  <option value="all">{t("periodAll")}</option>
+                </select>
+                <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" />
+              </label>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                disabled={loading || posts.length === 0}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                <DownloadIcon className="h-4 w-4" />
+                {t("exportExcel")}
+              </button>
+              <button type="button" onClick={() => loadPosts()} disabled={loading} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-wait disabled:opacity-70">
+                <RefreshIcon className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                {loading ? t("loading") : t("reload")}
+              </button>
             </div>
-            <p className="mt-1 text-[12px] leading-5 text-app-ink-muted">{t("subtitle")}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 xl:shrink-0">
-            <label className="relative block w-full shrink-0 sm:w-auto sm:min-w-[152px]">
-              <span className="sr-only">{t("periodAriaLabel")}</span>
-              <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-app-ink-muted" />
-              <select value={period} onChange={(event) => setPeriod(event.target.value as PeriodValue)} className="h-9 w-full appearance-none whitespace-nowrap rounded-xl border border-app-border bg-app-field pl-9 pr-8 text-[13px] font-medium text-app-ink outline-none transition hover:border-blue-300 focus:border-app-primary focus:ring-2 focus:ring-app-primary/15">
-                <option value="7">{t("period7")}</option>
-                <option value="30">{t("period30")}</option>
-                <option value="90">{t("period90")}</option>
-                <option value="all">{t("periodAll")}</option>
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted" />
-            </label>
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              disabled={loading || posts.length === 0}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              <DownloadIcon className="h-4 w-4" />
-              {t("exportExcel")}
-            </button>
-            <button type="button" onClick={() => loadPosts()} disabled={loading} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-wait disabled:opacity-70">
-              <RefreshIcon className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              {loading ? t("loading") : t("reload")}
-            </button>
-          </div>
-        </header>
+          }
+        />
 
         <PostStats summary={summary} loading={loading} hasError={Boolean(error)} />
 

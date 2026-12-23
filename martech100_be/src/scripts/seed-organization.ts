@@ -9,22 +9,22 @@ const accounts = [
   {
     username: 'admin',
     email: 'admin@localhost.local',
-    role: 'admin' as const,
+    role: 'member' as const,
   },
   {
     username: 'mci_admin_01',
     email: 'mci.admin01@example.com',
-    role: 'admin' as const,
+    role: 'member' as const,
   },
   {
     username: 'mci_admin_02',
     email: 'mci.admin02@example.com',
-    role: 'admin' as const,
+    role: 'member' as const,
   },
   {
     username: 'mci_admin_03',
     email: 'mci.admin03@example.com',
-    role: 'admin' as const,
+    role: 'member' as const,
   },
 ];
 
@@ -32,14 +32,14 @@ async function main() {
   const passwordHash = await bcrypt.hash(password, 10);
   const seeded = await prisma.$transaction(async (tx) => {
     const users = [];
+    const hasAdmin = await tx.user.findFirst({ where: { role: 'admin' } });
     for (const account of accounts) {
       users.push(
         await tx.user.upsert({
           where: { username: account.username },
-          create: { ...account, passwordHash },
+          create: { ...account, passwordHash, role: !hasAdmin && account === accounts[0] ? 'admin' : 'member' },
           update: {
             email: account.email,
-            role: account.role,
             passwordHash,
           },
         }),

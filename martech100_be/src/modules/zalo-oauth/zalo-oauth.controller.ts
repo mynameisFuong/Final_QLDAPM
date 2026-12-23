@@ -14,6 +14,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ZaloGraphApiException } from './zalo-graph.exceptions';
 import { ZaloOAuthCallbackQueryDto } from './dto/oauth-callback-query.dto';
 import {
   ZaloOAuthService,
@@ -53,6 +54,12 @@ export class ZaloOAuthController {
       await this.oauth.handleCallback(query.code ?? '', query.state ?? '');
       return this.respond(response, 'connected');
     } catch (error) {
+      if (
+        error instanceof ZaloGraphApiException &&
+        error.zaloErrorCode === -501
+      ) {
+        return this.respond(response, 'error', 'zalo_api_501');
+      }
       const code =
         error instanceof ZaloOAuthStateInvalidException
           ? 'zalo_state_invalid'

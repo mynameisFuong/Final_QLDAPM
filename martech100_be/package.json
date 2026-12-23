@@ -23,6 +23,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --create-only && node scripts/ensure-innodb-engine.js && prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
+    "prisma:deploy:mysql8": "node scripts/deploy-mysql8.cjs",
     "prisma:studio": "prisma studio",
     "pm2:start": "pm2 start ecosystem.config.js",
     "pm2:restart": "pm2 restart ecosystem.config.js",

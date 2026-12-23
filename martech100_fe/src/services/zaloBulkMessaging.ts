@@ -142,7 +142,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response as T;
 }
 
-export const listBulkAccounts = (signal?: AbortSignal) => request<{ accounts: ZaloPersonalAccount[]; limit: number }>("/accounts", { signal });
+export const listBulkAccounts = (signal?: AbortSignal, orgId?: string) => request<{ accounts: ZaloPersonalAccount[]; limit: number }>("/accounts", { signal, headers: orgId ? { "X-Zalo-Org": orgId } : undefined });
 
 export const listBulkCampaigns = (page: number, signal?: AbortSignal) =>
   request<BulkPage<BulkCampaignItem>>(
@@ -194,8 +194,9 @@ export const bulkAssetUrl = (campaignId: string, assetId: string) =>
     `${ZALO_BULK_PATH}/${encodeURIComponent(campaignId)}/assets/${encodeURIComponent(assetId)}`,
   );
 
-export const importBulkCampaign = (body: FormData, signal?: AbortSignal) =>
+export const importBulkCampaign = (body: FormData, signal?: AbortSignal, orgId?: string) =>
   request<ImportResult>("", {
+    headers: orgId ? { "X-Zalo-Org": orgId } : undefined,
     method: "POST",
     body,
     signal,

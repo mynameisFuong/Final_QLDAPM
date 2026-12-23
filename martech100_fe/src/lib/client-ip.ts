@@ -12,7 +12,14 @@ export function getClientAttributionHeaders(incomingHeaders: Headers): Record<st
   const ip = getClientIp(incomingHeaders);
   const userAgent = incomingHeaders.get("user-agent");
   return {
+    ...channelHeaders(incomingHeaders),
     ...(ip ? { "X-Forwarded-For": ip } : {}),
     ...(userAgent ? { "User-Agent": userAgent } : {}),
   };
+}
+
+export function channelHeaders(headers: Headers): Record<string, string> {
+  const value = headers.get("x-channel-context");
+  const org = headers.get("x-zalo-org");
+  return { ...(value ? { "x-channel-context": value } : {}), ...(org ? { "x-zalo-org": org } : {}) };
 }

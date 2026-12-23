@@ -80,6 +80,10 @@
       "comments": "Bình luận"
     },
     "chartTitle": "So sánh hiệu quả theo ngày",
+    "channel": "Kênh",
+    "averageViews": "Lượt xem TB/video",
+    "details": "Chi tiết",
+    "changeLabel": "Thay đổi so với kỳ trước",
     "tableTitle": "Bảng xếp hạng tăng trưởng từng kênh",
     "compareNote": "So sánh kỳ {from} – {to} với kỳ trước {prevFrom} – {prevTo}",
     "empty": "Chưa có kênh YouTube nào để so sánh."

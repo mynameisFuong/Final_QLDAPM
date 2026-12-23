@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keep production builds from consuming the database's disk reserve on Altare.
+  webpack(config, { dev }) {
+    if (!dev && process.env.ALTARE_BUILD === "1") config.cache = false;
+    return config;
+  },
   // Unified server.js hosts Next.js directly; keep standalone opt-in via env.
   ...(process.env.NEXT_OUTPUT_STANDALONE === "true" ? { output: "standalone" as const } : {}),
   // The floating dev badge can cover the mobile navigation/composer controls.

@@ -371,7 +371,7 @@ export function TikTokPostComposer({
               href="/platforms/connections?platform=tiktok&manage=tiktok"
               className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100"
             >
-              Kiểm tra kết nối →
+              Kiểm tra kết nối
             </Link>
           </div>
         )}

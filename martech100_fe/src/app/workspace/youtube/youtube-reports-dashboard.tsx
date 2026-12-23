@@ -489,7 +489,7 @@ export function YouTubeReportsDashboard() {
               href="/platforms/connections?platform=youtube&manage=youtube"
               className="font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
             >
-              {t("common.goToAccounts")} →
+              {t("common.goToAccounts")}
             </Link>
           </div>
         )}

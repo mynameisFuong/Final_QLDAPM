@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useId, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useUrlFilterState, textFilterCodec, choiceFilterCodec, jsonFilterCodec } from "@/lib/use-url-filter-state";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowRight, BarChart3, CalendarDays, ChevronRight, CircleAlert, Clock3, Database, Inbox, Mail, MessageCircle, MessagesSquare, RefreshCw, Search, Trophy, UsersRound } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, Database, Inbox, Mail, MessageCircle, MessagesSquare, RefreshCw, Search, Trophy, UsersRound } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import { apiFetch } from "@/lib/api-client";
 import { zaloConversationName } from "../zalo-workspace-data";
 import { completeHistoryTrend, inRange, presetRange, validRange, waitingConversations, type DateRange, type OverviewResult, type Period } from "./overview-data";
@@ -52,6 +53,88 @@ function Panel({ title, description, icon: IconComponent, tone = "blue", action,
 
 const ZALO_OVERVIEW_PERIOD_CODEC = choiceFilterCodec<Period>(["day", "week", "month", "custom"]);
 const ZALO_OVERVIEW_RANGE_CODEC = jsonFilterCodec<DateRange>();
+
+function OverviewPeriodDropdown({
+  value,
+  labels,
+  ariaLabel,
+  onChange,
+}: {
+  value: Period;
+  labels: Record<Period, string>;
+  ariaLabel: string;
+  onChange: (next: Period) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: MouseEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex h-9 min-w-[152px] items-center justify-between gap-2 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3 text-[13px] font-semibold text-app-ink shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-blue-300 hover:bg-app-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary"
+      >
+        <span className="inline-flex items-center gap-2">
+          <CalendarDays className="h-4 w-4 shrink-0 text-[#0068FF] dark:text-[#7CC4FF]" aria-hidden="true" />
+          <span>{labels[value]}</span>
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-app-ink-muted transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-[calc(100%+8px)] z-50 w-48 overflow-hidden rounded-2xl border border-[#DCE5F2] bg-white p-1.5 shadow-[0_18px_40px_rgba(15,23,42,0.14)] dark:border-[rgba(120,160,220,0.2)] dark:bg-[#0D1A2E] dark:shadow-[0_18px_40px_rgba(0,0,0,0.48)]"
+        >
+          {(Object.entries(labels) as [Period, string][]).map(([option, label]) => {
+            const active = option === value;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onChange(option);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[13px] transition ${
+                  active
+                    ? "bg-[#EBF3FF] font-semibold text-[#0068FF] dark:bg-[#0068FF]/18 dark:text-[#8DBBFF]"
+                    : "text-[#334155] hover:bg-[#F4F7FC] dark:text-slate-200 dark:hover:bg-white/5"
+                }`}
+              >
+                <span>{label}</span>
+                {active && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ZaloOverviewPage() {
   const t = useTranslations("workspaceZaloDashboard.overview");
@@ -124,17 +207,60 @@ export default function ZaloOverviewPage() {
     .filter(({ row, message }) => matches(`${zaloConversationName(row)} ${message.message ?? ""}`))
     .sort((a, b) => Date.parse(b.message.sentAt) - Date.parse(a.message.sentAt));
   const recentUnique = recent ? Array.from(new Map(recent.map((event) => [`${event.row.account.accountId}:${event.message.id}`, event])).values()) : null;
-  const filter = <label className={styles.periodSelect}><CalendarDays size={17} aria-hidden /><span className="sr-only">{t("periodAriaLabel")}</span><select aria-label={t("periodAriaLabel")} value={period} onChange={(event) => changePeriod(event.target.value as Period)}>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>;
   const retry = () => setRevision((value) => value + 1);
 
   return <div className={styles.scope}>
     <DashboardShell platform="zalo" activeItem="overview" searchValue={query} onSearchChange={setQuery} searchPlaceholder={t("searchPlaceholder")} mobileTitle={t("mobileTitle")}>
       <main id="main-content" className={styles.main}>
-        <div className={styles.breadcrumb}><Link href="/platforms">{t("breadcrumbHome")}</Link><ChevronRight size={13} aria-hidden /><Link href="/workspace/zalo">{t("breadcrumbCurrent")}</Link><ChevronRight size={13} aria-hidden /><span>Tổng quan</span></div>
-        <div className={styles.heading}><div><h1>{t("heading")}</h1><p>{t("headingDescription")}</p></div><div className={styles.dateControl}>{filter}<span suppressHydrationWarning>{rangeLabel(range)}</span></div></div>
+        <PageHeader
+          platform="zalo"
+          className="mb-4"
+          icon={<MessageCircle className="h-5 w-5" aria-hidden="true" />}
+          breadcrumbs={[
+            { label: t("breadcrumbHome"), href: "/platforms" },
+            { label: t("breadcrumbCurrent"), href: "/workspace/zalo" },
+            { label: "Tổng quan" },
+          ]}
+          title={t("heading")}
+          description={t("headingDescription")}
+          meta={
+            <>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-app-border bg-app-muted/70 px-2.5 py-1 text-[11.5px] font-medium text-app-ink-muted">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                Tài khoản: Hiện tại
+              </span>
+              <span
+                suppressHydrationWarning
+                className="inline-flex items-center gap-1.5 rounded-full border border-app-border bg-app-muted/70 px-2.5 py-1 text-[11.5px] font-medium text-app-ink"
+              >
+                <CalendarDays className="h-3.5 w-3.5 text-[#0068FF] dark:text-[#7CC4FF]" aria-hidden="true" />
+                <span>{rangeLabel(range)}</span>
+              </span>
+            </>
+          }
+          actions={
+            <>
+              <OverviewPeriodDropdown
+                value={period}
+                labels={labels}
+                ariaLabel={t("periodAriaLabel")}
+                onChange={changePeriod}
+              />
+              <button
+                type="button"
+                onClick={retry}
+                disabled={loading}
+                aria-label={t("refreshAriaLabel")}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3.5 text-[13px] font-semibold text-app-ink shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-blue-300 hover:bg-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-wait disabled:opacity-60"
+              >
+                <RefreshCw size={14} className={loading ? "animate-spin" : ""} aria-hidden />
+                {t("refresh")}
+              </button>
+            </>
+          }
+        />
         {period === "custom" && <form onSubmit={applyRange} className={styles.customRange}><label>{t("fromDate")}<input type="date" required value={draft.from} onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))} /></label><label>{t("toDate")}<input type="date" required value={draft.to} onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))} /></label><button type="submit">{t("apply")}</button>{rangeError && <p role="alert">{rangeError}</p>}</form>}
         <label className={styles.mobileSearch}><Search size={17} aria-hidden /><input type="search" aria-label={t("mobileSearchAriaLabel")} placeholder={t("mobileSearchPlaceholder")} value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-        <div className={styles.scopeNote}><span>{t("scopeNote", { period: labels[period].toLowerCase() })}</span><button type="button" onClick={retry} disabled={loading} aria-label={t("refreshAriaLabel")}><RefreshCw size={14} aria-hidden />{t("refresh")}</button></div>
         {error && <div role="alert" className={styles.error}><CircleAlert size={18} /><span>{error}</span><button type="button" onClick={retry}>{t("retry")}</button></div>}
         {data && Object.values(data.errors).length > 0 && <div role="alert" className={styles.error}><CircleAlert size={18} /><span>{t("partialDataError", { errors: Object.values(data.errors).join(" · ") })}</span><button type="button" onClick={retry}>{t("retry")}</button></div>}
         <section className={styles.kpis} aria-label={t("kpisAriaLabel")} aria-busy={loading}>{kpis.map(({ title, value, hint, icon: IconComponent, tone }) => <article key={title} className={styles.kpi} data-tone={tone}><div className={styles.kpiLabel}><span className={styles.iconBadge} data-tone={tone}><IconComponent size={23} aria-hidden /></span><h2>{title}</h2></div>{loading ? <span className={styles.skeleton} /> : <strong>{value === null ? "—" : numbers.format(value)}</strong>}<p>{value === null && !loading ? t("kpiNoData") : hint}</p><IconComponent className={styles.watermark} size={65} aria-hidden /></article>)}</section>

@@ -26,6 +26,7 @@ const account = {
   avatarUrl: null,
   unionId: null,
   connectedById: null,
+  orgId: null,
 };
 
 describe('TikTok database queries', () => {

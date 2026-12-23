@@ -10,7 +10,6 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import httpx
-from TikTokApi import TikTokApi
 from playwright.async_api import Page, async_playwright
 
 
@@ -380,6 +379,9 @@ async def collect(video_id: str, count: int) -> dict[str, Any]:
         session_options["proxies"] = [proxy_settings(proxy)]
 
     comments: list[dict[str, Any]] = []
+    # Only the optional fallback needs TikTokApi.
+    from TikTokApi import TikTokApi
+
     async with TikTokApi() as api:
         await api.create_sessions(**session_options)
         async for comment in api.video(id=video_id).comments(count=count):

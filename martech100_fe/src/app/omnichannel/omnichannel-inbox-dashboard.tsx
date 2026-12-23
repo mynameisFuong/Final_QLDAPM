@@ -158,9 +158,11 @@ export function OmnichannelInboxDashboard() {
   const searchParams = useSearchParams();
 
   const selectedSource = parseSourceParam(searchParams.get("source"));
-  const selectedId = searchParams.get("conversation");
+  const selectedId = searchParams.get("conversation")?.trim();
   const selectedKey: UnifiedThreadKey | null =
-    selectedSource && selectedId
+    selectedSource && selectedId &&
+    searchParams.getAll("source").length === 1 &&
+    searchParams.getAll("conversation").length === 1
       ? toUnifiedThreadKey(selectedSource, selectedId)
       : null;
 
@@ -791,13 +793,16 @@ export function OmnichannelInboxDashboard() {
     </header>
   );
 
+  const bannerError = searchParams.has("conversation") && !selectedKey
+    ? t("invalidConversationLink")
+    : error;
   const banners =
-    error || hasOfflineZaloAccount ? (
+    bannerError || hasOfflineZaloAccount ? (
       <>
-        {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+        {bannerError && (
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
             <AlertIcon className="h-4 w-4 shrink-0" />
-            {error}
+            {bannerError}
           </div>
         )}
         {hasOfflineZaloAccount && (
@@ -969,7 +974,7 @@ export function OmnichannelInboxDashboard() {
               href="/platforms/connections?platform=all"
               className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-[12.5px] font-semibold ${inboxUi.primaryButton} ${inboxUi.focusRing}`}
             >
-              Kết nối kênh →
+              Kết nối kênh
             </Link>
           )}
         </div>

@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -33,8 +34,13 @@ export class ZaloPersonalController {
 
   /** Every nick this user has linked, plus how many more they may link. */
   @Get('accounts')
-  listAccounts(@CurrentUser() user: AuthenticatedUser) {
-    return this.zaloPersonal.listAccounts(user.id);
+  listAccounts(
+    @CurrentUser() user: AuthenticatedUser,
+    @Headers('x-zalo-org') orgId?: string,
+  ) {
+    return orgId && !user.delegated
+      ? this.zaloPersonal.listAccounts(user.id, { orgId })
+      : this.zaloPersonal.listAccounts(user.id);
   }
 
   /** One nick's state — what the QR modal polls while a scan is pending. */

@@ -284,7 +284,12 @@ export function useZaloThreadController({
     void refreshActiveConversation(conversationId, controller.signal)
       .catch((error) => {
         if (!controller.signal.aborted) {
-          setThreadLoadError(error instanceof Error ? error.message : tz("couldNotLoadZaloConversations2"));
+          if (error instanceof ApiError && [403, 404].includes(error.status)) {
+            setOwnedConversation(null);
+            setThreadLoadError(tz("conversationUnavailable"));
+          } else {
+            setThreadLoadError(error instanceof Error ? error.message : tz("couldNotLoadZaloConversations2"));
+          }
         }
       })
       .finally(() => {
@@ -1093,6 +1098,12 @@ export function useZaloThreadController({
       return;
     }
 
+    const targetViewedAsUserId = currentConv.viewedAsUserId ?? viewAsUserId ?? null;
+    if (targetViewedAsUserId && (!orgId || quote)) {
+      setSendError(tz("couldNotSendZaloMessage"));
+      return;
+    }
+
     if (
       !canAttemptSend(currentConv.account.status) &&
       reconnectingAccountId !== currentConv.account.accountId
@@ -1207,7 +1218,6 @@ export function useZaloThreadController({
       }));
     };
 
-    const targetViewedAsUserId = currentConv.viewedAsUserId ?? viewAsUserId ?? null;
     showOptimisticMessage();
 
     try {
@@ -1222,12 +1232,13 @@ export function useZaloThreadController({
         replyAttemptRef.current = null;
         if (activeIdRef.current === targetId) setReplyTarget(null);
       } else if (targetViewedAsUserId && orgId) {
-        await sendMemberZaloMessage(orgId, targetViewedAsUserId, {
+        const result = await sendMemberZaloMessage(orgId, targetViewedAsUserId, {
           accountId: currentConv.account.accountId,
           threadId: currentConv.threadId,
           message: text || undefined,
           file: submittedAttachment ?? undefined,
         });
+        if (result.sent !== true) throw new Error(tz("couldNotSendZaloMessage"));
       } else {
         const result = await apiFetch<{ status?: string }>("inbox/zalo/messages", init);
         if (result.status === "FAILED") sendAttemptRef.current = null;

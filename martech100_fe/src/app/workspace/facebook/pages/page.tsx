@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useUrlFilterState, textFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Flag } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import { buttonClass } from "@/app/components/ui-primitives";
 import {
   fetchAllFacebookPages,
@@ -130,22 +132,19 @@ export default function FacebookPagesPage() {
       mobileTitle={t("breadcrumbCurrent")}
     >
       <main id="main-content" className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-6 lg:px-7">
-        <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <nav aria-label={t("breadcrumbAriaLabel")} className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-app-ink-muted">
-              <Link href="/platforms" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Martech100</Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <Link href="/workspace/facebook" className="inline-flex min-h-[26px] items-center transition hover:text-app-primary">Facebook</Link>
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-              <span aria-current="page" className="font-medium text-app-ink">{t("breadcrumbCurrent")}</span>
-            </nav>
-            <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] text-app-ink sm:text-[28px]">
-              {t("title")}
-            </h1>
-            <p className="mt-1 max-w-2xl text-[13px] leading-5 text-app-ink-muted">
-              {t("subtitle")}
-            </p>
-            <p className="mt-1.5 inline-flex items-center gap-2 text-xs text-app-ink-muted">
+        <PageHeader
+          platform="facebook"
+          className="mb-5"
+          icon={<Flag className="h-5 w-5" aria-hidden="true" />}
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "Facebook", href: "/workspace/facebook" },
+            { label: t("breadcrumbCurrent") },
+          ]}
+          title={t("title")}
+          description={t("subtitle")}
+          meta={
+            <span className="inline-flex items-center gap-2 rounded-full border border-app-border bg-app-muted/70 px-2.5 py-1 text-[11.5px] font-medium text-app-ink-muted">
               <span className={`h-2 w-2 shrink-0 rounded-full ${lastUpdated ? "bg-emerald-500" : "bg-slate-400 dark:bg-slate-600"}`} />
               <span>
                 {t("lastUpdatedLabel")}:{" "}
@@ -153,30 +152,31 @@ export default function FacebookPagesPage() {
                   {lastUpdated ? formatUpdatedAt(lastUpdated) : loading ? t("updating") : t("noData")}
                 </span>
               </span>
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              disabled={loading || pages.length === 0}
-              className={buttonClass("secondary", "sm")}
-            >
-              <DownloadIcon className="h-4 w-4" />
-              {t("exportExcel")}
-            </button>
-            <button
-              type="button"
-              onClick={handleReload}
-              disabled={loading || resyncing}
-              className={buttonClass("primary", "sm", "disabled:cursor-wait")}
-            >
-              <RefreshIcon className={`h-4 w-4 ${loading || resyncing ? "animate-spin" : ""}`} />
-              {resyncing ? t("syncing") : loading ? t("loading") : t("reload")}
-            </button>
-          </div>
-        </header>
+            </span>
+          }
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                disabled={loading || pages.length === 0}
+                className={buttonClass("secondary", "sm")}
+              >
+                <DownloadIcon className="h-4 w-4" />
+                {t("exportExcel")}
+              </button>
+              <button
+                type="button"
+                onClick={handleReload}
+                disabled={loading || resyncing}
+                className={buttonClass("primary", "sm", "disabled:cursor-wait")}
+              >
+                <RefreshIcon className={`h-4 w-4 ${loading || resyncing ? "animate-spin" : ""}`} />
+                {resyncing ? t("syncing") : loading ? t("loading") : t("reload")}
+              </button>
+            </>
+          }
+        />
 
         {syncNote && (
           <p role="status" className="mb-4 text-[12px] text-app-ink-muted">

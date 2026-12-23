@@ -1,3 +1,4 @@
+import { ChannelInterceptor } from '../../common/interceptors/channel.interceptor';
 import { Global, Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ApiActivityLogInterceptor } from '../../common/interceptors/api-activity-log.interceptor';
@@ -17,6 +18,7 @@ import { ActivityLogService } from './activity-log.service';
   providers: [
     ActivityLogService,
     { provide: APP_INTERCEPTOR, useClass: ApiActivityLogInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: ChannelInterceptor },
   ],
   exports: [ActivityLogService],
 })

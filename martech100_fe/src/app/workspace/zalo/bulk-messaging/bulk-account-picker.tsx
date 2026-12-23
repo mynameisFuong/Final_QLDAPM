@@ -64,7 +64,7 @@ const AccountOption = memo(function AccountOption({
         )}
       </span>
       <span className={styles.accountInfo}>
-        <strong>{account.displayName || "Nick Zalo"}</strong>
+        <strong>{account.displayName || "Nick Zalo"}{account.ownerName && ` · ${account.ownerName}`}</strong>
         <span title={busyWith ? `Đang chạy chiến dịch “${busyWith}”` : undefined}>
           <i className={account.connected && !busyWith ? styles.online : styles.offline} />
           {account.statusCheckError ? "Chưa xác minh được kết nối" : busyWith ? "Đang chạy chiến dịch khác" : connectionLabels[account.status]}

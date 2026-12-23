@@ -67,6 +67,7 @@ RUN if [ "$INSTALL_TIKTOK_BROWSER" = true ]; then /opt/tiktok-api/bin/pip instal
 ENV TIKTOK_PUBLIC_COMMENTS_PYTHON=/opt/tiktok-api/bin/python
 
 # Backend runtime files
+COPY martech100_be/scripts/deploy-mysql8.cjs ./martech100_be/scripts/deploy-mysql8.cjs
 COPY martech100_be/scripts/init-demo.cjs ./martech100_be/scripts/init-demo.cjs
 COPY --from=be-prod-deps /app/martech100_be/node_modules ./martech100_be/node_modules
 COPY --from=be-build /app/martech100_be/dist ./martech100_be/dist

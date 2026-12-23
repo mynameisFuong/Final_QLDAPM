@@ -1,5 +1,6 @@
 "use client";
 
+import { notificationSource, SourceLabel, SourcePicker, type SourceFilter } from "@/app/components/notification-source";
 import { openNotificationLink } from "@/lib/notification-navigation";
 
 import { AnchoredPopover } from "@/app/components/anchored-popover";
@@ -16,6 +17,7 @@ import { BellIcon, MessageIcon, UserPlusIcon } from "./icons";
  */
 const TYPE_ICONS: Record<string, typeof BellIcon> = {
   INBOX_MESSAGE: MessageIcon,
+  ORG_JOIN_REQUEST: UserPlusIcon,
   ORG_INVITE: UserPlusIcon,
 };
 
@@ -66,7 +68,7 @@ function NotificationRow({
           </span>
         )}
         <span className="mt-0.5 block text-[10px] text-[#94A3B8]">
-          {formatRelativeTime(notification.createdAt, t)}
+          <SourceLabel item={notification} /> · {formatRelativeTime(notification.createdAt, t)}
         </span>
       </span>
     </button>
@@ -76,6 +78,8 @@ function NotificationRow({
 export function NotificationBell({ buttonClassName }: { buttonClassName?: string } = {}) {
   const t = useTranslations("channels.notificationBell");
   const router = useRouter();
+  const allLabel = useTranslations("notifications")("allNotifications");
+  const [source, setSource] = useState<SourceFilter>("all");
   const { unreadCount, notifications, loadingList, loadList, markRead, markAllRead } =
     useNotifications();
   const [open, setOpen] = useState(false);
@@ -97,10 +101,12 @@ export function NotificationBell({ buttonClassName }: { buttonClassName?: string
     };
   }, [open]);
 
+  const visible = notifications.filter((n) => source === "all" || notificationSource(n) === source);
+
   function toggleOpen() {
     const next = !open;
     setOpen(next);
-    if (next) void loadList();
+    if (next) void loadList(100);
   }
 
   function handleRowClick(notification: AppNotification) {
@@ -145,14 +151,21 @@ export function NotificationBell({ buttonClassName }: { buttonClassName?: string
               </button>
             )}
           </div>
+          <div className="flex items-center justify-between gap-2 border-b border-app-border px-3.5 py-2">
+            <SourcePicker value={source} onChange={setSource} />
+            <button type="button" className="text-xs font-semibold text-app-primary-ink" onClick={() => {
+              setOpen(false);
+              router.push("/notifications");
+            }}>{allLabel}</button>
+          </div>
           <div className="max-h-[400px] overflow-y-auto">
             {loadingList && notifications.length === 0 ? (
               <p className="px-3.5 py-6 text-center text-[11.5px] text-[#8290A8]">{t("loading")}</p>
-            ) : notifications.length === 0 ? (
+            ) : visible.length === 0 ? (
               <p className="px-3.5 py-6 text-center text-[11.5px] text-[#8290A8]">{t("empty")}</p>
             ) : (
               <div className="divide-y divide-[#EDF1F7] dark:divide-slate-800">
-                {notifications.map((notification) => (
+                {visible.map((notification) => (
                   <NotificationRow
                     key={notification.id}
                     notification={notification}

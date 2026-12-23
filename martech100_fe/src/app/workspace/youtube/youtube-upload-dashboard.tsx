@@ -660,7 +660,7 @@ export function YouTubeUploadDashboard() {
                     href="/platforms/connections?platform=youtube&manage=youtube"
                     className="mt-2 inline-block font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
                   >
-                    Đi tới Kết nối kênh YouTube →
+                    Đi tới Kết nối kênh YouTube
                   </Link>
                 </div>
               ) : (

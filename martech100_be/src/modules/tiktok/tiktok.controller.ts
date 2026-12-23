@@ -1,7 +1,9 @@
+import { channelScope } from '../../common/channel-scope';
 import { McpScope } from '../../common/decorators/mcp-scope.decorator';
 import {
   BadRequestException,
   Controller,
+  ForbiddenException,
   Delete,
   Get,
   Headers,
@@ -117,7 +119,10 @@ type BulkSyncJob = {
   startedAt: Date;
   finishedAt: Date | null;
 };
-class ConnectPublicChannelBody {
+class ConnectionBody {
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(36) orgId?: string;
+}
+class ConnectPublicChannelBody extends ConnectionBody {
   @IsString()
   @MinLength(1)
   @MaxLength(2048)
@@ -222,7 +227,8 @@ export class TikTokController {
   ) {}
 
   private bulkSyncKey(user: AuthenticatedUser, adminId?: string) {
-    return `${user.id}:${adminId ?? 'all'}`;
+    const scope = channelScope.getStore();
+    return scope ? JSON.stringify([scope.orgId, user.id, scope.ids]) : `${user.id}:${adminId ?? 'all'}`;
   }
 
   private publicBulkSyncJob(job: BulkSyncJob) {
@@ -311,6 +317,7 @@ export class TikTokController {
   }
 
   @McpScope('tiktok:read')
+  @Roles(UserRole.admin, UserRole.member)
   @Get('accounts')
   async accounts(
     @CurrentUser() user: AuthenticatedUser,
@@ -335,7 +342,9 @@ export class TikTokController {
   @Delete('session-token/manual') removeManualSessionToken() {
     return this.sessionToken.removeManualToken();
   }
-  @Get('videos') videosAcrossAccounts(
+  @Roles(UserRole.admin, UserRole.member)
+  @Get('videos')
+  videosAcrossAccounts(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: AllVideosQuery,
   ) {
@@ -351,16 +360,37 @@ export class TikTokController {
       sort: query.sort,
     });
   }
-  @Post('public-accounts') async connectPublicAccount(
+  private async connectionOrg(userId: string, orgId?: string) {
+    const memberships = await this.prisma.organizationMember.findMany({
+      where: { userId, ...(orgId ? { orgId } : {}) },
+      select: { orgId: true },
+      take: 2,
+    });
+    if (memberships.length !== 1)
+      throw new ForbiddenException(
+        'Vui lòng chọn một tổ chức bạn đang tham gia trước khi kết nối TikTok.',
+      );
+    return memberships[0].orgId;
+  }
+
+  @Roles(UserRole.admin, UserRole.member)
+  @Post('public-accounts')
+  async connectPublicAccount(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: ConnectPublicChannelBody,
   ) {
     return {
       connected: true,
-      account: await this.publicChannels.connect(body.channelUrl, user),
+      account: await this.publicChannels.connect(
+        body.channelUrl,
+        user,
+        await this.connectionOrg(user.id, body.orgId),
+      ),
     };
   }
-  @Get('accounts/:openId') async account(
+  @Roles(UserRole.admin, UserRole.member)
+  @Get('accounts/:openId')
+  async account(
     @CurrentUser() user: AuthenticatedUser,
     @Param('openId') openId: string,
   ) {
@@ -373,6 +403,7 @@ export class TikTokController {
     return this.sync.disconnect(openId, user);
   }
   @McpScope('tiktok:read')
+  @Roles(UserRole.admin, UserRole.member)
   @Get('accounts/:openId/videos')
   videos(
     @CurrentUser() user: AuthenticatedUser,
@@ -381,7 +412,9 @@ export class TikTokController {
   ) {
     return this.query.videos(openId, user, query.cursor);
   }
-  @Get('accounts/:openId/videos/:videoId/media') async videoMedia(
+  @Roles(UserRole.admin, UserRole.member)
+  @Get('accounts/:openId/videos/:videoId/media')
+  async videoMedia(
     @CurrentUser() user: AuthenticatedUser,
     @Param('openId') openId: string,
     @Param('videoId') videoId: string,
@@ -390,6 +423,7 @@ export class TikTokController {
   ) {
     let record = await this.query.video(openId, videoId, user);
     if (
+      user.role === UserRole.admin &&
       record.account.connectionType === 'PUBLIC_CRAWL' &&
       !record.video.playUrl
     ) {
@@ -398,6 +432,7 @@ export class TikTokController {
     }
     let upstream = await this.fetchTikTokMedia(record.video.playUrl, range);
     if (
+      user.role === UserRole.admin &&
       record.account.connectionType === 'PUBLIC_CRAWL' &&
       [401, 403, 404].includes(upstream.status)
     ) {
@@ -425,7 +460,9 @@ export class TikTokController {
       upstream.body as Parameters<typeof Readable.fromWeb>[0],
     ).pipe(response);
   }
-  @Get('accounts/:openId/videos/:videoId/artwork') async contentArtwork(
+  @Roles(UserRole.admin, UserRole.member)
+  @Get('accounts/:openId/videos/:videoId/artwork')
+  async contentArtwork(
     @CurrentUser() user: AuthenticatedUser,
     @Param('openId') openId: string,
     @Param('videoId') videoId: string,
@@ -455,12 +492,15 @@ export class TikTokController {
         return false;
       }
     };
-    if (artworkNeedsRefresh()) {
+    if (user.role === UserRole.admin && artworkNeedsRefresh()) {
       await this.sync.syncAccount(openId);
       record = await this.query.video(openId, videoId, user);
     }
     let upstream = await this.fetchTikTokMedia(artworkUrl());
-    if ([401, 403, 404].includes(upstream.status)) {
+    if (
+      user.role === UserRole.admin &&
+      [401, 403, 404].includes(upstream.status)
+    ) {
       upstream.body?.cancel().catch(() => undefined);
       await this.sync.syncAccount(openId);
       record = await this.query.video(openId, videoId, user);
@@ -480,7 +520,9 @@ export class TikTokController {
       upstream.body as Parameters<typeof Readable.fromWeb>[0],
     ).pipe(response);
   }
-  @Get('accounts/:openId/videos/:videoId/music') async contentMusic(
+  @Roles(UserRole.admin, UserRole.member)
+  @Get('accounts/:openId/videos/:videoId/music')
+  async contentMusic(
     @CurrentUser() user: AuthenticatedUser,
     @Param('openId') openId: string,
     @Param('videoId') videoId: string,
@@ -489,6 +531,7 @@ export class TikTokController {
   ) {
     let record = await this.query.video(openId, videoId, user);
     if (
+      user.role === UserRole.admin &&
       record.account.connectionType === 'PUBLIC_CRAWL' &&
       !record.video.musicUrl
     ) {
@@ -497,6 +540,7 @@ export class TikTokController {
     }
     let upstream = await this.fetchTikTokMedia(record.video.musicUrl, range);
     if (
+      user.role === UserRole.admin &&
       record.account.connectionType === 'PUBLIC_CRAWL' &&
       [401, 403, 404].includes(upstream.status)
     ) {
@@ -525,12 +569,15 @@ export class TikTokController {
     ).pipe(response);
   }
   @McpScope('tiktok:read')
+  @Roles(UserRole.admin, UserRole.member)
   @Get('hub-summary')
   hubSummary(@CurrentUser() user: AuthenticatedUser) {
     return this.query.getHubSummary(user);
   }
 
-  @Get('marketing') marketing(
+  @Roles(UserRole.admin, UserRole.member)
+  @Get('marketing')
+  marketing(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: MarketingQuery,
   ) {
@@ -542,10 +589,9 @@ export class TikTokController {
       query.adminId,
     );
   }
-  @Get('growth') growth(
-    @CurrentUser() user: AuthenticatedUser,
-    @Query() query: GrowthQuery,
-  ) {
+  @Roles(UserRole.admin, UserRole.member)
+  @Get('growth')
+  growth(@CurrentUser() user: AuthenticatedUser, @Query() query: GrowthQuery) {
     return this.query.growth(
       user,
       query.days,
@@ -555,6 +601,7 @@ export class TikTokController {
     );
   }
   @McpScope('tiktok:read')
+  @Roles(UserRole.admin, UserRole.member)
   @Get('accounts/:openId/videos/:videoId/comments')
   async listComments(
     @CurrentUser() user: AuthenticatedUser,
@@ -575,13 +622,14 @@ export class TikTokController {
     await this.query.account(openId, user);
     return this.comments.import(openId, videoId, body.comments);
   }
+  @Roles(UserRole.admin, UserRole.member)
   @Post('accounts/:openId/videos/:videoId/comments/sync-public')
   async syncPublicComments(
     @CurrentUser() user: AuthenticatedUser,
     @Param('openId') openId: string,
     @Param('videoId') videoId: string,
   ) {
-    await this.query.account(openId, user);
+    await this.query.video(openId, videoId, user);
     return this.publicComments.syncVideo(openId, videoId);
   }
   @Post('accounts/:openId/videos/:videoId/comments/:commentId/replies')
@@ -658,12 +706,27 @@ export class TikTokController {
       );
     return this.businessComments.connect(state.accountId, authCode);
   }
+  @Roles(UserRole.admin, UserRole.member)
   @Post('sync') async synchronize(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: SyncBody,
   ) {
+    const orgOnly = user.role !== UserRole.admin;
+    if (orgOnly && (!body.openId || body.adminId || user.delegated)) {
+      throw new ForbiddenException();
+    }
     if (body.openId) {
-      await this.query.account(body.openId, user);
+      const account = await this.query.account(body.openId, user);
+      if (orgOnly) {
+        if (!account.orgId || account.connectionType !== 'OAUTH') {
+          throw new ForbiddenException();
+        }
+        const membership = await this.prisma.organizationMember.findUnique({
+          where: { orgId_userId: { orgId: account.orgId, userId: user.id } },
+          select: { role: true },
+        });
+        if (membership?.role !== 'ADMIN') throw new ForbiddenException();
+      }
       await this.sync.syncAccount(body.openId);
       const commentSync = await this.businessComments.status(body.openId);
       if (commentSync.authorized)
@@ -721,7 +784,13 @@ export class TikTokController {
       : { job: null, status: 'idle' };
   }
 
-  @Post('oauth/start') async start(@CurrentUser() user: AuthenticatedUser) {
+  @Roles(UserRole.admin, UserRole.member)
+  @Post('oauth/start')
+  async start(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: ConnectionBody,
+  ) {
+    const orgId = await this.connectionOrg(user.id, body?.orgId);
     const state = randomBytes(32).toString('base64url');
     const authorizationUrl = this.api.authorizationUrl(state);
     await this.prisma.tikTokOAuthState.deleteMany({
@@ -731,6 +800,7 @@ export class TikTokController {
       data: {
         stateHash: createHash('sha256').update(state).digest('hex'),
         userId: user.id,
+        orgId,
         expiresAt: new Date(Date.now() + 600_000),
       },
     });
@@ -751,19 +821,29 @@ export class TikTokController {
       );
     }
     const hostname = parsed.hostname.toLowerCase();
+    const usCdn = hostname.endsWith('.tiktokcdn-us.com');
     const trustedHostname =
+      usCdn ||
       hostname === 'tiktok.com' ||
       hostname.endsWith('.tiktok.com') ||
       hostname === 'tiktokcdn.com' ||
       hostname.endsWith('.tiktokcdn.com');
-    if (parsed.protocol !== 'https:' || !trustedHostname)
+    if (
+      parsed.protocol !== 'https:' ||
+      !trustedHostname ||
+      parsed.port ||
+      parsed.username ||
+      parsed.password
+    )
       throw new BadRequestException(
-        I18nContext.current()!.t('tiktok.invalidPlaybackSource'),
+        I18nContext.current()?.t('tiktok.invalidPlaybackSource') ??
+          'Invalid TikTok media URL',
       );
-    const session = await this.sessionToken.token();
+    // US CDN artwork uses a signed URL and needs no TikTok session cookie.
+    const session = usCdn ? null : await this.sessionToken.token();
     const msToken = session?.value;
     return fetch(parsed, {
-      redirect: 'follow',
+      redirect: usCdn ? 'error' : 'follow',
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
@@ -789,7 +869,11 @@ export class TikTokController {
       throw new BadRequestException(
         I18nContext.current()!.t('tiktok.invalidOauthState'),
       );
-    const account = await this.sync.connect(query.code, state.userId);
+    const account = await this.sync.connect(
+      query.code,
+      state.userId,
+      await this.connectionOrg(state.userId, state.orgId ?? undefined),
+    );
     return { connected: true, account: account.displayName };
   }
 }

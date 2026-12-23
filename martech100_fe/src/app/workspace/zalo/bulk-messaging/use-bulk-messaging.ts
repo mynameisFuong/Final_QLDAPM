@@ -100,7 +100,7 @@ export function useBulkMessaging() {
         form.set("accountIds", JSON.stringify(input.accountIds));
         form.set("name", input.name.trim());
         form.set("intervalMs", String(input.intervalMs));
-        const result = await importBulkCampaign(form, signal);
+        const result = await importBulkCampaign(form, signal, accounts.orgId);
         if (signal?.aborted) return;
         if (RETIRED_STATUSES.includes(result.campaign.status)) {
           retire(
@@ -120,7 +120,7 @@ export function useBulkMessaging() {
         if (!signal?.aborted) setImporting(false);
       }
     },
-    [retire],
+    [retire, accounts.orgId],
   );
 
   const cancelActive = useCallback(() => {

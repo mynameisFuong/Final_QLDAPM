@@ -1,4 +1,5 @@
 {
+  "cannotDemoteSelf": "Bạn không thể tự hạ quyền quản trị của mình.",
   "alreadyBelongToOrg": "Bạn đã thuộc tổ chức này.",
   "alreadyMember": "Bạn đã là thành viên của tổ chức này.",
   "cannotRemoveLastAdmin": "Không thể xoá admin cuối cùng của tổ chức.",

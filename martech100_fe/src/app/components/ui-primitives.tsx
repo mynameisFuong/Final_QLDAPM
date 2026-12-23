@@ -256,7 +256,7 @@ export function HubPageShell({
   ];
 
   return (
-    <div className="min-h-screen bg-transparent text-app-ink transition-colors lg:grid lg:grid-cols-[252px_minmax(0,1fr)]">
+    <div className="min-h-screen bg-transparent text-app-ink transition-colors lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <PlatformHubSidebar activeItem={activeItem} activeSubSection={activeSubSection} />
       <main id="main-content" className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
         <div className={`mx-auto w-full ${maxWidth}`}>

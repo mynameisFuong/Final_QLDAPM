@@ -279,7 +279,7 @@ export function BulkPostComposer({ pages, loadError }: { pages: AvailablePage[];
                     href="/platforms/connections?platform=facebook&manage=facebook"
                     className="inline-flex h-8 items-center rounded-lg bg-app-primary px-3 text-xs font-semibold text-white transition hover:bg-app-primary-hover"
                   >
-                    Kết nối Fanpage →
+                    Kết nối Fanpage
                   </Link>
                 </div>
               )}

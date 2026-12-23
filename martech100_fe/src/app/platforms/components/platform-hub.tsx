@@ -388,7 +388,7 @@ export function PlatformHub({
   };
 
   return (
-    <div className="platform-hub relative min-h-screen overflow-hidden bg-[#F5F4F1] text-[#142641] transition-colors dark:bg-[#020714] dark:text-slate-100">
+    <div className="platform-hub relative min-h-screen overflow-clip bg-[#F5F4F1] text-[#142641] transition-colors dark:bg-[#020714] dark:text-slate-100">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-cover bg-bottom bg-no-repeat opacity-0 dark:opacity-90"
@@ -397,7 +397,7 @@ export function PlatformHub({
       <div className="hub-aurora pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_53%_48%,rgba(188,199,211,.27),transparent_39%),radial-gradient(ellipse_at_74%_78%,rgba(199,207,215,.15),transparent_38%),radial-gradient(ellipse_at_25%_15%,rgba(213,207,217,.16),transparent_34%),linear-gradient(155deg,#f8f6f2_0%,#f3f3f1_52%,#e9edf1_100%)] dark:bg-[radial-gradient(circle_at_52%_43%,rgba(25,108,255,.16),transparent_31%),linear-gradient(180deg,rgba(2,7,20,.04)_0%,rgba(2,7,20,.02)_52%,rgba(2,7,20,.38)_100%)]" />
       <div className="pointer-events-none absolute inset-y-0 left-0 w-[18%] bg-gradient-to-r from-[#F5F4F1]/35 to-transparent dark:from-[#020714]/65" />
       <div className="pointer-events-none absolute inset-y-0 right-0 w-[18%] bg-gradient-to-l from-[#ECEDEB]/35 to-transparent dark:from-[#020714]/65" />
-      <div className="relative grid min-h-screen lg:grid-cols-[232px_minmax(0,1fr)_288px]">
+      <div className="relative grid min-h-screen lg:grid-cols-[240px_minmax(0,1fr)_288px]">
         <PlatformHubSidebar activeItem="platforms" />
 
         <main id="main-content" className="relative flex min-w-0 flex-col overflow-hidden border-[#D9DCE1] dark:border-sky-300/10 lg:border-r">

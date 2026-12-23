@@ -11,7 +11,11 @@ if [ "$INIT_DEMO" = "true" ]; then
   unset DEMO_PASSWORD
 elif [ "$RUN_MIGRATIONS" = "true" ]; then
   echo "Applying database migrations..."
-  (cd /app/martech100_be && npx prisma migrate deploy)
+  if [ "${MIGRATION_DIALECT:-}" = "mysql8" ]; then
+    (cd /app/martech100_be && node scripts/deploy-mysql8.cjs)
+  else
+    (cd /app/martech100_be && npx prisma migrate deploy)
+  fi
 else
   echo "Skipping database migrations (set RUN_MIGRATIONS=true to apply them)."
 fi

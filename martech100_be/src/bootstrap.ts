@@ -82,7 +82,7 @@ export async function createBackendApp(
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableCors({
     origin: configService.getOrThrow<string[]>('cors.allowedOrigins'),
-    allowedHeaders: ['Authorization', 'Content-Type'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Channel-Context', 'X-Zalo-Org'],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
 

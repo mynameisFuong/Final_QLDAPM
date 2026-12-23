@@ -45,10 +45,6 @@ export class OrganizationsService {
       await tx.organizationMember.create({
         data: { orgId: org.id, userId, role: OrganizationMemberRole.ADMIN },
       });
-      await tx.user.update({
-        where: { id: userId },
-        data: { role: 'admin' },
-      });
       return org;
     });
 
@@ -93,6 +89,7 @@ export class OrganizationsService {
       organization: {
         id: membership.organization.id,
         name: membership.organization.name,
+        createdBy: membership.organization.createdBy,
         createdAt: membership.organization.createdAt,
       },
       role: membership.role,
@@ -130,6 +127,7 @@ export class OrganizationsService {
       organization: {
         id: membership.organization.id,
         name: membership.organization.name,
+        createdBy: membership.organization.createdBy,
         createdAt: membership.organization.createdAt,
       },
       role: membership.role,
@@ -321,10 +319,6 @@ export class OrganizationsService {
             role: OrganizationMemberRole.MEMBER,
           },
         });
-        await tx.user.update({
-          where: { id: userId },
-          data: { role: 'admin' },
-        });
       }
 
       return { inviteId, status: accept ? 'ACCEPTED' : 'REJECTED' };
@@ -344,6 +338,11 @@ export class OrganizationsService {
     }
 
     if (target.role === OrganizationMemberRole.ADMIN) {
+      const owner = await this.prisma.organization.findUnique({
+        where: { id: orgId }, select: { createdBy: true },
+      });
+      if (owner?.createdBy === targetUserId || targetUserId === adminUserId)
+        throw new ForbiddenException('Không thể xóa chủ tổ chức hoặc chính mình.');
       const adminCount = await this.prisma.organizationMember.count({
         where: { orgId, role: OrganizationMemberRole.ADMIN },
       });
@@ -378,10 +377,30 @@ export class OrganizationsService {
       );
     }
 
+    if (role === OrganizationMemberRole.ADMIN) {
+      const org = await this.prisma.organization.findUnique({
+        where: { id: orgId },
+        select: { createdBy: true },
+      });
+      if (org?.createdBy !== adminUserId) {
+        throw new ForbiddenException('Chỉ người tạo tổ chức được bổ nhiệm quản trị viên.');
+      }
+    }
+
     if (
       target.role === OrganizationMemberRole.ADMIN &&
       role === OrganizationMemberRole.MEMBER
     ) {
+      if (target.userId === adminUserId) {
+        throw new ForbiddenException(
+          I18nContext.current()!.t('organizations.cannotDemoteSelf'),
+        );
+      }
+      const owner = await this.prisma.organization.findUnique({
+        where: { id: orgId }, select: { createdBy: true },
+      });
+      if (owner?.createdBy === targetUserId)
+        throw new ForbiddenException('Không thể hạ quyền chủ tổ chức.');
       const adminCount = await this.prisma.organizationMember.count({
         where: { orgId, role: OrganizationMemberRole.ADMIN },
       });
@@ -420,8 +439,31 @@ export class OrganizationsService {
     }
 
     try {
-      return await this.prisma.organizationJoinRequest.create({
-        data: { orgId, userId },
+      return await this.prisma.$transaction(async (tx) => {
+        const request = await tx.organizationJoinRequest.create({
+          data: { orgId, userId },
+        });
+        const admins = await tx.organizationMember.findMany({
+          where: { orgId, role: OrganizationMemberRole.ADMIN },
+          select: { userId: true },
+        });
+        const applicant = await tx.user.findUnique({
+          where: { id: userId },
+          select: { username: true },
+        });
+        if (admins.length) {
+          await tx.notification.createMany({
+            data: admins.map((admin) => ({
+              userId: admin.userId,
+              type: 'ORG_JOIN_REQUEST',
+              title: 'Yêu cầu tham gia tổ chức',
+              body: `${applicant?.username ?? 'Người dùng'} muốn tham gia ${org.name}.`,
+              link: `/settings?tab=organizations&orgId=${encodeURIComponent(orgId)}&requestId=${request.id}`,
+              data: { source: 'MARTECH', orgId, requestId: request.id },
+            })),
+          });
+        }
+        return request;
       });
     } catch (error) {
       if (
@@ -511,10 +553,6 @@ export class OrganizationsService {
             role: OrganizationMemberRole.MEMBER,
           },
         });
-        await tx.user.update({
-          where: { id: request.userId },
-          data: { role: 'admin' },
-        });
       }
 
       return { requestId, status: approve ? 'APPROVED' : 'REJECTED' };
@@ -544,7 +582,7 @@ export class OrganizationsService {
     await this.assertAdmin(orgId, adminUserId);
     await this.assertMemberOfOrg(orgId, targetUserId);
 
-    const [facebook, zalo, youtubeConnections] = await Promise.all([
+    const [facebook, zalo, youtubeConnections, tiktok] = await Promise.all([
       this.facebookService.getLinkStatus(targetUserId),
       this.zaloPersonal.listAccounts(targetUserId),
       this.prisma.youTubeConnection.findMany({
@@ -552,9 +590,15 @@ export class OrganizationsService {
         select: { channelId: true, channel: { select: { title: true } } },
         orderBy: { createdAt: 'desc' },
       }),
+      this.prisma.tikTokAccount.findMany({
+        where: { orgId, connectedById: targetUserId },
+        select: { id: true, displayName: true, publicUsername: true },
+        orderBy: { displayName: 'asc' },
+      }),
     ]);
 
     return {
+      tiktok,
       facebook,
       zalo,
       youtube: youtubeConnections.map((connection) => ({

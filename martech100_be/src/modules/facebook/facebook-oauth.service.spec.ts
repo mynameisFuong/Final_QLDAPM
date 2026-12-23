@@ -18,6 +18,7 @@ describe('FacebookOAuthService', () => {
   ];
   const values = {
     'facebook.oauthStateTtlSeconds': 600,
+    'facebook.pagesSyncLimit': 500,
     'facebook.graphApiVersion': 'v26.0',
     'facebook.appId': 'app-id',
     'facebook.appSecret': 'app-secret',
@@ -35,6 +36,7 @@ describe('FacebookOAuthService', () => {
     updateMany: jest.fn(),
   };
   const prisma = {
+    facebookConnection: { findMany: jest.fn() },
     facebookOAuthState: stateStore,
     user: { findUnique: jest.fn() },
     organizationMember: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -46,7 +48,10 @@ describe('FacebookOAuthService', () => {
     getProfile: jest.fn(),
     getManagedPages: jest.fn(),
   };
-  const tokens = { encrypt: jest.fn((token: string) => `encrypted:${token}`) };
+  const tokens = {
+    getFacebookUserToken: jest.fn(),
+    encrypt: jest.fn((token: string) => `encrypted:${token}`),
+  };
   const inboxSync = { syncPages: jest.fn().mockResolvedValue(undefined) };
   let service: FacebookOAuthService;
 
@@ -62,6 +67,90 @@ describe('FacebookOAuthService', () => {
       tokens as unknown as FacebookTokenService,
       inboxSync as unknown as InboxSyncService,
     );
+  });
+
+  it('disconnects only the caller and retains a shared Page with its other grant', async () => {
+    const tx = {
+      facebookConnection: {
+        findMany: jest.fn().mockResolvedValue([{
+          id: 'own', facebookUserId: 'fb-a',
+          pageConnections: ['shared', 'private'].map((facebookPageId) => ({ page: { facebookPageId } })),
+        }]),
+        updateMany: jest.fn(),
+      },
+      facebookPageAccessConnection: {
+        updateMany: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([
+          { page: { facebookPageId: 'shared' }, pageTokenEncrypted: 'other-grant' },
+        ]),
+      },
+      facebookToken: { deleteMany: jest.fn() },
+      facebookPageConnection: { deleteMany: jest.fn() },
+      facebookPage: { updateMany: jest.fn() },
+    };
+    prisma.$transaction.mockImplementationOnce((work) => work(tx));
+    await expect(service.disconnect('user-a')).resolves.toEqual({ disconnected: true });
+    expect(tx.facebookConnection.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: 'user-a', status: 'ACTIVE' },
+    }));
+    expect(tx.facebookToken.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'user-a', fbUserId: { in: ['fb-a'] } },
+    });
+    expect(tx.facebookPageAccessConnection.updateMany).toHaveBeenCalledWith({
+      where: { connectionId: { in: ['own'] } },
+      data: { status: 'REVOKED', pageTokenEncrypted: null },
+    });
+    expect(tx.facebookPage.updateMany).toHaveBeenCalledWith({
+      where: { pageId: 'shared' }, data: { pageAccessToken: 'other-grant' },
+    });
+    expect(tx.facebookPage.updateMany).toHaveBeenCalledWith({
+      where: { pageId: { in: ['private'] }, connections: { none: {} } },
+      data: { pageAccessToken: null, linkStatus: 'NOT_LINKED' },
+    });
+    tx.facebookConnection.findMany.mockResolvedValue([]);
+    prisma.$transaction.mockImplementationOnce((work) => work(tx));
+    await expect(service.disconnect('user-a')).resolves.toEqual({ disconnected: false });
+    expect(tx.facebookConnection.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('discovers only new authorized pages and preserves existing member permissions', async () => {
+    prisma.facebookConnection.findMany.mockResolvedValueOnce([
+      { id: 'own', updatedAt: new Date() },
+    ]);
+    tokens.getFacebookUserToken.mockResolvedValueOnce('token');
+    graph.getManagedPages.mockResolvedValueOnce({
+      data: [
+        { id: 'known', access_token: 'old' },
+        { id: 'unavailable' },
+        { id: 'new', name: 'New', access_token: 'new-token' },
+      ],
+    });
+    const tx = {
+      facebookConnection: {
+        findFirst: jest.fn().mockResolvedValue({
+          pageConnections: [{ page: { facebookPageId: 'known' } }],
+        }),
+      },
+      organizationMember: {
+        findFirst: jest.fn().mockResolvedValue({ role: 'MEMBER' }),
+      },
+      facebookPage: { upsert: jest.fn().mockResolvedValue({ id: 'page' }) },
+      facebookPageResource: {
+        upsert: jest.fn().mockResolvedValue({ id: 'resource' }),
+      },
+      facebookPageConnection: { upsert: jest.fn() },
+      facebookPageAccessConnection: { upsert: jest.fn() },
+      userPagePermission: { upsert: jest.fn() },
+    };
+    prisma.$transaction.mockImplementationOnce((work) => work(tx));
+    expect(await service.discoverPages('user-a')).toEqual({ added: 1 });
+    expect(tokens.getFacebookUserToken).toHaveBeenCalledWith('user-a', 'own');
+    expect(tx.facebookPage.upsert).toHaveBeenCalledTimes(1);
+    expect(tx.facebookPage.upsert.mock.calls[0][0].where.pageId).toBe('new');
+    expect(tx.facebookPage.upsert.mock.calls[0][0].update).not.toHaveProperty(
+      'isActive',
+    );
+    expect(tx.userPagePermission.upsert).not.toHaveBeenCalled();
   });
 
   it('creates a random state, stores only its hash, and builds the OAuth URL', async () => {

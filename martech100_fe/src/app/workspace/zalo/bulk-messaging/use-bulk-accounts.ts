@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ZaloPersonalAccount } from "@/services/integrations";
+import { useOrganization } from "@/context/OrganizationContext";
 import { ApiError } from "@/lib/api-client";
 import { listBulkAccounts, listBulkCampaigns } from "@/services/zaloBulkMessaging";
 
@@ -28,6 +29,8 @@ function accountLoadError(error: unknown): string {
 const CLAIMING_STATUSES: readonly string[] = ["RUNNING", "PAUSED", "CANCELLING"];
 
 export function useBulkAccounts() {
+  const { activeOrg } = useOrganization();
+  const orgId = activeOrg?.role === "ADMIN" ? activeOrg.organization.id : undefined;
   const [accounts, setAccounts] = useState<ZaloPersonalAccount[]>([]);
   /** accountId -> name of the campaign currently holding that nick. */
   const [busy, setBusy] = useState<Record<string, string>>({});
@@ -55,7 +58,7 @@ export function useBulkAccounts() {
           AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         ]);
         const [result, campaigns] = await Promise.all([
-          listBulkAccounts(signal),
+          listBulkAccounts(signal, orgId),
           // Advisory only: the backend is what actually refuses a nick that
           // is already claimed. Losing this list must not break the picker.
           listBulkCampaigns(1, signal).catch(() => null),
@@ -89,7 +92,8 @@ export function useBulkAccounts() {
           const kept = current.filter((id) => usable.has(id));
           if (kept.length || touched.current || !usable.size)
             return kept.length === current.length ? current : kept;
-          return [[...usable][0]];
+          const own = result.accounts.find(a => !a.ownerId && usable.has(a.accountId));
+          return own ? [own.accountId] : [];
         });
       } catch (caught) {
         if (controller.signal.aborted) return;
@@ -129,7 +133,7 @@ export function useBulkAccounts() {
       window.removeEventListener("focus", load);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [version]);
+  }, [version, orgId]);
 
   const reload = useCallback(() => {
     if (Date.now() < retryAt.current) return;
@@ -161,6 +165,7 @@ export function useBulkAccounts() {
   }, []);
 
   return {
+    orgId,
     accounts,
     busy,
     selected,

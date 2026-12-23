@@ -1,7 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
-import { getClientIp } from "@/lib/client-ip";
+import { getClientIp, channelHeaders } from "@/lib/client-ip";
 
 /**
  * Server-side client for the NestJS backend.
@@ -97,7 +97,7 @@ export async function fetchFromApi<T>(
         ...(isFormData ? {} : { "Content-Type": "application/json" }),
         ...(clientIp ? { "X-Forwarded-For": clientIp } : {}),
         ...(clientUserAgent ? { "User-Agent": clientUserAgent } : {}),
-        ...init.headers,
+        ...init.headers, ...channelHeaders(incomingHeaders),
         Authorization: `Bearer ${apiToken}`,
       },
       cache: "no-store",

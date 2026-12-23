@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useUrlFilterState, listFilterCodec, textFilterCodec, choiceFilterCodec, jsonFilterCodec } from "@/lib/use-url-filter-state";
 import Link from "next/link";
-import { ChevronRight, Eye, FileSpreadsheet, Heart, MousePointerClick, Percent } from "lucide-react";
+import { BarChart3, Eye, FileSpreadsheet, Heart, MousePointerClick, Percent } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { PageHeader } from "@/app/workspace/components/page-header";
 import {
   InsightsFilterBar,
   resolveDateRange,
@@ -104,56 +105,52 @@ export default function PostsInsightsPage() {
       searchPlaceholder={t("searchPlaceholder")}
     >
       <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
-        <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#71819A] dark:text-slate-400">
-              <Link href="/platforms" className="transition hover:text-app-primary">Martech100</Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <Link href="/workspace/facebook" className="transition hover:text-app-primary">Facebook</Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <Link href="/workspace/facebook/posts" className="transition hover:text-app-primary">Bài viết</Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span aria-current="page" className="text-[#465A78] dark:text-slate-300">{t("title")}</span>
-            </nav>
-            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#17243D] dark:text-slate-100">
-              {t("title")}
-            </h1>
-            <p className="mt-1 text-[13px] text-[#71819A] dark:text-slate-400">
-              {t("subtitle", { count: formatNumber(posts.length), rangeLabel })}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              downloadWorkbook(`bai-viet-${timestampForFilename()}`, [
-                {
-                  name: t("exportSheetName"),
-                  rows: posts.map((post) => ({
-                    [t("exportColumns.pageName")]: post.pageName,
-                    [t("exportColumns.createdTime")]: post.createdTime.slice(0, 10),
-                    [t("exportColumns.message")]: post.message,
-                    [t("exportColumns.mediaType")]: post.mediaType,
-                    [t("exportColumns.reach")]: post.reach,
-                    [t("exportColumns.impressions")]: post.impressions,
-                    [t("exportColumns.reactions")]: post.reactionsTotal,
-                    [t("exportColumns.comments")]: post.comments,
-                    [t("exportColumns.shares")]: post.shares,
-                    [t("exportColumns.engagement")]: post.engagement,
-                    [t("exportColumns.engagementRate")]: post.engagementRate,
-                    [t("exportColumns.linkClicks")]: post.linkClicks,
-                    [t("exportColumns.ctr")]: post.ctr,
-                    [t("exportColumns.permalink")]: post.permalink,
-                  })),
-                },
-              ])
-            }
-            disabled={posts.length === 0}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-55"
-          >
-            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-            {t("exportExcel")}
-          </button>
-        </header>
+        <PageHeader
+          platform="facebook"
+          className="mb-5"
+          icon={<BarChart3 className="h-5 w-5" aria-hidden="true" />}
+          breadcrumbs={[
+            { label: "Martech100", href: "/platforms" },
+            { label: "Facebook", href: "/workspace/facebook" },
+            { label: "Bài viết", href: "/workspace/facebook/posts" },
+            { label: t("title") },
+          ]}
+          title={t("title")}
+          description={t("subtitle", { count: formatNumber(posts.length), rangeLabel })}
+          actions={
+            <button
+              type="button"
+              onClick={() =>
+                downloadWorkbook(`bai-viet-${timestampForFilename()}`, [
+                  {
+                    name: t("exportSheetName"),
+                    rows: posts.map((post) => ({
+                      [t("exportColumns.pageName")]: post.pageName,
+                      [t("exportColumns.createdTime")]: post.createdTime.slice(0, 10),
+                      [t("exportColumns.message")]: post.message,
+                      [t("exportColumns.mediaType")]: post.mediaType,
+                      [t("exportColumns.reach")]: post.reach,
+                      [t("exportColumns.impressions")]: post.impressions,
+                      [t("exportColumns.reactions")]: post.reactionsTotal,
+                      [t("exportColumns.comments")]: post.comments,
+                      [t("exportColumns.shares")]: post.shares,
+                      [t("exportColumns.engagement")]: post.engagement,
+                      [t("exportColumns.engagementRate")]: post.engagementRate,
+                      [t("exportColumns.linkClicks")]: post.linkClicks,
+                      [t("exportColumns.ctr")]: post.ctr,
+                      [t("exportColumns.permalink")]: post.permalink,
+                    })),
+                  },
+                ])
+              }
+              disabled={posts.length === 0}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-app-primary px-3.5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] transition hover:bg-app-primary-hover disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              {t("exportExcel")}
+            </button>
+          }
+        />
 
         <div className="mb-5">
           <InsightsFilterBar

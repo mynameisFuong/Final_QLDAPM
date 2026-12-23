@@ -129,7 +129,7 @@ function SettingsContent() {
               <ErrorNote>{error}</ErrorNote>
             </div>
           )}
-          {activeTab === "organizations" && <OrganizationsTab />}
+          {activeTab === "organizations" && <OrganizationsTab requestedOrg={searchParams.get("orgId")} requestId={searchParams.get("requestId")} />}
           {activeTab === "theme" && <ThemeTab preferences={preferences} onSaved={setPreferences} />}
           {activeTab === "system" && <SystemTab preferences={preferences} onSaved={setPreferences} />}
         </section>

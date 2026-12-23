@@ -28,7 +28,7 @@ Mở `https://demo.example.com/login`. Đăng nhập bằng **demo** với mật
 
 ## Phạm vi và vận hành
 
-- Dữ liệu ban đầu gồm tài khoản và workspace trống. Có thể đăng nhập mà không cần SMTP. Đăng ký mới và quên mật khẩu cần cấu hình SMTP trong môi trường container. Các kết nối mạng xã hội cần thông tin ứng dụng và callback hợp lệ từ từng nền tảng. Bản demo tắt trình duyệt thu thập bình luận TikTok để giảm kích thước image.
+- Dữ liệu ban đầu gồm tài khoản và workspace trống. Có thể đăng nhập mà không cần SMTP. Đăng ký mới và quên mật khẩu cần cấu hình SMTP trong môi trường container. Các kết nối mạng xã hội cần thông tin ứng dụng và callback hợp lệ từ từng nền tảng. Bản demo Docker cài Chromium để đọc kênh và bình luận TikTok công khai. Đặt `INSTALL_TIKTOK_BROWSER=false` trong `.env.demo` trước khi build nếu cần tắt hai chức năng này.
 - Dùng riêng `compose.demo.yml` cho đồ án. Lịch sử migration cũ có cú pháp không tương thích MySQL ở `20261002150000_facebook_pages_shared_by_page_id`. Khi database `qldapm_demo` trống, script tạo bảng từ Prisma schema bằng `db push`. Khi đã có bảng, script bỏ qua bước này. Khi đã có người dùng, script giữ nguyên tài khoản và mật khẩu. Không bật `RUN_MIGRATIONS` trên database demo. Nếu đổi schema, cần sao lưu và lập kế hoạch nâng cấp riêng.
 - Xem lỗi bằng `docker compose --env-file .env.demo -f compose.demo.yml logs --tail=100 app db`. Dừng bằng `docker compose --env-file .env.demo -f compose.demo.yml down` để giữ volume. Chạy lại lệnh `up` ở trên để khởi động.
 - Mã nguồn gồm [backend](martech100_be/), [frontend](martech100_fe/) và [desktop](desktop/). Các hướng dẫn chạy riêng từng thành phần phục vụ phát triển.

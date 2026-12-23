@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, HttpException, HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { EmailOtpPurpose, OrganizationMemberRole } from '@prisma/client';
+import { EmailOtpPurpose } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { EmailOtpService, OTP_MAX_ATTEMPTS } from './email-otp.service';
 import { AuthService } from './auth.service';
@@ -165,7 +165,7 @@ describe('EmailOtpService & AuthService OTP flows', () => {
     ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
   });
 
-  it('creates verified member user + personal Organization on register and revokes tokens on resetPassword', async () => {
+  it('creates verified member user without an automatic organization on register and revokes tokens on resetPassword', async () => {
     const createdUser = {
       id: 'user-1',
       username: 'phuong.nguyen',
@@ -230,16 +230,8 @@ describe('EmailOtpService & AuthService OTP flows', () => {
         }),
       }),
     );
-    expect(tx.organization.create).toHaveBeenCalledWith({
-      data: { name: 'phuong.nguyen Workspace', createdBy: 'user-1' },
-    });
-    expect(tx.organizationMember.create).toHaveBeenCalledWith({
-      data: {
-        orgId: 'org-1',
-        userId: 'user-1',
-        role: OrganizationMemberRole.ADMIN,
-      },
-    });
+    expect(tx.organization.create).not.toHaveBeenCalled();
+    expect(tx.organizationMember.create).not.toHaveBeenCalled();
 
     // Anti-enumeration on forgot-password when email does not exist
     prisma.user.findUnique.mockResolvedValueOnce(null);

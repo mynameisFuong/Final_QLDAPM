@@ -1,4 +1,5 @@
 {
+  "cannotDemoteSelf": "You cannot demote yourself.",
   "adminNotFound": "Admin not found",
   "cannotDeleteHasRelatedRecords": "User cannot be deleted while related records exist",
   "cannotDeleteLastAdmin": "Không thể xoá admin cuối cùng của tổ chức.",

@@ -1,4 +1,5 @@
 "use client";
+import { useAuth } from "@/context/AuthContext";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -231,6 +232,7 @@ export function TikTokVideosDashboard({
   initialReconnectRequired,
   businessNotice,
 }: TikTokVideosDashboardProps) {
+  const isAdmin = useAuth().user?.role === "admin";
   const t = useTranslations("workspaceTiktok.accountVideosDashboard");
   const hasVideoScope = account.scopes.includes("video.list");
   const [videos, setVideos] = useState<TikTokVideo[]>(initialVideos.videos);
@@ -377,17 +379,19 @@ export function TikTokVideosDashboard({
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => void synchronizeVideos()}
-            disabled={loading || !hasVideoScope}
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3.5 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshIcon
-              className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-            />
-            {t("refreshButton")}
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => void synchronizeVideos()}
+              disabled={loading || !hasVideoScope}
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-app-border bg-app-surface px-3.5 text-[13px] font-semibold text-app-ink transition hover:border-blue-300 hover:bg-app-muted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshIcon
+                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+              />
+              {t("refreshButton")}
+            </button>
+          )}
         </header>
 
         {businessNotice && (

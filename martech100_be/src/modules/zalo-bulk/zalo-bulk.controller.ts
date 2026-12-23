@@ -22,8 +22,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { McpScope } from '../../common/decorators/mcp-scope.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { RolesGuard } from '../../common/guards/roles.guard';
+import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { AuthenticatedUser } from '../../common/types/authenticated-user.interface';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ZaloPersonalService } from '../zalo-personal/zalo-personal.service';
@@ -48,10 +47,23 @@ import { ZaloBulkThrottlerGuard } from './zalo-bulk-throttler.guard';
 const IMPORT_TEXT_FIELDS = 7;
 const IMPORT_FILES = 1;
 
+@Injectable()
+class CampaignAdminGuard implements CanActivate {
+  constructor(private readonly bulk: ZaloBulkService) {}
+  async canActivate(ctx: ExecutionContext) {
+    const user = ctx.switchToHttp().getRequest().user;
+    if (user?.role === 'admin') return true;
+    return (
+      !!user &&
+      !user.delegated &&
+      !!(await this.bulk.isCampaignAdmin?.(user.id))
+    );
+  }
+}
+
 @Controller('zalo-personal/bulk-campaigns')
-@UseGuards(JwtAuthGuard, RolesGuard, ZaloBulkThrottlerGuard)
+@UseGuards(JwtAuthGuard, CampaignAdminGuard, ZaloBulkThrottlerGuard)
 @UseInterceptors(BulkSchemaInterceptor)
-@Roles('admin')
 export class ZaloBulkController {
   constructor(
     private readonly bulk: ZaloBulkService,
@@ -60,8 +72,14 @@ export class ZaloBulkController {
   ) {}
 
   @Get('accounts')
-  async accounts(@CurrentUser() user: AuthenticatedUser) {
-    const result = await this.personal.listAccounts(user.id);
+  async accounts(
+    @CurrentUser() user: AuthenticatedUser,
+    @Headers('x-zalo-org') orgId?: string,
+  ) {
+    const result =
+      orgId && !user.delegated
+        ? await this.personal.listAccounts(user.id, { orgId })
+        : await this.personal.listAccounts(user.id);
     const demos = new Set(
       (await this.bulk.localDemoAccounts(user.id)).map((account) => account.id),
     );
@@ -121,12 +139,15 @@ export class ZaloBulkController {
     @Body() dto: ImportZaloBulkDto,
     @UploadedFile() file: BulkWorkbookUpload | undefined,
     @Res({ passthrough: true }) response: Response,
+    @Headers('x-zalo-org') orgId?: string,
   ) {
     const controller = new AbortController();
     const abort = () => controller.abort();
     response.once('close', abort);
     try {
-      return await this.bulk.import(user.id, dto, file, controller.signal);
+      return orgId && !user.delegated
+        ? await this.bulk.import(user.id, dto, file, controller.signal, orgId)
+        : await this.bulk.import(user.id, dto, file, controller.signal);
     } finally {
       response.off('close', abort);
     }

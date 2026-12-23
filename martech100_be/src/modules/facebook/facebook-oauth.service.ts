@@ -1,4 +1,5 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { facebookState } from './facebook-local-callback';
+import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
@@ -8,7 +9,7 @@ import {
 import { PageLinkStatus, Prisma, UserRole } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
-import { FbGraphService } from '../fb-graph/fb-graph.service';
+import { FbGraphService, FbPageAccount } from '../fb-graph/fb-graph.service';
 import { InboxSyncService } from '../inbox/inbox-sync.service';
 import { FacebookTokenService } from './facebook-token.service';
 import { I18nContext } from 'nestjs-i18n';
@@ -43,11 +44,11 @@ export class FacebookOAuthService {
 
   async createAuthorizationUrl(userId: string): Promise<string> {
     await this.assertUserExists(userId);
-    const state = randomBytes(32).toString('base64url');
-    const stateHash = this.hashState(state);
     const ttlSeconds = this.configService.getOrThrow<number>(
       'facebook.oauthStateTtlSeconds',
     );
+    const state = facebookState(ttlSeconds);
+    const stateHash = this.hashState(state);
     const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
     await this.prisma.$transaction([
@@ -184,111 +185,14 @@ export class FacebookOAuthService {
         data: { status: 'UNAVAILABLE' },
       });
 
-      for (const remotePage of managedPages.data) {
-        const page = await tx.facebookPageResource.upsert({
-          where: { facebookPageId: remotePage.id },
-          create: {
-            facebookPageId: remotePage.id,
-            name: remotePage.name,
-            category: remotePage.category,
-            pictureUrl: remotePage.picture?.data?.url,
-          },
-          update: {
-            name: remotePage.name,
-            category: remotePage.category,
-            pictureUrl: remotePage.picture?.data?.url,
-          },
-        });
-
-        if (isOrgAdmin) {
-          const fullAccess = {
-            canView: true,
-            canCreatePost: true,
-            canReplyComment: true,
-            canReplyMessage: true,
-            canViewAnalytics: true,
-          };
-          await tx.userPagePermission.upsert({
-            where: { userId_pageId: { userId, pageId: page.id } },
-            create: { userId, pageId: page.id, ...fullAccess },
-            update: fullAccess,
-          });
-        }
-        {
-          // FacebookPage is a shared resource (one row per Facebook Page,
-          // not per connecting user) — upsert on pageId alone, and record
-          // the user/page relationship separately via FacebookPageConnection.
-          const linked = Boolean(remotePage.access_token);
-          const legacyPage = {
-            pageName: remotePage.name,
-            category: remotePage.category,
-            avatarUrl: remotePage.picture?.data?.url,
-            isActive: true,
-          };
-          const legacyToken = linked
-            ? {
-                pageAccessToken: this.tokens.encrypt(remotePage.access_token!),
-              }
-            : {};
-
-          const legacySavedPage = await tx.facebookPage.upsert({
-            where: { pageId: remotePage.id },
-            create: {
-              pageId: remotePage.id,
-              ...legacyPage,
-              ...legacyToken,
-              linkStatus: linked
-                ? PageLinkStatus.LINKED
-                : PageLinkStatus.NOT_LINKED,
-            },
-            // A missing access_token on THIS reconnect call must not demote
-            // an already-linked page: Facebook can omit it for reasons
-            // unrelated to revocation (scope not re-granted, paging, cached
-            // consent). Only ever upgrade to LINKED here; downgrading needs
-            // an explicit unlink signal, not a silent re-auth side effect.
-            update: linked
-              ? {
-                  ...legacyPage,
-                  ...legacyToken,
-                  linkStatus: PageLinkStatus.LINKED,
-                }
-              : legacyPage,
-          });
-
-          if (linked) {
-            await tx.facebookPageConnection.upsert({
-              where: {
-                pageId_userId: { pageId: legacySavedPage.id, userId },
-              },
-              create: { pageId: legacySavedPage.id, userId },
-              update: {},
-            });
-            linkedPageIds.push(legacySavedPage.id);
-          }
-        }
-        await tx.facebookPageAccessConnection.upsert({
-          where: {
-            pageId_connectionId: {
-              pageId: page.id,
-              connectionId: connection.id,
-            },
-          },
-          create: {
-            pageId: page.id,
-            connectionId: connection.id,
-            pageTokenEncrypted: remotePage.access_token
-              ? this.tokens.encrypt(remotePage.access_token)
-              : null,
-            status: remotePage.access_token ? 'ACTIVE' : 'UNAVAILABLE',
-          },
-          update: {
-            pageTokenEncrypted: remotePage.access_token
-              ? this.tokens.encrypt(remotePage.access_token)
-              : null,
-            status: remotePage.access_token ? 'ACTIVE' : 'UNAVAILABLE',
-          },
-        });
-      }
+      await this.savePages(
+        tx,
+        userId,
+        connection.id,
+        managedPages.data,
+        isOrgAdmin,
+        linkedPageIds,
+      );
       return linkedPageIds;
     });
 
@@ -310,6 +214,188 @@ export class FacebookOAuthService {
     await this.markStateCompleted(claimedState);
   }
 
+  // Discover pages created after OAuth without replacing existing permissions,
+  // reactivating revoked links, or treating an empty result as a disconnect.
+  async discoverPages(userId: string) {
+    const connections = await this.prisma.facebookConnection.findMany({
+      where: {
+        userId,
+        status: 'ACTIVE',
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+      select: { id: true, updatedAt: true },
+    });
+    const limit = this.configService.getOrThrow<number>(
+      'facebook.pagesSyncLimit',
+    );
+    const added = new Set<string>();
+    for (const connection of connections) {
+      const token = await this.tokens.getFacebookUserToken(
+        userId,
+        connection.id,
+      );
+      const { data } = await this.graph.getManagedPages(token, limit);
+      if (!data.length) continue;
+      const ids = await this.persistWithRetry(async (tx) => {
+        const current = await tx.facebookConnection.findFirst({
+          where: {
+            id: connection.id,
+            userId,
+            status: 'ACTIVE',
+            updatedAt: connection.updatedAt,
+          },
+          select: {
+            pageConnections: {
+              select: { page: { select: { facebookPageId: true } } },
+            },
+          },
+        });
+        if (!current) return [];
+        const known = new Set(
+          current.pageConnections.map((link) => link.page.facebookPageId),
+        );
+        const fresh = data.filter(
+          (page) => page.access_token && !known.has(page.id),
+        );
+        if (!fresh.length) return [];
+        const membership = await tx.organizationMember.findFirst({
+          where: { userId },
+          orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }],
+          select: { role: true },
+        });
+        const linked: string[] = [];
+        await this.savePages(
+          tx,
+          userId,
+          connection.id,
+          fresh,
+          membership?.role === 'ADMIN',
+          linked,
+          true,
+        );
+        return linked;
+      });
+      ids.forEach((id) => added.add(id));
+    }
+    return { added: added.size };
+  }
+
+  private async savePages(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    connectionId: string,
+    pages: FbPageAccount[],
+    isOrgAdmin: boolean,
+    linkedPageIds: string[],
+    discovery = false,
+  ) {
+    for (const remotePage of pages) {
+      const page = await tx.facebookPageResource.upsert({
+        where: { facebookPageId: remotePage.id },
+        create: {
+          facebookPageId: remotePage.id,
+          name: remotePage.name,
+          category: remotePage.category,
+          pictureUrl: remotePage.picture?.data?.url,
+        },
+        update: {
+          name: remotePage.name,
+          category: remotePage.category,
+          pictureUrl: remotePage.picture?.data?.url,
+        },
+      });
+
+      if (isOrgAdmin) {
+        const fullAccess = {
+          canView: true,
+          canCreatePost: true,
+          canReplyComment: true,
+          canReplyMessage: true,
+          canViewAnalytics: true,
+        };
+        await tx.userPagePermission.upsert({
+          where: { userId_pageId: { userId, pageId: page.id } },
+          create: { userId, pageId: page.id, ...fullAccess },
+          update: discovery ? {} : fullAccess,
+        });
+      }
+      {
+        // FacebookPage is a shared resource (one row per Facebook Page,
+        // not per connecting user) — upsert on pageId alone, and record
+        // the user/page relationship separately via FacebookPageConnection.
+        const linked = Boolean(remotePage.access_token);
+        const legacyPage = {
+          pageName: remotePage.name,
+          category: remotePage.category,
+          avatarUrl: remotePage.picture?.data?.url,
+          ...(discovery ? {} : { isActive: true }),
+        };
+        const legacyToken = linked
+          ? {
+              pageAccessToken: this.tokens.encrypt(remotePage.access_token!),
+            }
+          : {};
+
+        const legacySavedPage = await tx.facebookPage.upsert({
+          where: { pageId: remotePage.id },
+          create: {
+            pageId: remotePage.id,
+            ...legacyPage,
+            ...legacyToken,
+            linkStatus: linked
+              ? PageLinkStatus.LINKED
+              : PageLinkStatus.NOT_LINKED,
+          },
+          // A missing access_token on THIS reconnect call must not demote
+          // an already-linked page: Facebook can omit it for reasons
+          // unrelated to revocation (scope not re-granted, paging, cached
+          // consent). Only ever upgrade to LINKED here; downgrading needs
+          // an explicit unlink signal, not a silent re-auth side effect.
+          update: linked
+            ? {
+                ...legacyPage,
+                ...legacyToken,
+                linkStatus: PageLinkStatus.LINKED,
+              }
+            : legacyPage,
+        });
+
+        if (linked) {
+          await tx.facebookPageConnection.upsert({
+            where: {
+              pageId_userId: { pageId: legacySavedPage.id, userId },
+            },
+            create: { pageId: legacySavedPage.id, userId },
+            update: {},
+          });
+          linkedPageIds.push(legacySavedPage.id);
+        }
+      }
+      await tx.facebookPageAccessConnection.upsert({
+        where: {
+          pageId_connectionId: {
+            pageId: page.id,
+            connectionId: connectionId,
+          },
+        },
+        create: {
+          pageId: page.id,
+          connectionId: connectionId,
+          pageTokenEncrypted: remotePage.access_token
+            ? this.tokens.encrypt(remotePage.access_token)
+            : null,
+          status: remotePage.access_token ? 'ACTIVE' : 'UNAVAILABLE',
+        },
+        update: {
+          pageTokenEncrypted: remotePage.access_token
+            ? this.tokens.encrypt(remotePage.access_token)
+            : null,
+          status: remotePage.access_token ? 'ACTIVE' : 'UNAVAILABLE',
+        },
+      });
+    }
+  }
+
   /**
    * Disconnects this user's Facebook login: marks their `FacebookConnection`
    * rows as DISCONNECTED and revokes the per-page tokens issued through them.
@@ -320,27 +406,70 @@ export class FacebookOAuthService {
    * reconnects later they keep whatever permissions were already granted.
    */
   async disconnect(userId: string): Promise<{ disconnected: boolean }> {
-    const connections = await this.prisma.facebookConnection.findMany({
-      where: { userId, status: 'ACTIVE' },
-      select: { id: true },
-    });
-    if (connections.length === 0) {
-      return { disconnected: false };
-    }
+    return this.persistWithRetry(async (tx) => {
+      const connections = await tx.facebookConnection.findMany({
+        where: { userId, status: 'ACTIVE' },
+        select: {
+          id: true,
+          facebookUserId: true,
+          pageConnections: { select: { page: { select: { facebookPageId: true } } } },
+        },
+      });
+      if (!connections.length) return { disconnected: false };
 
-    const connectionIds = connections.map((connection) => connection.id);
-    await this.prisma.$transaction([
-      this.prisma.facebookPageAccessConnection.updateMany({
-        where: { connectionId: { in: connectionIds } },
+      const ids = connections.map((item) => item.id);
+      await tx.facebookPageAccessConnection.updateMany({
+        where: { connectionId: { in: ids } },
         data: { status: 'REVOKED', pageTokenEncrypted: null },
-      }),
-      this.prisma.facebookConnection.updateMany({
-        where: { id: { in: connectionIds } },
-        data: { status: 'DISCONNECTED' },
-      }),
-    ]);
+      });
+      await tx.facebookConnection.updateMany({
+        where: { userId, id: { in: ids } },
+        // The legacy schema requires a non-null value. Reconnect replaces it.
+        data: { status: 'DISCONNECTED', accessTokenEncrypted: '' },
+      });
+      await tx.facebookToken.deleteMany({
+        where: { userId, fbUserId: { in: connections.map((item) => item.facebookUserId) } },
+      });
 
-    return { disconnected: true };
+      // CRM and background jobs still read the single-token Page projection.
+      // Prefer a remaining authorized grant and retain independently linked Pages.
+      const pageIds = [...new Set(connections.flatMap((item) =>
+        item.pageConnections.map(({ page }) => page.facebookPageId),
+      ))];
+      if (pageIds.length) {
+        await tx.facebookPageConnection.deleteMany({
+          where: { userId, page: { pageId: { in: pageIds } } },
+        });
+        const remaining = await tx.facebookPageAccessConnection.findMany({
+          where: {
+            page: { facebookPageId: { in: pageIds } },
+            connection: { status: 'ACTIVE', userId: { not: userId } },
+            status: 'ACTIVE',
+            pageTokenEncrypted: { not: null },
+          },
+          select: { page: { select: { facebookPageId: true } }, pageTokenEncrypted: true },
+          orderBy: { updatedAt: 'desc' },
+        });
+        const replaced = new Set<string>();
+        for (const grant of remaining) {
+          const pageId = grant.page.facebookPageId;
+          if (replaced.has(pageId) || !grant.pageTokenEncrypted) continue;
+          await tx.facebookPage.updateMany({
+            where: { pageId },
+            data: { pageAccessToken: grant.pageTokenEncrypted },
+          });
+          replaced.add(pageId);
+        }
+        await tx.facebookPage.updateMany({
+          where: {
+            pageId: { in: pageIds.filter((id) => !replaced.has(id)) },
+            connections: { none: {} },
+          },
+          data: { pageAccessToken: null, linkStatus: PageLinkStatus.NOT_LINKED },
+        });
+      }
+      return { disconnected: true };
+    });
   }
 
   /**
